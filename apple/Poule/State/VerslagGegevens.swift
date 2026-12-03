@@ -103,7 +103,7 @@ extension PouleData {
         }
     }
 
-    private func gebeurtenissen(_ ruw: Any?) -> [Gebeurtenis] {
+    func gebeurtenissen(_ ruw: Any?) -> [Gebeurtenis] {
         let lijst = ruw as? [[String: Any]] ?? []
         return lijst.enumerated().map { i, e in
             Gebeurtenis(id: i, t: e["t"] as? String ?? "", k: e["k"] as? String ?? "", s: e["s"] as? String ?? "h",

@@ -41,6 +41,9 @@ Lokaal kan alleen de Liquid Glass-controle draaien:
 | `Views/AppShell.swift` | Tabbalk, `Navigatie` (tabblad, vensters van deelnemer/verslag/club). |
 | `Views/ThuisScherm.swift`, `RondeScherm.swift`, `StandScherm.swift` (+ `StatistiekScherm.swift`), `CompetitieScherm.swift` | De vier tabbladen. |
 | `Views/DeelnemerVenster.swift`, `VerslagVenster.swift`, `ClubVenster.swift` | Vensters (systeemvellen). |
+| `State/ReactieGegevens.swift`, `Views/ReactieVenster.swift` | Reacties bij begonnen wedstrijden (`reacties/08_<naam>`: emoji's `e`, opmerkingen `c`), balk onder `WedstrijdKaart`. `-pouleReacties 08-1` opent het venster. |
+| `State/VergelijkGegevens.swift`, `Views/VergelijkVenster.swift` | Twee spelers vergelijken (`vH2H`), knop onderaan Ronde en "Vergelijk met mij" in het deelnemersvenster. `-pouleVergelijk 8`. |
+| `State/VerloopGegevens.swift`, `Views/VerloopKaart.swift` | Verloop van de ronde (`roundTimeline`/`tlCard`), in Ronde en op Thuis zolang een ronde bezig is. X-as = momenten (geen klok), zodat een nacht geen gat geeft. |
 | `State/Meldingen.swift`, `Views/MeldingenSectie.swift`, `Poule.entitlements` | Pushmeldingen: toestemming, token in `pushapp/<token>` (webapp-repo stuurt via FCM), schakelaars `profiles.notif`, link uit de melding (`url`, bijv. `./?tab=thuis&tb=9`) → `LinkVerzoek` → `Navigatie.voerUit`. `scripts/push-capability.mjs` zet bij Apple Push Notifications aan (in `native-testflight.yml`); het archief krijgt de rechten via ad-hoc ondertekening van het programma. |
 
 Opstartparameters voor de schermafbeeldingen (`scripts/simulator-screens.sh`): `-pouleProef YES`,

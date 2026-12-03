@@ -242,5 +242,15 @@ enum Proefdata {
                       seizoen: [PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
                                 "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8]],
                       extras: extras)
+        // een paar reacties bij ronde 8 (emoji's en opmerkingen)
+        let sp = Proef.spelers
+        let nu = Date.now
+        data.reacties[8] = [
+            sp[1]: Reactie(e: ["08-1|\(sp[0])": "🔥", "08-2|\(sp[2])": "🤡"],
+                           c: ["08-1": .init(t: "Wat een middag! Die had niemand zien aankomen.", at: nu.addingTimeInterval(-7200))]),
+            sp[2]: Reactie(e: ["08-1|\(sp[0])": "🔥", "08-1|\(sp[1])": "😂"],
+                           c: ["08-1": .init(t: "Volgende week beter 🙈", at: nu.addingTimeInterval(-3600))]),
+            sp[3]: Reactie(e: ["08-1|\(sp[0])": "👏"]),
+        ]
     }
 }

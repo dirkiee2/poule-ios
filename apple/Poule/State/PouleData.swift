@@ -34,9 +34,13 @@ final class PouleData {
     /// Losse documenten uit `season/` (terugblik, voorbeschouwing, …), pas geladen als een scherm erom vraagt.
     private(set) var seizoen: [String: [String: Any]] = [:]
     @ObservationIgnored private var seizoenVolg: [String: ListenerRegistration] = [:]
+    /// Reacties per ronde en deelnemer (`reacties/09_Dirk`), zie ReactieGegevens.swift.
+    var reacties: [Int: [String: Reactie]] = [:]
+    @ObservationIgnored var reactieVolg: [Int: [ListenerRegistration]] = [:]
     /// Telt op bij elke wijziging van de gegevens; berekeningen (stand) worden per versie onthouden.
     @ObservationIgnored private(set) var versie = 0
     @ObservationIgnored var overzichtCache: (versie: Int, o: PouleKern.Overzicht)?
+    @ObservationIgnored var verloopCache: [Int: (versie: Int, v: [VerloopMoment])] = [:]
 
     // samengevoegde voorspellingen, sleutel "08_Speler 1"
     private(set) var voorspellingen: [String: Voorspelling] = [:] { didSet { versie &+= 1 } }
@@ -101,6 +105,8 @@ final class PouleData {
         begonnenLuisteraar = nil
         seizoenVolg.values.forEach { $0.remove() }
         seizoenVolg = [:]
+        reactieVolg.values.forEach { $0.forEach { $0.remove() } }
+        reactieVolg = [:]
         klok?.invalidate()
     }
 

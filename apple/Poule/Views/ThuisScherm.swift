@@ -14,7 +14,7 @@ struct ThuisScherm: View {
         let soort: String   // "Terugblik" of "Voorbeschouwing"
     }
 
-    enum Blok: Hashable { case live, volgende, stand, vorige, terugblik, voorbeschouwing, inhaal }
+    enum Blok: Hashable { case live, volgende, stand, verloop, vorige, terugblik, voorbeschouwing, inhaal }
 
     var body: some View {
         ScrollView {
@@ -73,9 +73,9 @@ struct ThuisScherm: View {
         let live = !data.liveWedstrijden().isEmpty
         var lijst: [Blok]
         if live {
-            lijst = [.live, .stand, .inhaal, .volgende, .voorbeschouwing, .terugblik, .vorige]
+            lijst = [.live, .stand, .verloop, .inhaal, .volgende, .voorbeschouwing, .terugblik, .vorige]
         } else if !bezig.isEmpty {
-            lijst = bezig.contains(r) ? [.volgende, .stand] : [.stand, .volgende]
+            lijst = bezig.contains(r) ? [.volgende, .stand, .verloop] : [.stand, .verloop, .volgende]
             lijst += [.inhaal, .voorbeschouwing, .terugblik, .vorige]
         } else if data.laatsteAfgeslotenRonde() > 0 && !binnenkort {
             lijst = [.vorige, .terugblik, .stand, .inhaal, .volgende, .voorbeschouwing]
@@ -91,6 +91,8 @@ struct ThuisScherm: View {
         case .live: ThuisLive()
         case .volgende: ThuisVolgende()
         case .stand: ThuisStand()
+        case .verloop:
+            if let r = data.rondesBezig().last { VerloopKaart(ronde: r) }
         case .vorige: ThuisVorige()
         case .inhaal: ThuisInhaal()
         case .terugblik:

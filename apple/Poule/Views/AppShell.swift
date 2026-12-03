@@ -55,6 +55,9 @@ final class Navigatie {
         // `-pouleVerslag 08-1`: ronde uit het begin van het wedstrijdnummer
         if let mid = UserDefaults.standard.string(forKey: "pouleVerslag"), let r = Int(mid.prefix(2)) { verslag = VerslagKeuze(r: r, mid: mid) }
         if let c = UserDefaults.standard.string(forKey: "pouleClub"), !c.isEmpty { club = DeelnemerKeuze(id: c) }
+        // `-pouleVergelijk 8`: vergelijk-venster van ronde 8 (schermafbeeldingen)
+        let vr = UserDefaults.standard.integer(forKey: "pouleVergelijk")
+        if vr > 0 { vergelijk = VergelijkKeuze(r: vr, a: Proef.spelers[0], b: nil) }
     }
 
     func openDeelnemer(_ p: String) { deelnemer = DeelnemerKeuze(id: p) }
@@ -68,6 +71,20 @@ final class Navigatie {
     var club: DeelnemerKeuze?
 
     func openClub(_ c: String) { club = DeelnemerKeuze(id: c) }
+
+    /// Twee spelers vergelijken (head-to-head).
+    var vergelijk: VergelijkKeuze?
+
+    func openVergelijk(_ r: Int, _ a: String, _ b: String? = nil) { vergelijk = VergelijkKeuze(r: r, a: a, b: b) }
+
+    /// Vanuit het venster van een deelnemer: dat venster sluiten en daarna het vergelijk-venster openen.
+    func vergelijkVanuitDeelnemer(_ r: Int, _ ik: String, _ p: String) {
+        deelnemer = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            vergelijk = VergelijkKeuze(r: r, a: ik, b: p)
+        }
+    }
 
     /// Open terugblik of voorbeschouwing (vanuit een melding).
     var tekst: ThuisScherm.TekstKeuze?
@@ -132,7 +149,6 @@ struct AppShell: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .onChange(of: nav.tab) { _, t in UserDefaults.standard.set(t.rawValue, forKey: "pouleLaatsteTab") }
-        .environment(nav)
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
         }
@@ -145,6 +161,9 @@ struct AppShell: View {
         .sheet(item: $nav.club) { k in
             ClubVenster(club: k.id)
         }
+        .sheet(item: $nav.vergelijk) { k in
+            VergelijkVenster(keuze: k)
+        }
         .sheet(item: $nav.tekst) { k in
             TekstScherm(keuze: k)
                 .task { data.volgSeizoen(k.id) }
@@ -154,6 +173,8 @@ struct AppShell: View {
             nav.voerUit(v)
             meldingen.verzoek = nil
         }
+        // buitenom de vensters, zodat ook de vensters bij de navigatie kunnen
+        .environment(nav)
     }
 }
 

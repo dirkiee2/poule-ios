@@ -1,0 +1,134 @@
+import Foundation
+@preconcurrency import FirebaseFirestore
+
+/// Reacties van één deelnemer in één ronde (`reacties/09_Dirk` in de webapp):
+/// emoji's bij voorspellingen van anderen (`e` {"09-1|Daan": "😂"}) en opmerkingen per wedstrijd (`c` {"09-1": {t, at}}).
+struct Reactie: Sendable, Equatable {
+    var e: [String: String] = [:]
+    var c: [String: Opmerking] = [:]
+
+    struct Opmerking: Sendable, Equatable {
+        let t: String
+        let at: Date?
+    }
+
+    init(e: [String: String] = [:], c: [String: Opmerking] = [:]) {
+        self.e = e
+        self.c = c
+    }
+
+    init(_ d: [String: Any]) {
+        e = (d["e"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
+        for (mid, v) in d["c"] as? [String: Any] ?? [:] {
+            guard let x = v as? [String: Any], let t = x["t"] as? String, !t.isEmpty else { continue }
+            c[mid] = Opmerking(t: t, at: (x["at"] as? Timestamp)?.dateValue())
+        }
+    }
+}
+
+extension PouleData {
+    /// De zes emoji's van de webapp (`RX_EMOJI`).
+    static let reactieEmoji = ["😂", "🔥", "👏", "🙈", "🤡", "😱"]
+
+    static func reactieId(_ r: Int, _ p: String) -> String { String(format: "%02d_", r) + p }
+
+    /// Luisteren naar de reacties van een ronde (hooguit twee rondes tegelijk, zoals `watchRx`).
+    func volgReacties(_ r: Int) {
+        guard !proef, reactieVolg[r] == nil else { return }
+        if reactieVolg.count >= 2, let oud = reactieVolg.keys.first(where: { $0 != r }) {
+            reactieVolg[oud]?.forEach { $0.remove() }
+            reactieVolg[oud] = nil
+            reacties[oud] = nil
+        }
+        let db = Firestore.firestore()
+        reactieVolg[r] = spelers.map { p in
+            db.collection("reacties").document(Self.reactieId(r, p)).addSnapshotListener { [weak self] snap, _ in
+                let d = snap?.data()
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    var ronde = self.reacties[r] ?? [:]
+                    ronde[p] = d.map { Reactie($0) }
+                    self.reacties[r] = ronde
+                }
+            }
+        }
+    }
+
+    /// Emoji's op de voorspelling van `naar` bij wedstrijd `mid`, in de vaste volgorde (`rxOn`).
+    func reactiesOp(_ r: Int, _ mid: String, naar: String) -> [(emoji: String, van: [String])] {
+        var per: [String: [String]] = [:]
+        for p in spelers {
+            if let e = reacties[r]?[p]?.e["\(mid)|\(naar)"] { per[e, default: []].append(p) }
+        }
+        var uit: [(emoji: String, van: [String])] = []
+        for e in Self.reactieEmoji {
+            if let van = per[e] { uit.append((emoji: e, van: van)) }
+        }
+        return uit
+    }
+
+    /// Opmerkingen bij een wedstrijd, oudste eerst (`rxComments`).
+    func opmerkingen(_ r: Int, _ mid: String) -> [(p: String, t: String, at: Date?)] {
+        let lijst: [(p: String, t: String, at: Date?)] = spelers.compactMap { p in
+            guard let o = reacties[r]?[p]?.c[mid] else { return nil }
+            return (p, o.t, o.at)
+        }
+        return lijst.sorted { ($0.at ?? .distantFuture) < ($1.at ?? .distantFuture) }
+    }
+
+    /// Aantal reacties (opmerkingen + emoji's) bij een wedstrijd, voor de knop.
+    func aantalReacties(_ r: Int, _ mid: String) -> Int {
+        opmerkingen(r, mid).count + spelers.reduce(0) { t, p in t + reactiesOp(r, mid, naar: p).reduce(0) { $0 + $1.van.count } }
+    }
+
+    func mijnEmoji(_ r: Int, _ mid: String, naar: String) -> String? {
+        reacties[r]?[ik]?.e["\(mid)|\(naar)"]
+    }
+
+    /// Emoji zetten; dezelfde nog een keer haalt hem weg.
+    func zetEmoji(_ r: Int, _ mid: String, naar: String, _ emoji: String) async throws {
+        let sleutel = "\(mid)|\(naar)"
+        let weg = mijnEmoji(r, mid, naar: naar) == emoji
+        var mijn = reacties[r]?[ik] ?? Reactie()
+        mijn.e[sleutel] = weg ? nil : emoji
+        zetLokaal(r, mijn)
+        let waarde: Any
+        if weg { waarde = FieldValue.delete() } else { waarde = emoji }
+        try await schrijfReactie(r, ["e": [sleutel: waarde]])
+    }
+
+    /// Opmerking plaatsen of wijzigen (hooguit 140 tekens); leeg = weghalen.
+    func zetOpmerking(_ r: Int, _ mid: String, _ tekst: String) async throws {
+        let t = String(tekst.trimmingCharacters(in: .whitespacesAndNewlines).prefix(140))
+        var mijn = reacties[r]?[ik] ?? Reactie()
+        mijn.c[mid] = t.isEmpty ? nil : Reactie.Opmerking(t: t, at: .now)
+        zetLokaal(r, mijn)
+        let waarde: Any
+        if t.isEmpty {
+            waarde = FieldValue.delete()
+        } else {
+            let o: [String: Any] = ["t": t, "at": FieldValue.serverTimestamp()]
+            waarde = o
+        }
+        try await schrijfReactie(r, ["c": [mid: waarde]])
+    }
+
+    private func zetLokaal(_ r: Int, _ mijn: Reactie) {
+        var ronde = reacties[r] ?? [:]
+        ronde[ik] = mijn
+        reacties[r] = ronde
+    }
+
+    private func schrijfReactie(_ r: Int, _ velden: [String: Any]) async throws {
+        guard !proef else { return }
+        var data = velden
+        data["round"] = r
+        data["updatedAt"] = FieldValue.serverTimestamp()
+        let ref = Firestore.firestore().collection("reacties").document(Self.reactieId(r, ik))
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            ref.setData(data, merge: true) { fout in
+                if let fout { c.resume(throwing: fout) } else { c.resume() }
+            }
+        }
+    }
+}

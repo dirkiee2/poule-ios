@@ -67,6 +67,17 @@ struct RondeScherm: View {
                         }
                     }
                     RondePunten(ronde: r)
+                    VerloopKaart(ronde: r)
+                    if ms.contains(where: { Tijd.opSlot($0, nu: data.tik) }) {
+                        Button {
+                            nav.openVergelijk(r, data.ik)
+                        } label: {
+                            Label("Vergelijk twee spelers", systemImage: "person.2")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                    }
                 }
             }
             .padding(.horizontal)

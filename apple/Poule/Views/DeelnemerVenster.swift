@@ -6,6 +6,7 @@ import SwiftUI
 struct DeelnemerVenster: View {
     @Environment(PouleData.self) private var data
     @Environment(\.dismiss) private var sluit
+    @Environment(Navigatie.self) private var nav
     let p: String
 
     var body: some View {
@@ -15,6 +16,15 @@ struct DeelnemerVenster: View {
             ScrollView {
                 VStack(spacing: 14) {
                     DeelnemerKop(p: p, rij: rij, exact: st.exact)
+                    if p != data.ik {
+                        Button {
+                            nav.vergelijkVanuitDeelnemer(data.startRonde(), data.ik, p)
+                        } label: {
+                            Label("Vergelijk met mij", systemImage: "person.2")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                     Kaart {
                         Text(vormTitel(st)).font(.headline)
                         VormRij(p: p, rondes: Array(st.rondes.filter(\.iets).suffix(5)))

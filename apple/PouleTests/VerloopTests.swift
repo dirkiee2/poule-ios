@@ -11,9 +11,17 @@ struct VerloopTests {
         let v = data.rondeVerloop(8)
         try #require(v.count >= 2)
         #expect(v.first?.label.contains("Aftrap") == true)
-        // bij de aftrap staat het 0-0: alleen wie ergens 0-0 voorspelde kan dan al punten hebben
-        for p in data.spelers where !(data.voorspelling(8, p)?.scores.values.contains { parseScore($0).map { $0 == (0, 0) } ?? false } ?? false) {
-            #expect(v.first?.punten[p] == 0, "\(p)")
+        // bij de eerste aftrap staat het 0-0 in de wedstrijden die dan beginnen (ook dat kan al punten geven,
+        // bijvoorbeeld voor de goals van één ploeg goed)
+        let eerste = data.wedstrijden(8).map { Tijd.aftrap($0) }.min() ?? 0
+        for p in data.spelers {
+            var verwacht = 0
+            for m in data.wedstrijden(8) where Tijd.aftrap(m) == eerste {
+                var x = m
+                x.result = "0-0"; x.scorerHome = ""; x.scorerAway = ""
+                verwacht += PouleKern.gedeeld.uitleg(wedstrijd: x.alsJS, voorspelling: data.voorspelling(8, p)?.alsJS)?.pts ?? 0
+            }
+            #expect(v.first?.punten[p] == verwacht, "\(p)")
         }
         let eind = try #require(v.last)
         for p in data.spelers {

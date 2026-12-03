@@ -6,8 +6,8 @@ import Testing
 @MainActor
 struct VerslagTests {
     @Test func minuut() {
-        #expect(PouleData.Gebeurtenis.minuut("45'+2'") == 45.02)
-        #expect(PouleData.Gebeurtenis.minuut("45+2'") == 45.02)
+        #expect(abs(PouleData.Gebeurtenis.minuut("45'+2'") - 45.02) < 0.0001)
+        #expect(abs(PouleData.Gebeurtenis.minuut("45+2'") - 45.02) < 0.0001)
         #expect(PouleData.Gebeurtenis.minuut("90'") == 90)
         #expect(PouleData.Gebeurtenis.minuut("") == 0)
     }

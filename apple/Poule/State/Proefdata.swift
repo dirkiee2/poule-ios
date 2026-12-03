@@ -282,5 +282,6 @@ enum Proefdata {
                            c: ["08-1": .init(t: "Volgende week beter 🙈", at: nuDatum.addingTimeInterval(-3600))]),
             sp[3]: Reactie(e: ["08-1|\(sp[0])": "👏"]),
         ]
+        data.zetProefFotos([sp[1], sp[2], sp[4]])
     }
 }

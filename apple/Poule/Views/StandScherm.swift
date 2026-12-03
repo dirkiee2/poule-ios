@@ -245,7 +245,7 @@ private struct StandRegel: View {
                 .frame(width: Maat.plek, alignment: .leading)
             VerschilLabel(verschil: verschil, tonen: toonVerschil)
                 .frame(width: Maat.verschil, alignment: .leading)
-            Letter(naam: data.naam(rij.p))
+            Letter(speler: rij.p)
             Text(ik ? "\(data.naam(rij.p)) (jij)" : data.naam(rij.p))
                 .font(.subheadline.weight(ik ? .semibold : .regular))
                 .lineLimit(1)
@@ -303,24 +303,71 @@ private struct VerschilLabel: View {
     }
 }
 
-/// Rondjes met de eerste letter, tot de profielfoto's erin zitten.
+/// Rondje met de profielfoto, of anders de eerste letter (`ava` in de webapp).
 struct Letter: View {
-    let naam: String
+    @Environment(PouleData.self) private var data
+    let speler: String
+    var maat: CGFloat = 26
 
     var body: some View {
-        Text(String(naam.prefix(1)).uppercased())
-            .font(.caption.weight(.bold))
-            .foregroundStyle(.white)
-            .frame(width: 26, height: 26)
-            .background(kleur, in: .circle)
-            .accessibilityHidden(true)
+        Group {
+            if let img = data.fotoBeeld(speler) {
+                Image(uiImage: img)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+            } else {
+                Text(String(data.naam(speler).prefix(1)).uppercased())
+                    .font(.system(size: maat * 0.46, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(kleur)
+            }
+        }
+        .frame(width: maat, height: maat)
+        .clipShape(.circle)
+        .accessibilityHidden(true)
     }
 
     private var kleur: Color {
         let kleuren: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .indigo, .brown]
         var h: Int = 0
-        for u in naam.unicodeScalars { h = (h &* 31 &+ Int(u.value)) & 0xffff }
+        for u in data.naam(speler).unicodeScalars { h = (h &* 31 &+ Int(u.value)) & 0xffff }
         return kleuren[h % kleuren.count]
+    }
+}
+
+/// Profielfoto groot (`showFoto`): eerst de kleine, dan de scherpe uit `fotos/<naam>`. Systeemvel.
+struct FotoVenster: View {
+    @Environment(PouleData.self) private var data
+    @Environment(\.dismiss) private var sluit
+    let speler: String
+    @State private var groot: UIImage?
+
+    var body: some View {
+        NavigationStack {
+            VStack {
+                if let img = groot ?? data.fotoBeeld(speler) {
+                    Image(uiImage: img)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
+                        .clipShape(.rect(cornerRadius: 24))
+                        .padding()
+                        .accessibilityLabel("Profielfoto van \(data.naam(speler))")
+                }
+                Spacer(minLength: 0)
+            }
+            .navigationTitle(data.naam(speler))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Sluiten", systemImage: "xmark") { sluit() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .task(id: speler) { groot = await data.groteFoto(speler) }
     }
 }
 

@@ -47,6 +47,7 @@ Lokaal kan alleen de Liquid Glass-controle draaien:
 | `State/NieuwsGegevens.swift`, `Views/NieuwsScherm.swift` | Nieuws (`season/nieuws`): kaart op Thuis, venster met alle berichten, nieuws in het clubvenster. Alleen kop, samenvatting, bron en link. |
 | `State/PrijzenGegevens.swift`, `Views/PrijzenScherm.swift` | Seizoensprijzen (`season/prijzen-half`/`-eind`): kaart op Thuis en in Statistieken, venster per soort; melding `pz=half` opent het venster. |
 | `State/GelukGegevens.swift`, `Views/GelukKaart.swift` | Luck-index in Weetjes (`luckStats`/`luckCard`/`luckModal`): gelukstreffers uit de wedstrijdverslagen, punten via `PouleKern` (`base`). `-pouleGeluk "Speler 1"` opent het venster. |
+| `State/FotoGegevens.swift`, `Letter`/`FotoVenster` in `Views/StandScherm.swift` | Profielfoto's (`fotoOf`/`fotoGroot`/`pickFoto`): klein 240×240 in `profiles/<naam>.foto` (≤ 18.000 tekens), groot 720×720 in `fotos/<naam>` {f, k = `fotoSleutel`}. Kiezen en weghalen in Instellingen (`FotoSectie`). |
 | `State/Meldingen.swift`, `Views/MeldingenSectie.swift`, `Poule.entitlements` | Pushmeldingen: toestemming, token in `pushapp/<token>` (webapp-repo stuurt via FCM), schakelaars `profiles.notif`, link uit de melding (`url`, bijv. `./?tab=thuis&tb=9`) → `LinkVerzoek` → `Navigatie.voerUit`. `scripts/push-capability.mjs` zet bij Apple Push Notifications aan (in `native-testflight.yml`); het archief krijgt de rechten via ad-hoc ondertekening van het programma. |
 
 Opstartparameters voor de schermafbeeldingen (`scripts/simulator-screens.sh`): `-pouleProef YES`,

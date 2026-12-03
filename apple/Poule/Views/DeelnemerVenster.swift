@@ -90,15 +90,19 @@ private struct DeelnemerKop: View {
     let p: String
     let rij: PouleData.StandRij?
     let exact: Int
+    @State private var fotoOpen = false
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(String(data.naam(p).prefix(1)).uppercased())
-                .font(.title.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 64, height: 64)
-                .background(Color.accentColor.gradient, in: .circle)
-                .accessibilityHidden(true)
+            if data.fotoBeeld(p) != nil {
+                Button { fotoOpen = true } label: { Letter(speler: p, maat: 72) }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Profielfoto van \(data.naam(p)) groter bekijken")
+                    .sheet(isPresented: $fotoOpen) { FotoVenster(speler: p) }
+            } else {
+                Letter(speler: p, maat: 64)
+            }
             if data.naam(p) != p {
                 Text(p).font(.subheadline).foregroundStyle(.secondary)
             }

@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// De vier tabbladen, gelijk aan de webapp (Thuis, Ronde, Stand, Competitie).
@@ -240,6 +241,7 @@ struct InstellingenScherm: View {
                             }
                         }
                 }
+                FotoSectie()
                 ProfielSectie()
                 MeldingenSectie()
                 Section("Over de app") {
@@ -333,6 +335,75 @@ private struct ProfielSectie: View {
                 melding = "Opgeslagen."
             } catch {
                 melding = "Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw."
+            }
+        }
+    }
+}
+
+/// Eigen profielfoto kiezen of weghalen (`pickFoto` in de webapp).
+private struct FotoSectie: View {
+    @Environment(PouleData.self) private var data
+    @State private var keuze: PhotosPickerItem?
+    @State private var bezig = false
+    @State private var melding: String?
+
+    var body: some View {
+        let heeft = data.fotos[data.ik] != nil
+        Section {
+            HStack(spacing: 14) {
+                Letter(speler: data.ik, maat: 56)
+                VStack(alignment: .leading, spacing: 8) {
+                    PhotosPicker(selection: $keuze, matching: .images) {
+                        Text(heeft ? "Andere foto kiezen" : "Foto kiezen")
+                    }
+                    .disabled(bezig)
+                    if heeft {
+                        Button("Foto weghalen", role: .destructive) { weghalen() }
+                            .disabled(bezig)
+                    }
+                }
+                .buttonStyle(.borderless)
+                Spacer(minLength: 0)
+                if bezig { ProgressView() }
+            }
+        } header: {
+            Text("Profielfoto")
+        } footer: {
+            Text(melding ?? "De anderen zien je foto in de stand. De foto wordt vierkant uitgesneden.")
+        }
+        .onChange(of: keuze) { _, item in
+            guard let item else { return }
+            kies(item)
+        }
+    }
+
+    private func kies(_ item: PhotosPickerItem) {
+        bezig = true
+        melding = nil
+        Task {
+            defer { bezig = false; keuze = nil }
+            do {
+                guard let d = try await item.loadTransferable(type: Data.self), let img = UIImage(data: d) else {
+                    throw PouleData.FotoFout.lukteNiet
+                }
+                try await data.zetFoto(img)
+                melding = "Opgeslagen."
+            } catch {
+                melding = "Deze foto lukte niet. Kies een andere foto."
+            }
+        }
+    }
+
+    private func weghalen() {
+        bezig = true
+        melding = nil
+        Task {
+            defer { bezig = false }
+            do {
+                try await data.verwijderFoto()
+                melding = "Foto weggehaald."
+            } catch {
+                melding = "Weghalen lukte niet. Probeer het opnieuw."
             }
         }
     }

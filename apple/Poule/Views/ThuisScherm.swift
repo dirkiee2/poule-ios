@@ -346,7 +346,7 @@ private struct ThuisStand: View {
                         Text("\(x.rank)")
                             .font(.subheadline.weight(.semibold).monospacedDigit())
                             .frame(width: 20, alignment: .leading)
-                        Letter(naam: data.naam(x.p))
+                        Letter(speler: x.p)
                         Text(x.p == data.ik ? "Jij" : data.naam(x.p))
                             .font(.subheadline.weight(x.p == data.ik ? .semibold : .regular))
                         Verplaatsing(verschil: (plekWas[x.p] ?? x.rank) - x.rank, tonen: live || laatste > 1)

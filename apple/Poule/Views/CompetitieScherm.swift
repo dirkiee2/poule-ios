@@ -670,7 +670,7 @@ private struct ExtraOverzicht: View {
             Text(ingevuld ? "\(x.rank)" : "")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .frame(width: 22, alignment: .leading)
-            Letter(naam: data.naam(x.p))
+            Letter(speler: x.p)
             Text(ik ? "Jij" : data.naam(x.p))
                 .font(.subheadline.weight(ik ? .semibold : .regular))
             Spacer()

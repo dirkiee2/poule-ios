@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 @preconcurrency import FirebaseFirestore
 
 /// Alle gegevens van de poule die de app laat zien, en het opslaan van voorspellingen.
@@ -42,6 +43,9 @@ final class PouleData {
     @ObservationIgnored var overzichtCache: (versie: Int, o: PouleKern.Overzicht)?
     @ObservationIgnored var verloopCache: [Int: (versie: Int, v: [VerloopMoment])] = [:]
     @ObservationIgnored var gelukCache: (sleutel: String, g: Geluk)?
+    /// Kleine profielfoto per deelnemer (`profiles/<naam>.foto`, jpeg als tekst), zie FotoGegevens.swift.
+    var fotos: [String: String] = [:]
+    @ObservationIgnored var fotoBeelden: [String: (k: String, img: UIImage)] = [:]
 
     // samengevoegde voorspellingen, sleutel "08_Speler 1"
     private(set) var voorspellingen: [String: Voorspelling] = [:] { didSet { versie &+= 1 } }
@@ -519,11 +523,14 @@ final class PouleData {
             guard let self else { return }
             var o: [String: String] = [:]
             var mijn: [String: Any] = [:]
+            var fo: [String: String] = [:]
             for d in s.documents {
                 o[d.documentID] = d.data()["nick"] as? String ?? ""
+                if let f = d.data()["foto"] as? String, Self.geldigeFoto(f) { fo[d.documentID] = f }
                 if d.documentID == self.ik { mijn = d.data() }
             }
             self.bijnamen = o
+            if self.fotos != fo { self.fotos = fo }
             self.mijnProfiel = mijn
             if let st = mijn["startTab"] as? String { UserDefaults.standard.set(st, forKey: "pouleStartTab") }
         }
@@ -664,6 +671,7 @@ final class PouleData {
         for (k, v) in velden { nieuw[k] = v }
         mijnProfiel = nieuw
         if let n = velden["nick"] as? String { bijnamen[ik] = n }
+        if let f = velden["foto"] as? String { fotos[ik] = f } else if velden["foto"] != nil { fotos[ik] = nil }
         if let st = velden["startTab"] as? String { UserDefaults.standard.set(st, forKey: "pouleStartTab") }
         guard !proef else { return }
         var data = velden

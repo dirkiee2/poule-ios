@@ -48,7 +48,10 @@ shot 6-thuis-donker dark thuis
 shot 7-ronde-donker dark ronde
 xcrun simctl ui "$DEVICE" appearance light || true
 
-if xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -q "$BUNDLE"; then
+# Eerst in een variabele: met pipefail geeft "launchctl | grep -q" anders een vals alarm
+# (grep stopt bij de eerste treffer, launchctl krijgt dan SIGPIPE).
+RUNNING=$(xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null || true)
+if printf '%s\n' "$RUNNING" | grep -q "$BUNDLE"; then
   echo "App draait nog."
 else
   echo "LET OP: de app draait niet meer"

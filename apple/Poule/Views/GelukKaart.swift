@@ -124,10 +124,11 @@ struct GelukKeuze: Identifiable, Hashable {
 private struct GelukGetal: View {
     let n: Int
     var vet = false
+    var lettertype: Font = .subheadline
 
     var body: some View {
         Text(n == 0 ? "0" : metTeken(n))
-            .font(.subheadline.weight(vet ? .bold : .regular).monospacedDigit())
+            .font(lettertype.weight(vet ? .bold : .regular).monospacedDigit())
             .foregroundStyle(n > 0 ? Color.green : (n < 0 ? Color.red : Color.secondary))
     }
 }
@@ -169,6 +170,7 @@ struct GelukVenster: View {
                     }
                 }
                 Section {
+                    EmptyView()
                 } footer: {
                     Text(voetTekst(nul))
                 }
@@ -192,7 +194,7 @@ struct GelukVenster: View {
 
     private func totaal(_ n: Int, _ onder: String) -> some View {
         VStack(spacing: 2) {
-            GelukGetal(n: n, vet: true).font(.title3)
+            GelukGetal(n: n, vet: true, lettertype: .title3)
             Text(onder).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -226,7 +228,7 @@ private struct GelukWedstrijd: View {
                     if g.d == 0 {
                         Text("±0").font(.caption).foregroundStyle(.secondary)
                     } else {
-                        GelukGetal(n: g.d, vet: true).font(.caption)
+                        GelukGetal(n: g.d, vet: true, lettertype: .caption)
                     }
                 }
                 .accessibilityElement(children: .combine)

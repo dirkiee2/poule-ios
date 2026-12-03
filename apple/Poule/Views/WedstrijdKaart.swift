@@ -4,6 +4,7 @@ import SwiftUI
 /// Na de uitslag ingeklapt tot uitslag + jouw punten (`rc-folded` in de webapp).
 struct WedstrijdKaart: View {
     @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
     let ronde: Int
     let wedstrijd: Wedstrijd
     let ingeklapt: Bool
@@ -44,6 +45,26 @@ struct WedstrijdKaart: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
+            }
+            if data.heeftVerslag(ronde, m) {
+                Button {
+                    nav.openVerslag(ronde, m.id)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "list.bullet.rectangle")
+                        Text("Wedstrijdverslag")
+                        if isLive { Text("bezig").font(.caption.weight(.semibold)).foregroundStyle(.red) }
+                        if !data.videos(ronde, m).isEmpty {
+                            Label("Video", systemImage: "play.fill").font(.caption.weight(.semibold))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
             }
             Divider().padding(.vertical, 4)
             SpelerRij(ronde: ronde, wedstrijd: m, speler: data.ik, live: isLive)

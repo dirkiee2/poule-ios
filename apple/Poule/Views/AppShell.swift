@@ -42,9 +42,16 @@ final class Navigatie {
     init(tab: AppTab) {
         self.tab = tab
         if let p = UserDefaults.standard.string(forKey: "pouleDeelnemer"), !p.isEmpty { deelnemer = DeelnemerKeuze(id: p) }
+        // `-pouleVerslag 08-1`: ronde uit het begin van het wedstrijdnummer
+        if let mid = UserDefaults.standard.string(forKey: "pouleVerslag"), let r = Int(mid.prefix(2)) { verslag = VerslagKeuze(r: r, mid: mid) }
     }
 
     func openDeelnemer(_ p: String) { deelnemer = DeelnemerKeuze(id: p) }
+
+    /// Open wedstrijdverslag.
+    var verslag: VerslagKeuze?
+
+    func openVerslag(_ r: Int, _ mid: String) { verslag = VerslagKeuze(r: r, mid: mid) }
 
     func openRonde(_ r: Int) {
         rondeVerzoek = r
@@ -54,6 +61,12 @@ final class Navigatie {
 
 struct DeelnemerKeuze: Identifiable, Hashable {
     let id: String
+}
+
+struct VerslagKeuze: Identifiable, Hashable {
+    let r: Int
+    let mid: String
+    var id: String { "\(r)|\(mid)" }
 }
 
 /// App-schil. Functionele laag: de systeem-tabbalk en de bovenbalken (vanzelf Liquid Glass).
@@ -93,6 +106,9 @@ struct AppShell: View {
         }
         .sheet(item: $nav.deelnemer) { k in
             DeelnemerVenster(p: k.id)
+        }
+        .sheet(item: $nav.verslag) { k in
+            VerslagVenster(r: k.r, mid: k.mid)
         }
     }
 }

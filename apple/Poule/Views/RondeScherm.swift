@@ -103,6 +103,10 @@ struct RondeScherm: View {
             }
         }
         .onAppear { neemVerzoek() }
+        .task(id: r) {
+            data.volgSeizoen(PouleData.verslagId(r))
+            data.volgSeizoen(PouleData.videoId(r))
+        }
         .onChange(of: nav.rondeVerzoek) { neemVerzoek() }
         .onChange(of: veld) { oud, _ in
             // een vakje verlaten slaat meteen op

@@ -112,9 +112,9 @@ enum Proefdata {
         let maker4a: String = selecties[slug(m4.away)]?[3].namen.first ?? ""
         let maker4h: String = selecties[slug(m4.home)]?[2].namen.first ?? ""
         let dd: Double = (nu - 1_800_000) / 1000
-        let ev3: [[String: String]] = [["k": "goal", "s": "h", "p": maker3, "m": "21"]]
-        let ev4: [[String: String]] = [["k": "goal", "s": "a", "p": maker4a, "m": "12"],
-                                       ["k": "pen", "s": "h", "p": maker4h, "m": "40"]]
+        let ev3: [[String: String]] = [["k": "goal", "s": "h", "p": maker3, "t": "21'"]]
+        let ev4: [[String: String]] = [["k": "goal", "s": "a", "p": maker4a, "t": "12'"],
+                                       ["k": "pen", "s": "h", "p": maker4h, "t": "40'"]]
         var live3: [String: Any] = ["score": "1-0", "st": 2, "stage": 12]
         live3["dd"] = dd
         live3["ev"] = ev3
@@ -194,9 +194,53 @@ enum Proefdata {
             let keuze: String = tops.isEmpty ? "" : tops[toeval("ts" + p) % min(tops.count, 12)].naam
             extras[p] = ["standing": volgorde, "topscorer": keuze]
         }
+        // wedstrijdverslagen van ronde 8 (in het echt van VI.nl): doelpunten passend bij de uitslag, een kaart, een wissel
+        var verslagen8: [String: Any] = [:]
+        for m in r8 {
+            guard let u = parseScore(m.result) else { continue }
+            let selH = selecties[slug(m.home)] ?? [], selA = selecties[slug(m.away)] ?? []
+            var ev: [[String: String]] = []
+            var minuten: [(Int, String)] = []
+            for i in 0..<u.0 { minuten.append((5 + toeval(m.id + "h\(i)") % 85, "h")) }
+            for i in 0..<u.1 { minuten.append((5 + toeval(m.id + "a\(i)") % 85, "a")) }
+            minuten.sort { $0.0 < $1.0 }
+            for (i, x) in minuten.enumerated() {
+                let sel = x.1 == "h" ? selH : selA
+                let spits: [String] = sel.count > 3 ? sel[3].namen : []
+                let mid: [String] = sel.count > 2 ? sel[2].namen : []
+                var e: [String: String] = ["t": "\(x.0)'", "k": "goal", "s": x.1]
+                e["p"] = spits.isEmpty ? "" : spits[(toeval(m.id + "p\(i)")) % spits.count]
+                if !mid.isEmpty && i % 2 == 0 { e["x"] = mid[toeval(m.id + "x\(i)") % mid.count] }
+                ev.append(e)
+            }
+            let verdH: [String] = selH.count > 1 ? selH[1].namen : []
+            if !verdH.isEmpty { ev.append(["t": "64'", "k": "geel", "s": "h", "p": verdH[0]]) }
+            let spitsA: [String] = selA.count > 3 ? selA[3].namen : []
+            if spitsA.count > 1 { ev.append(["t": "72'", "k": "wissel", "s": "a", "p": spitsA[spitsA.count - 1], "x": spitsA[0]]) }
+            ev.sort { PouleData.Gebeurtenis.minuut($0["t"] ?? "") < PouleData.Gebeurtenis.minuut($1["t"] ?? "") }
+            func elftal(_ sel: [(groep: String, namen: [String])]) -> [String: Any] {
+                var xi: [[String: Any]] = []
+                var bank: [[String: Any]] = []
+                let aantallen = [1, 4, 3, 3]
+                var nr = 1
+                for (g, n) in aantallen.enumerated() where g < sel.count {
+                    for (j, naam) in sel[g].namen.enumerated() {
+                        if j < n { xi.append(["n": naam, "nr": nr]) } else { bank.append(["n": naam, "nr": nr + 11]) }
+                        nr += 1
+                    }
+                }
+                return ["xi": xi, "bank": bank, "f": "433"]
+            }
+            let hulft = u.0 + u.1 > 0 ? "\(min(u.0, 1))-\(min(u.1, 1))" : "0-0"
+            let lu: [String: Any] = ["h": elftal(selH), "a": elftal(selA)]
+            var vs: [String: Any] = ["state": "klaar", "score": m.result, "ht": hulft]
+            vs["ev"] = ev
+            vs["lu"] = lu
+            verslagen8[m.id] = vs
+        }
         data.vulProef(rondes: rondes, voorspellingen: voorspellingen, selecties: selecties, liveFs: liveFs,
                       seizoen: [PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
-                                "topscorers": topscorers],
+                                "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8]],
                       extras: extras)
     }
 }

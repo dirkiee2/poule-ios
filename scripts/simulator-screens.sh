@@ -50,6 +50,8 @@ shot 4-competitie light competitie
 shot 4b-topscorers light competitie -pouleCompetitie topscorers
 shot 4c-extra light competitie -pouleCompetitie extra
 shot 3c-deelnemer light stand -pouleDeelnemer "Speler 2"
+shot 2d-verslag light ronde -pouleRonde 8 -pouleVerslag 08-1
+shot 2e-verslag-live light ronde -pouleVerslag 09-4
 shot 5-instellingen light thuis -pouleInstellingen YES
 shot 6-thuis-donker dark thuis
 shot 7-ronde-donker dark ronde

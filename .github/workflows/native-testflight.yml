@@ -106,6 +106,16 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             2>&1 | tail -n 120
 
+          # Firebase levert een paar onderdelen kant-en-klaar mee (absl, grpc, Firestore), ondertekend door Google.
+          # Omdat het archief zonder ondertekening is gemaakt, houden ze die handtekening en weigert Apple ze.
+          # Handtekening weghalen, zodat -exportArchive alles opnieuw met ons eigen certificaat ondertekent.
+          find "$RUNNER_TEMP/Poule.xcarchive/Products/Applications/Poule.app/Frameworks" -maxdepth 1 -name "*.framework" -print0 2>/dev/null \
+            | while IFS= read -r -d '' fw; do
+                echo "Handtekening weghalen: $(basename "$fw")"
+                rm -rf "$fw/_CodeSignature"
+                codesign --remove-signature "$fw/$(basename "$fw" .framework)" || true
+              done
+
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/Poule.xcarchive" \
             -exportOptionsPlist "$EXPORT_PLIST" \

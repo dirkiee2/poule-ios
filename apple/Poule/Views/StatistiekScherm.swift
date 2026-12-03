@@ -100,7 +100,7 @@ private struct VerloopGrafiek: View {
                     .foregroundStyle(by: .value("Speler", x.p))
                     .lineStyle(StrokeStyle(lineWidth: gekozen.contains(x.p) ? 3 : 1.2))
                     .opacity(gekozen.contains(x.p) ? 1 : 0.25)
-                    .interpolationMethod(.monotone)
+                    .interpolationMethod(.linear)
                 if gekozen.contains(x.p) {
                     PointMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)))
                         .foregroundStyle(by: .value("Speler", x.p))
@@ -125,6 +125,7 @@ private struct VerloopGrafiek: View {
                     AxisMarks(position: .leading)
                 }
             }
+            .chartXScale(domain: (rondes.first ?? 0)...(rondes.last ?? 1), range: .plotDimension(padding: 14))
             .chartYScale(domain: modus == .plek ? plekDomein : puntDomein(punten), range: .plotDimension(padding: 6))
             .frame(height: 260)
             .accessibilityLabel(modus == .plek ? "Grafiek van de positie per ronde" : "Grafiek van de punten per ronde")
@@ -227,12 +228,12 @@ struct WeetjesDeel: View {
         let tt = leider { $0.n > 0 ? Double($0.toto) / Double($0.n) : 0 }
         let so = leider { Double($0.solo) }
         let wv = leider { Double($0.wvdd) }
-        var uit: [PouleData.Weetje] = [
-            .init(titel: "Het Orakel", p: ex.0, tekst: "\(Int(ex.1)) exacte uitslagen"),
-            .init(titel: "Toto-koning", p: tt.0, tekst: "\(Int((tt.1 * 100).rounded()))% juiste uitkomst"),
-            .init(titel: "Eigen koers", p: so.0, tekst: "\(Int(so.1))× als enige de juiste uitkomst"),
-            .init(titel: "WvdD-expert", p: wv.0, tekst: "\(Int(wv.1)) punten uit Wedstrijden van de Dag"),
-        ]
+        // een weetje met 0 (nog niemand) laten we weg
+        var uit: [PouleData.Weetje] = []
+        if ex.1 > 0 { uit.append(.init(titel: "Het Orakel", p: ex.0, tekst: "\(Int(ex.1)) exacte uitslagen")) }
+        if tt.1 > 0 { uit.append(.init(titel: "Toto-koning", p: tt.0, tekst: "\(Int((tt.1 * 100).rounded()))% juiste uitkomst")) }
+        if so.1 > 0 { uit.append(.init(titel: "Eigen koers", p: so.0, tekst: "\(Int(so.1))× als enige de juiste uitkomst")) }
+        if wv.1 > 0 { uit.append(.init(titel: "WvdD-expert", p: wv.0, tekst: "\(Int(wv.1)) punten uit Wedstrijden van de Dag")) }
         uit += data.extraWeetjes()
         return uit
     }

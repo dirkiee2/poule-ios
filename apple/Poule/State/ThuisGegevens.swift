@@ -9,6 +9,8 @@ extension PouleData {
         let totaal: Int
         let klaar: Bool     // alles ingevuld wat nog kan
         let makersOntbreken: Bool
+        /// Echt alles ingevuld, ook gemiste wedstrijden (`done`).
+        var alles: Bool = false
     }
 
     /// Wie is klaar met invullen (`fillStatus`). Gebruikt ook `predstatus`, zodat het werkt zonder de voorspellingen
@@ -34,7 +36,8 @@ extension PouleData {
             let makersOk = wvs.allSatisfy { heeftScore($0) && heeftMakers($0) }
             let open = ms.filter { !Tijd.opSlot($0, nu: tik) }
             let klaar = !ms.isEmpty && open.allSatisfy { heeftScore($0) && (!$0.isWvdD || heeftMakers($0)) }
-            return KlaarStatus(p: p, n: n, totaal: ms.count, klaar: klaar, makersOntbreken: !wvs.isEmpty && n > 0 && !makersOk)
+            return KlaarStatus(p: p, n: n, totaal: ms.count, klaar: klaar, makersOntbreken: !wvs.isEmpty && n > 0 && !makersOk,
+                               alles: n == ms.count && makersOk)
         }
     }
 

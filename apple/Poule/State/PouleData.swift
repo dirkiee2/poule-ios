@@ -50,6 +50,8 @@ final class PouleData {
     var isBeheerder = false
     /// Webadres van poule-hulp bij Cloudflare (`season/app.hulpUrl`), voor herinneringen en testmeldingen.
     var hulpUrl: String?
+    /// Beheer → Inzicht, geladen zodra de beheerder het opent.
+    var inzicht: Inzicht?
     /// Wedstrijden zoals ze in de database staan, zodat opslaan door de beheerder geen velden kwijtraakt.
     @ObservationIgnored var ruweWedstrijden: [Int: [[String: Any]]] = [:]
 
@@ -649,6 +651,7 @@ final class PouleData {
         v.sh = x["sh"] as? String ?? ""
         v.sa = x["sa"] as? String ?? ""
         v.bijgewerkt = (x["updatedAt"] as? Timestamp)?.dateValue().timeIntervalSince1970 ?? 0
+        v.door = x["updatedBy"] as? String ?? ""
         return v
     }
 

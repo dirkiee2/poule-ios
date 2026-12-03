@@ -242,8 +242,16 @@ struct InstellingenScherm: View {
     @Environment(PouleData.self) private var data
     @State private var vraagUitloggen = false
     /// `-pouleBeheer 8` opent Beheer → Uitslagen van die ronde (schermafbeeldingen).
-    @State private var pad: [BeheerPlek] = UserDefaults.standard.integer(forKey: "pouleBeheer") > 0
-        ? [.uitslagen(UserDefaults.standard.integer(forKey: "pouleBeheer"))] : []
+    /// `-pouleBeheerPlek inzicht|claude` opent dat onderdeel.
+    @State private var pad: [BeheerPlek] = {
+        let d = UserDefaults.standard
+        if d.integer(forKey: "pouleBeheer") > 0 { return [.uitslagen(d.integer(forKey: "pouleBeheer"))] }
+        switch d.string(forKey: "pouleBeheerPlek") {
+        case "inzicht": return [.inzicht]
+        case "claude": return [.claude]
+        default: return []
+        }
+    }()
 
     var body: some View {
         NavigationStack(path: $pad) {
@@ -255,6 +263,12 @@ struct InstellingenScherm: View {
                         }
                         NavigationLink(value: BeheerPlek.meldingen) {
                             Label("Herinnering of testmelding sturen", systemImage: "bell.badge")
+                        }
+                        NavigationLink(value: BeheerPlek.inzicht) {
+                            Label("Inzicht", systemImage: "chart.bar.xaxis")
+                        }
+                        NavigationLink(value: BeheerPlek.claude) {
+                            Label("Claude en de teksten", systemImage: "text.quote")
                         }
                     } header: {
                         Text("Beheer")
@@ -289,6 +303,8 @@ struct InstellingenScherm: View {
                 switch plek {
                 case .uitslagen(let r): BeheerUitslagen(ronde: r)
                 case .meldingen: BeheerMeldingen()
+                case .inzicht: BeheerInzicht()
+                case .claude: BeheerClaude()
                 }
             }
             .navigationTitle("Instellingen")

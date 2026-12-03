@@ -394,4 +394,6 @@ struct BeheerMeldingen: View {
 enum BeheerPlek: Hashable {
     case uitslagen(Int)
     case meldingen
+    case inzicht
+    case claude
 }

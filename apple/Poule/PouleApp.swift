@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 @preconcurrency import GoogleSignIn
 
 @main
@@ -49,6 +50,7 @@ struct StartScherm: View {
 struct IngelogdScherm: View {
     let naam: String
     @State private var data: PouleData
+    @Environment(\.scenePhase) private var fase
 
     init(naam: String, spelers: [String], email: String) {
         self.naam = naam
@@ -60,5 +62,13 @@ struct IngelogdScherm: View {
             .environment(data)
             .onDisappear { data.stop() }
             .task { await Meldingen.shared.ingelogd(naam) }
+            .onChange(of: fase, initial: true) { _, f in
+                guard f == .active else { return }
+                // laatst actief (`gezien/<naam>`), alleen zichtbaar voor de beheerder
+                Task {
+                    let s = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+                    data.markeerGezien(meldingen: s)
+                }
+            }
     }
 }

@@ -71,6 +71,8 @@ struct Voorspelling: Equatable, Sendable {
     var sa: String = ""
     var heeftSc = false
     var bijgewerkt: Double = 0
+    /// Wie het laatst opsloeg (`updatedBy`: e-mail of uid, "import" bij inladen).
+    var door: String = ""
 
     struct Makers: Equatable, Sendable {
         var h: String = ""

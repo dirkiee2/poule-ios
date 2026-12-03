@@ -220,11 +220,26 @@ struct InstellingenScherm: View {
     let naam: String
     @Environment(\.dismiss) private var sluit
     @Environment(Sessie.self) private var sessie
+    @Environment(PouleData.self) private var data
     @State private var vraagUitloggen = false
+    /// `-pouleBeheer 8` opent Beheer → Uitslagen van die ronde (schermafbeeldingen).
+    @State private var pad: [Int] = UserDefaults.standard.integer(forKey: "pouleBeheer") > 0
+        ? [UserDefaults.standard.integer(forKey: "pouleBeheer")] : []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $pad) {
             List {
+                if data.isBeheerder {
+                    Section {
+                        NavigationLink(value: data.beheerStandaardRonde()) {
+                            Label("Uitslagen en programma", systemImage: "list.bullet.clipboard")
+                        }
+                    } header: {
+                        Text("Beheer")
+                    } footer: {
+                        Text("Alleen jij ziet dit, omdat je beheerder bent.")
+                    }
+                }
                 Section("Account") {
                     LabeledContent("Deelnemer", value: naam)
                     if !sessie.email.isEmpty {
@@ -248,6 +263,7 @@ struct InstellingenScherm: View {
                     LabeledContent("Versie", value: Bundle.main.versieTekst)
                 }
             }
+            .navigationDestination(for: Int.self) { r in BeheerUitslagen(ronde: r) }
             .navigationTitle("Instellingen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

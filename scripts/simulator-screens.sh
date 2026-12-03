@@ -57,6 +57,7 @@ shot 2d-verslag light ronde -pouleRonde 8 -pouleVerslag 08-1
 shot 2f-reacties light ronde -pouleRonde 8 -pouleReacties 08-1
 shot 2g-vergelijk light ronde -pouleVergelijk 8
 shot 3f-geluk light stand -pouleStandDeel weetjes -pouleGeluk "Speler 1"
+shot 5-beheer light thuis -pouleInstellingen YES -pouleBeheer 8
 shot 2e-verslag-live light ronde -pouleVerslag 09-4
 shot 5-instellingen light thuis -pouleInstellingen YES
 shot 6-thuis-donker dark thuis

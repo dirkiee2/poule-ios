@@ -1,0 +1,230 @@
+import SwiftUI
+
+/// Beheer → Uitslagen en programma (`beheerUitslagen` in de webapp): uitslagen, Wedstrijd van de Dag met de
+/// eerste doelpuntenmakers, datum en aftrap, uitgesteld of gestaakt. Systeemformulier; opslaan met de knop bovenin.
+struct BeheerUitslagen: View {
+    @Environment(PouleData.self) private var data
+    @State private var r: Int
+    @State private var concept: [BeheerWedstrijd] = []
+    @State private var basis: [BeheerWedstrijd] = []
+    @State private var bezig = false
+    @State private var melding: String?
+    @State private var fout = false
+
+    init(ronde: Int) {
+        _r = State(initialValue: ronde)
+    }
+
+    private var gewijzigd: Bool { concept != basis }
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Ronde", selection: $r) {
+                    ForEach(data.rondeNummers, id: \.self) { Text("Ronde \($0)").tag($0) }
+                }
+                .disabled(gewijzigd)
+                let nW = concept.filter(\.wvdd).count
+                let alles = !concept.isEmpty && nW == concept.count
+                HStack {
+                    Text(alles ? "Superronde: alles Wedstrijd van de Dag" : (nW == 0 ? "Nog geen Wedstrijd van de Dag" : "\(nW)× Wedstrijd van de Dag"))
+                        .font(.subheadline)
+                        .foregroundStyle(nW == 0 ? Color.orange : Color.secondary)
+                    Spacer()
+                    Button(alles ? "Superronde uit" : "Superronde") {
+                        for i in concept.indices { concept[i].wvdd = !alles }
+                    }
+                    .buttonStyle(.borderless)
+                }
+            } footer: {
+                if let melding {
+                    Text(melding).foregroundStyle(fout ? Color.red : Color.secondary)
+                } else {
+                    Text("\(concept.filter { !$0.h.isEmpty }.count) van \(concept.count) uitslagen ingevuld. \(gewijzigd ? "Nog niet opgeslagen." : "Alles opgeslagen.")")
+                }
+            }
+            ForEach($concept) { $m in
+                BeheerWedstrijdSectie(m: $m, opgeslagen: data.wedstrijden(r).first { $0.id == m.id })
+            }
+            Section {
+                EmptyView()
+            } footer: {
+                Text("Vink per ronde één Wedstrijd van de Dag aan (bij de superronde allemaal) en kies daarbij de eerste doelpuntenmaker van beide ploegen. Was het eerste doelpunt een eigen doelpunt, kies dan Eigen doelpunt. Een wedstrijd gaat op slot bij de aftrap.")
+            }
+        }
+        .navigationTitle("Uitslagen")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(gewijzigd)
+        .toolbar {
+            if gewijzigd {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Weggooien", role: .destructive) { laad() }
+                }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                if bezig {
+                    ProgressView()
+                } else {
+                    Button("Opslaan") { opslaan() }
+                        .disabled(!gewijzigd)
+                }
+            }
+        }
+        .interactiveDismissDisabled(gewijzigd)
+        .onAppear { if concept.isEmpty { laad() } }
+        .onChange(of: r) { _, _ in laad(); melding = nil }
+        .onChange(of: data.beheerConcept(r)) { _, n in
+            // nieuwe gegevens uit de database: alleen overnemen als er niets gewijzigd is
+            if !gewijzigd && !bezig { concept = n; basis = n }
+        }
+    }
+
+    private func laad() {
+        let c = data.beheerConcept(r)
+        concept = c
+        basis = c
+    }
+
+    private func opslaan() {
+        bezig = true
+        melding = nil
+        let c = concept
+        Task {
+            defer { bezig = false }
+            do {
+                let n = try await data.slaRondeOp(r, c)
+                basis = c
+                fout = n < 0
+                melding = n < 0
+                    ? "Ronde \(r) opgeslagen, maar de aftrap in de voorspellingen bijwerken lukte niet. Sla de ronde later nog eens op."
+                    : "Ronde \(r) opgeslagen."
+            } catch let e as BeheerFout {
+                fout = true
+                melding = e.errorDescription
+            } catch {
+                fout = true
+                melding = "Opslaan lukte niet: \(error.localizedDescription)"
+            }
+        }
+    }
+}
+
+private struct BeheerWedstrijdSectie: View {
+    @Environment(PouleData.self) private var data
+    @Binding var m: BeheerWedstrijd
+    let opgeslagen: Wedstrijd?
+
+    var body: some View {
+        Section {
+            HStack(spacing: 8) {
+                Text(m.home).font(.subheadline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                goals($m.h, m.home)
+                Text("–").foregroundStyle(.secondary)
+                goals($m.a, m.away)
+                Text(m.away).font(.subheadline).lineLimit(2).multilineTextAlignment(.trailing)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            Toggle("Wedstrijd van de Dag", isOn: $m.wvdd)
+            if m.wvdd {
+                maker(club: m.home, waarde: $m.scorerHome, goals: Int(m.h))
+                maker(club: m.away, waarde: $m.scorerAway, goals: Int(m.a))
+            }
+            DisclosureGroup {
+                DatePicker("Datum", selection: datum, displayedComponents: .date)
+                DatePicker("Aftrap", selection: aftrap, displayedComponents: .hourAndMinute)
+                Toggle("Uitgesteld", isOn: Binding(get: { !m.status.isEmpty },
+                                                   set: { m.zetUitgesteld($0, opgeslagen: opgeslagen) }))
+                if !m.status.isEmpty {
+                    Picker("Soort", selection: Binding(get: { m.status }, set: { m.zetSoort($0) })) {
+                        Text("Niet begonnen").tag("uitgesteld")
+                        Text("Gestaakt").tag("gestaakt")
+                    }
+                    .pickerStyle(.segmented)
+                    Text(uitstelTekst).font(.caption).foregroundStyle(.secondary)
+                }
+            } label: {
+                Text("\(Tijd.datumKort(m.date)) · \(m.time.isEmpty ? Tijd.standaardAftrap : m.time)\(m.status.isEmpty ? "" : " · \(m.status)")")
+                    .font(.subheadline)
+                    .foregroundStyle(m.status.isEmpty ? Color.secondary : Color.orange)
+            }
+            .environment(\.timeZone, Tijd.zone)
+        } header: {
+            Text("\(m.home) – \(m.away)")
+        }
+    }
+
+    private var uitstelTekst: String {
+        var t = m.status == "gestaakt"
+            ? "Al begonnen en gestaakt: voorspellingen blijven op slot. Vul hierboven de nieuwe datum in."
+            : "Niet begonnen: deelnemers kunnen hun voorspelling aanpassen tot de nieuwe aftrap. Vul hierboven de nieuwe datum in."
+        if !m.origDate.isEmpty { t += " Oorspronkelijk: \(Tijd.datumKort(m.origDate)) \(m.origTime.isEmpty ? Tijd.standaardAftrap : m.origTime)." }
+        return t
+    }
+
+    private func goals(_ v: Binding<String>, _ ploeg: String) -> some View {
+        TextField("", text: v)
+            .keyboardType(.numberPad)
+            .multilineTextAlignment(.center)
+            .font(.title3.weight(.semibold).monospacedDigit())
+            .frame(width: 44, height: 40)
+            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10))
+            .onChange(of: v.wrappedValue) { _, n in
+                let f = String(n.filter(\.isNumber).prefix(2))
+                if f != n { v.wrappedValue = f }
+            }
+            .accessibilityLabel("Doelpunten \(ploeg)")
+    }
+
+    @ViewBuilder
+    private func maker(club: String, waarde: Binding<String>, goals: Int?) -> some View {
+        if goals == 0 {
+            LabeledContent(club, value: "Scoort niet")
+        } else {
+            Picker(club, selection: waarde) {
+                Text("Nog niet gekozen").tag("")
+                ForEach(data.selecties[slug(club)] ?? [], id: \.groep) { groep in
+                    Section(groep.groep) {
+                        ForEach(groep.namen, id: \.self) { Text($0).tag($0) }
+                    }
+                }
+                Text(PouleData.eigenDoelpunt).tag(PouleData.eigenDoelpunt)
+                let w = waarde.wrappedValue
+                if !w.isEmpty && !data.selectie(club).contains(w) && w != PouleData.eigenDoelpunt {
+                    Text(w).tag(w)
+                }
+            }
+            .pickerStyle(.menu)
+        }
+    }
+
+    // datum en aftrap als tekst ("2026-12-06", "14:30"), in Nederlandse tijd
+    private var datum: Binding<Date> {
+        Binding(get: {
+            Date(timeIntervalSince1970: (Tijd.ams(m.date, "12:00") ?? Tijd.nuMs()) / 1000)
+        }, set: { d in
+            let c = Tijd.kalender.dateComponents([.year, .month, .day], from: d)
+            m.date = String(format: "%04d-%02d-%02d", c.year ?? 2026, c.month ?? 1, c.day ?? 1)
+        })
+    }
+
+    private var aftrap: Binding<Date> {
+        Binding(get: {
+            let t = m.time.isEmpty ? Tijd.standaardAftrap : m.time
+            let d = m.date.isEmpty ? "2026-01-01" : m.date
+            return Date(timeIntervalSince1970: (Tijd.ams(d, t) ?? Tijd.nuMs()) / 1000)
+        }, set: { d in
+            let c = Tijd.kalender.dateComponents([.hour, .minute], from: d)
+            m.time = String(format: "%02d:%02d", c.hour ?? 14, c.minute ?? 30)
+        })
+    }
+}
+
+extension PouleData {
+    /// Waar Beheer → Uitslagen opent: de laatste ronde met een begonnen wedstrijd zonder uitslag, anders de open ronde.
+    func beheerStandaardRonde() -> Int {
+        for r in rondeNummers.reversed() where wedstrijden(r).contains(where: { Tijd.begonnen($0, nu: tik) && parseScore($0.result) == nil }) {
+            return r
+        }
+        return startRonde()
+    }
+}

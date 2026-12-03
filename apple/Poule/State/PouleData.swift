@@ -46,6 +46,10 @@ final class PouleData {
     /// Kleine profielfoto per deelnemer (`profiles/<naam>.foto`, jpeg als tekst), zie FotoGegevens.swift.
     var fotos: [String: String] = [:]
     @ObservationIgnored var fotoBeelden: [String: (k: String, img: UIImage)] = [:]
+    /// Beheerder (mag `beheer/` lezen; zo staat er geen e-mailadres in de app), zie BeheerGegevens.swift.
+    var isBeheerder = false
+    /// Wedstrijden zoals ze in de database staan, zodat opslaan door de beheerder geen velden kwijtraakt.
+    @ObservationIgnored var ruweWedstrijden: [Int: [[String: Any]]] = [:]
 
     // samengevoegde voorspellingen, sleutel "08_Speler 1"
     private(set) var voorspellingen: [String: Voorspelling] = [:] { didSet { versie &+= 1 } }
@@ -89,8 +93,11 @@ final class PouleData {
         self.proef = proef
         if proef {
             Proefdata.vul(self)
+            // in de proefmodus is de eerste speler beheerder (zoals de webapp)
+            isBeheerder = ik == spelers.first
         } else {
             luister()
+            controleerBeheerder()
         }
         // de timer loopt op de hoofdthread
         klok = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
@@ -101,6 +108,14 @@ final class PouleData {
     private func tikNu() {
         tik = .now
         syncBegonnen()
+    }
+
+    /// Proefmodus: een door de beheerder opgeslagen ronde alleen op het toestel bijwerken.
+    func zetRondeLokaal(_ r: Int, _ ms: [Wedstrijd]) {
+        guard var ronde = rondes[r] else { return }
+        ronde.matches = ms
+        for m in ms { ronde.kickoffs[m.id] = Tijd.slotMoment(m) }
+        rondes[r] = ronde
     }
 
     func stop() {
@@ -481,9 +496,11 @@ final class PouleData {
             if s.metadata.isFromCache && s.isEmpty { return }
             var o: [Int: Ronde] = [:]
             var aftrap: [Int: [String: Timestamp]] = [:]
+            var ruw: [Int: [[String: Any]]] = [:]
             for d in s.documents {
                 let x = d.data()
                 guard let r = (x["round"] as? NSNumber)?.intValue else { continue }
+                ruw[r] = x["matches"] as? [[String: Any]] ?? []
                 // volgorde zoals opgeslagen, als reserve wanneer twee wedstrijden dezelfde aftrap hebben
                 let ms = (x["matches"] as? [[String: Any]] ?? []).enumerated().compactMap { i, d -> Wedstrijd? in
                     guard var w = Wedstrijd(database: d) else { return nil }
@@ -498,6 +515,7 @@ final class PouleData {
                 o[r] = Ronde(round: r, matches: ms, kickoffs: ko)
                 aftrap[r] = ts
             }
+            self.ruweWedstrijden = ruw
             self.rondes = o
             self.aftrapTs = aftrap
             self.geladen = true

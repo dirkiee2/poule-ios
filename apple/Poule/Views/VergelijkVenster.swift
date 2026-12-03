@@ -224,7 +224,7 @@ private struct SeizoenVergelijk: View {
                                 }
                                 .frame(minWidth: 40)
                                 .padding(.vertical, 6)
-                                .background(x.r == huidig ? Color.accentColor.opacity(0.15) : Color(.tertiarySystemFill),
+                                .background(x.r == huidig ? Color.poule.opacity(0.15) : Color(.tertiarySystemFill),
                                             in: .rect(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)

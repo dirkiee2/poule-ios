@@ -164,7 +164,7 @@ private struct ClubRegel: View {
         }
         .font(.subheadline.monospacedDigit())
         .padding(.vertical, 5)
-        .background(rij.pos == 1 ? Color.accentColor.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
+        .background(rij.pos == 1 ? Color.poule.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
         .contentShape(.rect)
         .onTapGesture { nav.openClub(rij.club) }
         .accessibilityElement(children: .ignore)
@@ -343,7 +343,7 @@ private struct TopRegel: View {
                 if !door.isEmpty {
                     Text("Voorspeld door " + door.map { naam($0) }.joined(separator: ", "))
                         .font(.caption)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.poule)
                 }
             }
             Spacer(minLength: 4)
@@ -357,7 +357,7 @@ private struct TopRegel: View {
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 4)
-        .background(mijn ? Color.accentColor.opacity(0.10) : .clear, in: .rect(cornerRadius: 8))
+        .background(mijn ? Color.poule.opacity(0.10) : .clear, in: .rect(cornerRadius: 8))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Plek \(rij.plek), \(rij.naam), \(rij.club), \(rij.goals) goals, \(rij.assists) assists")
     }
@@ -442,7 +442,7 @@ private struct ExtraPunten: View {
 
     private var kleur: Color {
         if goud { return PuntenBol.goud }
-        return punten > 0 ? Color.accentColor : Color.secondary
+        return punten > 0 ? Color.poule : Color.secondary
     }
 }
 
@@ -689,7 +689,7 @@ private struct ExtraOverzicht: View {
         .padding(.vertical, 6)
         .padding(.horizontal, 6)
         .contentShape(.rect)
-        .background(x.p == gekozen ? Color.accentColor.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
+        .background(x.p == gekozen ? Color.poule.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
     }
 
     private func gesorteerd() -> [(p: String, pts: Int, rank: Int)] {

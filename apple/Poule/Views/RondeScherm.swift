@@ -379,7 +379,7 @@ private struct InvulRij: View {
             .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10))
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(veld.wrappedValue == v ? Color.accentColor : .clear, lineWidth: 2)
+                    .strokeBorder(veld.wrappedValue == v ? Color.poule : .clear, lineWidth: 2)
             }
             .focused(veld, equals: v)
             .accessibilityLabel("Doelpunten \(ploeg)")
@@ -438,7 +438,7 @@ private struct MakerKeuzes: View {
                             .font(.caption2)
                     }
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(waarde.isEmpty && goals != nil ? Color.orange : Color.accentColor)
+                    .foregroundStyle(waarde.isEmpty && goals != nil ? Color.orange : Color.poule)
                 }
             }
         }

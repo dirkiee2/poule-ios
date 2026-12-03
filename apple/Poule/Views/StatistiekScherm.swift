@@ -68,7 +68,7 @@ private struct SpelerKeuzes: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(on ? Color.accentColor.opacity(0.15) : Color(.tertiarySystemFill), in: .capsule)
+                        .background(on ? Color.poule.opacity(0.15) : Color(.tertiarySystemFill), in: .capsule)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -255,7 +255,7 @@ private struct WeetjeKaart: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(w.titel.uppercased())
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.poule)
                 Text(w.p == data.ik ? "Jij" : data.naam(w.p))
                     .font(.headline)
                 Text(w.tekst)

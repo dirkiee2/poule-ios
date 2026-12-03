@@ -20,6 +20,13 @@ struct StartScherm: View {
     @Environment(Sessie.self) private var sessie
 
     var body: some View {
+        inhoud
+            .tint(Color.poule)
+            .preferredColorScheme(Weergave.shared.schema)
+    }
+
+    @ViewBuilder
+    private var inhoud: some View {
         switch sessie.fase {
         case .laden:
             ProgressView("Even laden…")

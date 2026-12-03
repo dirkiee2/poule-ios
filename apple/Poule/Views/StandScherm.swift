@@ -269,7 +269,7 @@ private struct StandRegel: View {
         }
         .padding(.vertical, 7)
         .padding(.horizontal, 6)
-        .background(ik ? Color.accentColor.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
+        .background(ik ? Color.poule.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
         .contentShape(.rect)
         .onTapGesture { nav.openDeelnemer(rij.p) }
         .accessibilityElement(children: .ignore)

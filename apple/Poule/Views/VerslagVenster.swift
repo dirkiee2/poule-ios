@@ -250,7 +250,7 @@ private struct GebeurtenisRegel: View {
             }
         }
         .padding(.vertical, 4)
-        .background(stand != nil ? Color.accentColor.opacity(0.06) : .clear, in: .rect(cornerRadius: 8))
+        .background(stand != nil ? Color.poule.opacity(0.06) : .clear, in: .rect(cornerRadius: 8))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(toegankelijk)
     }
@@ -423,7 +423,7 @@ private struct VideoKaart: View {
                         HStack(spacing: 10) {
                             Image(systemName: "play.circle.fill")
                                 .font(.title2)
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(Color.poule)
                             Text(v.label).font(.subheadline.weight(.semibold))
                             Spacer()
                             if !v.duur.isEmpty {

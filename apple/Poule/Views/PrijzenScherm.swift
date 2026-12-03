@@ -22,7 +22,7 @@ struct PrijzenKaart: View {
                 }
                 Text("Bekijk de prijzen")
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.poule)
                     .padding(.top, 2)
             }
         }

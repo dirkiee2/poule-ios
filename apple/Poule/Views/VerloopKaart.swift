@@ -78,7 +78,7 @@ struct VerloopKaart: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(op ? Color.accentColor.opacity(0.16) : Color(.tertiarySystemFill), in: .capsule)
+            .background(op ? Color.poule.opacity(0.16) : Color(.tertiarySystemFill), in: .capsule)
             .opacity(op ? 1 : 0.6)
         }
         .buttonStyle(.plain)
@@ -106,7 +106,7 @@ struct VerloopKaart: View {
                 PointMark(x: .value("Moment", m.nr), y: .value("Doelpunt", plekModus ? -(data.spelers.count) - 1 : -1))
                     .symbol(.circle)
                     .symbolSize(m.nr == si ? 60 : 24)
-                    .foregroundStyle(m.nr == si ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(m.nr == si ? Color.poule : Color.secondary)
             }
             RuleMark(x: .value("Gekozen", si))
                 .foregroundStyle(Color.secondary.opacity(0.4))
@@ -199,7 +199,7 @@ struct VerloopKaart: View {
                             }
                             .padding(.vertical, 6)
                             .padding(.horizontal, 8)
-                            .background(gekozen == x.i ? Color.accentColor.opacity(0.12) : Color.clear, in: .rect(cornerRadius: 10))
+                            .background(gekozen == x.i ? Color.poule.opacity(0.12) : Color.clear, in: .rect(cornerRadius: 10))
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)

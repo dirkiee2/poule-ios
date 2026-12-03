@@ -323,6 +323,20 @@ private struct ProfielSectie: View {
             Picker("Openen op", selection: startBinding) {
                 ForEach(Array(starts.enumerated()), id: \.offset) { _, s in Text(s.1).tag(s.0) }
             }
+            Picker("Thema", selection: themaBinding) {
+                ForEach(Array(Weergave.themas.enumerated()), id: \.offset) { _, t in Text(t.1).tag(t.0) }
+            }
+            Picker("Accentkleur", selection: accentBinding) {
+                ForEach(Weergave.accenten, id: \.id) { a in
+                    Label {
+                        Text(a.naam)
+                    } icon: {
+                        Image(systemName: "circle.fill").foregroundStyle(Weergave.kleur(a.id))
+                    }
+                    .tag(a.id)
+                }
+            }
+            .pickerStyle(.navigationLink)
         } header: {
             Text("Profiel")
         } footer: {
@@ -343,6 +357,20 @@ private struct ProfielSectie: View {
     private var startBinding: Binding<String> {
         Binding(get: { data.mijnProfiel["startTab"] as? String ?? (UserDefaults.standard.string(forKey: "pouleStartTab") ?? "thuis") },
                 set: { bewaar(["startTab": $0]) })
+    }
+
+    private var themaBinding: Binding<String> {
+        Binding(get: { Weergave.shared.thema }, set: { t in
+            Weergave.shared.zet(thema: t)
+            bewaar(["theme": t])
+        })
+    }
+
+    private var accentBinding: Binding<String> {
+        Binding(get: { Weergave.shared.accent }, set: { a in
+            Weergave.shared.zet(accent: a)
+            bewaar(["accent": a])
+        })
     }
 
     private func bewaarBijnaam() {

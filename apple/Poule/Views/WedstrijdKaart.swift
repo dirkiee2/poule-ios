@@ -64,7 +64,7 @@ struct WedstrijdKaart: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.poule)
             }
             Divider().padding(.vertical, 4)
             SpelerRij(ronde: ronde, wedstrijd: m, speler: data.ik, live: isLive)
@@ -79,7 +79,7 @@ struct WedstrijdKaart: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.poule)
                 .padding(.top, 4)
             } else {
                 ForEach(anderen(isLive), id: \.self) { p in
@@ -96,7 +96,7 @@ struct WedstrijdKaart: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.poule)
                     .padding(.top, 4)
                 }
             }

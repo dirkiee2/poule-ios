@@ -576,7 +576,7 @@ private struct TekstKaart: View {
                     Image(systemName: "chevron.right")
                 }
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.poule)
                 .padding(.top, 4)
             }
         }

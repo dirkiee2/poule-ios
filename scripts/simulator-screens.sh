@@ -59,6 +59,7 @@ shot 2g-vergelijk light ronde -pouleVergelijk 8
 shot 3f-geluk light stand -pouleStandDeel weetjes -pouleGeluk "Speler 1"
 shot 5-beheer light thuis -pouleInstellingen YES -pouleBeheer 8
 shot 5b-beheer-controle light thuis -pouleInstellingen YES -pouleBeheer 9
+shot 6-donker-groen dark thuis -pouleThema dark -pouleAccent groen
 shot 2e-verslag-live light ronde -pouleVerslag 09-4
 shot 5-instellingen light thuis -pouleInstellingen YES
 shot 6-thuis-donker dark thuis

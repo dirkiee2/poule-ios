@@ -104,7 +104,7 @@ struct GelukKaart: View {
     private func feit(_ titel: String, _ p: String, _ n: Int) -> some View {
         Button { gekozen = GelukKeuze(id: p) } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text(titel.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(Color.accentColor)
+                Text(titel.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(Color.poule)
                 Text(p == data.ik ? "Jij" : data.naam(p)).font(.headline).lineLimit(1)
                 Text("\(metTeken(n)) punten door gelukstreffers").font(.caption).foregroundStyle(.secondary)
             }

@@ -552,6 +552,7 @@ final class PouleData {
             self.bijnamen = o
             if self.fotos != fo { self.fotos = fo }
             self.mijnProfiel = mijn
+            Weergave.shared.neem(profiel: mijn)
             if let st = mijn["startTab"] as? String { UserDefaults.standard.set(st, forKey: "pouleStartTab") }
         }
         op(db.collection("squads")) { [weak self] s in

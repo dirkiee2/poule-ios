@@ -29,6 +29,9 @@ targets:
       - path: Poule
         excludes:
           - Info.plist
+      # de puntentelling: letterlijke kopie van scripts/punten.mjs uit de webapp
+      - path: ../kern/punten.mjs
+        buildPhase: resources
     dependencies:
       - package: Firebase
         product: FirebaseCore
@@ -53,6 +56,8 @@ targets:
     platform: iOS
     sources:
       - path: PouleTests
+      - path: ../kern/fixtures/golden.json
+        buildPhase: resources
     dependencies:
       - target: Poule
     settings:

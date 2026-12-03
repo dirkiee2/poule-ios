@@ -45,8 +45,7 @@ struct AppShell: View {
             ForEach(AppTab.allCases, id: \.self) { item in
                 Tab(item.titel, systemImage: item.icoon, value: item) {
                     NavigationStack {
-                        TabScherm(tab: item, naam: naam)
-                            .navigationTitle(item == .thuis ? "Tweede Divisie Poule" : item.titel)
+                        inhoud(item)
                             .toolbar {
                                 ToolbarItem(placement: .topBarTrailing) {
                                     Button("Instellingen", systemImage: "gearshape") {
@@ -61,6 +60,19 @@ struct AppShell: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
+        }
+    }
+}
+
+extension AppShell {
+    @ViewBuilder
+    func inhoud(_ item: AppTab) -> some View {
+        switch item {
+        case .ronde:
+            RondeScherm()
+        default:
+            TabScherm(tab: item, naam: naam)
+                .navigationTitle(item == .thuis ? "Tweede Divisie Poule" : item.titel)
         }
     }
 }

@@ -31,7 +31,25 @@ struct StartScherm: View {
         case .koppelen:
             KoppelScherm()
         case .ingelogd(let naam):
-            AppShell(naam: naam, start: AppTab.vanStart(UserDefaults.standard.string(forKey: "pouleTab")))
+            IngelogdScherm(naam: naam, spelers: sessie.spelers, email: sessie.email)
+                .id(naam)
         }
+    }
+}
+
+/// Na het inloggen: de gegevens van de poule laden (één keer per deelnemer) en de tabbladen tonen.
+struct IngelogdScherm: View {
+    let naam: String
+    @State private var data: PouleData
+
+    init(naam: String, spelers: [String], email: String) {
+        self.naam = naam
+        _data = State(initialValue: PouleData(ik: naam, spelers: spelers, email: email, proef: Proef.aan))
+    }
+
+    var body: some View {
+        AppShell(naam: naam, start: AppTab.vanStart(UserDefaults.standard.string(forKey: "pouleTab")))
+            .environment(data)
+            .onDisappear { data.stop() }
     }
 }

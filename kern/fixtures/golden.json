@@ -1,0 +1,6040 @@
+{
+ "gevallen": [
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 10,
+    "base": 10
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 10,
+    "base": 10
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 10,
+    "base": 10
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 10,
+    "base": 10
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 10,
+    "base": 10
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 10,
+    "base": 10
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 10,
+    "base": 10
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 7,
+    "base": 7
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 5,
+    "base": 5
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "Normaal",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 16,
+    "base": 12
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-0",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 12
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-0",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 12
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "0-1",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 12
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-1",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 12
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 12
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "1-2",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 4,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 12
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "3-0",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 12,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 8,
+    "base": 8
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "2-2",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 2,
+    "base": 2
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "4-3",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": {
+    "pts": 6,
+    "base": 6
+   }
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "jan  jansen",
+    "scorerAway": "e.d."
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-1"
+    },
+    "sc": {
+     "01-1": {
+      "h": "",
+      "a": "Piet Pietersen"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Eigen doelpunt"
+   },
+   "p": {
+    "scores": {
+     "01-1": "1-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Emile Dupre",
+      "a": "jan  jansen"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Émile Dupré",
+      "a": "Jan Jansen"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "Emile Dupre",
+    "scorerAway": "jan  jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "2-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "e.d.",
+      "a": ""
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "Émile Dupré",
+    "scorerAway": "Jan Jansen"
+   },
+   "p": {
+    "scores": {
+     "01-1": "0-2"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Eigen doelpunt",
+      "a": "Emile Dupre"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "e.d.",
+    "scorerAway": ""
+   },
+   "p": {
+    "scores": {
+     "01-1": "3-3"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Piet Pietersen",
+      "a": "Émile Dupré"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "Eigen doelpunt",
+    "scorerAway": "Emile Dupre"
+   },
+   "p": {
+    "scores": {},
+    "sc": {
+     "01-1": {
+      "h": "jan  jansen",
+      "a": "e.d."
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-1",
+    "type": "WvdD",
+    "result": "",
+    "scorerHome": "Piet Pietersen",
+    "scorerAway": "Émile Dupré"
+   },
+   "p": {
+    "scores": {
+     "01-1": "10-0"
+    },
+    "sc": {
+     "01-1": {
+      "h": "Jan Jansen",
+      "a": "Eigen doelpunt"
+     }
+    }
+   },
+   "uit": null
+  },
+  {
+   "m": {
+    "id": "01-2",
+    "type": "Normaal",
+    "result": "1-0"
+   },
+   "p": null,
+   "uit": {
+    "pts": 0,
+    "base": 0
+   }
+  },
+  {
+   "m": {
+    "id": "01-3",
+    "type": "WvdD",
+    "result": "2-1",
+    "scorerHome": "Jan Jansen",
+    "scorerAway": "Piet Pietersen"
+   },
+   "p": {
+    "scores": {
+     "01-3": "2-1"
+    },
+    "sh": "Jan Jansen",
+    "sa": "Piet Pietersen"
+   },
+   "uit": {
+    "pts": 20,
+    "base": 12
+   }
+  }
+ ],
+ "namen": [
+  {
+   "a": "",
+   "b": "",
+   "gelijk": false
+  },
+  {
+   "a": "",
+   "b": "Jan Jansen",
+   "gelijk": false
+  },
+  {
+   "a": "",
+   "b": "jan  jansen",
+   "gelijk": false
+  },
+  {
+   "a": "",
+   "b": "Piet Pietersen",
+   "gelijk": false
+  },
+  {
+   "a": "",
+   "b": "Eigen doelpunt",
+   "gelijk": false
+  },
+  {
+   "a": "",
+   "b": "e.d.",
+   "gelijk": false
+  },
+  {
+   "a": "",
+   "b": "Émile Dupré",
+   "gelijk": false
+  },
+  {
+   "a": "",
+   "b": "Emile Dupre",
+   "gelijk": false
+  },
+  {
+   "a": "Jan Jansen",
+   "b": "",
+   "gelijk": false
+  },
+  {
+   "a": "Jan Jansen",
+   "b": "Jan Jansen",
+   "gelijk": true
+  },
+  {
+   "a": "Jan Jansen",
+   "b": "jan  jansen",
+   "gelijk": true
+  },
+  {
+   "a": "Jan Jansen",
+   "b": "Piet Pietersen",
+   "gelijk": false
+  },
+  {
+   "a": "Jan Jansen",
+   "b": "Eigen doelpunt",
+   "gelijk": false
+  },
+  {
+   "a": "Jan Jansen",
+   "b": "e.d.",
+   "gelijk": false
+  },
+  {
+   "a": "Jan Jansen",
+   "b": "Émile Dupré",
+   "gelijk": false
+  },
+  {
+   "a": "Jan Jansen",
+   "b": "Emile Dupre",
+   "gelijk": false
+  },
+  {
+   "a": "jan  jansen",
+   "b": "",
+   "gelijk": false
+  },
+  {
+   "a": "jan  jansen",
+   "b": "Jan Jansen",
+   "gelijk": true
+  },
+  {
+   "a": "jan  jansen",
+   "b": "jan  jansen",
+   "gelijk": true
+  },
+  {
+   "a": "jan  jansen",
+   "b": "Piet Pietersen",
+   "gelijk": false
+  },
+  {
+   "a": "jan  jansen",
+   "b": "Eigen doelpunt",
+   "gelijk": false
+  },
+  {
+   "a": "jan  jansen",
+   "b": "e.d.",
+   "gelijk": false
+  },
+  {
+   "a": "jan  jansen",
+   "b": "Émile Dupré",
+   "gelijk": false
+  },
+  {
+   "a": "jan  jansen",
+   "b": "Emile Dupre",
+   "gelijk": false
+  },
+  {
+   "a": "Piet Pietersen",
+   "b": "",
+   "gelijk": false
+  },
+  {
+   "a": "Piet Pietersen",
+   "b": "Jan Jansen",
+   "gelijk": false
+  },
+  {
+   "a": "Piet Pietersen",
+   "b": "jan  jansen",
+   "gelijk": false
+  },
+  {
+   "a": "Piet Pietersen",
+   "b": "Piet Pietersen",
+   "gelijk": true
+  },
+  {
+   "a": "Piet Pietersen",
+   "b": "Eigen doelpunt",
+   "gelijk": false
+  },
+  {
+   "a": "Piet Pietersen",
+   "b": "e.d.",
+   "gelijk": false
+  },
+  {
+   "a": "Piet Pietersen",
+   "b": "Émile Dupré",
+   "gelijk": false
+  },
+  {
+   "a": "Piet Pietersen",
+   "b": "Emile Dupre",
+   "gelijk": false
+  },
+  {
+   "a": "Eigen doelpunt",
+   "b": "",
+   "gelijk": false
+  },
+  {
+   "a": "Eigen doelpunt",
+   "b": "Jan Jansen",
+   "gelijk": false
+  },
+  {
+   "a": "Eigen doelpunt",
+   "b": "jan  jansen",
+   "gelijk": false
+  },
+  {
+   "a": "Eigen doelpunt",
+   "b": "Piet Pietersen",
+   "gelijk": false
+  },
+  {
+   "a": "Eigen doelpunt",
+   "b": "Eigen doelpunt",
+   "gelijk": true
+  },
+  {
+   "a": "Eigen doelpunt",
+   "b": "e.d.",
+   "gelijk": true
+  },
+  {
+   "a": "Eigen doelpunt",
+   "b": "Émile Dupré",
+   "gelijk": false
+  },
+  {
+   "a": "Eigen doelpunt",
+   "b": "Emile Dupre",
+   "gelijk": false
+  },
+  {
+   "a": "e.d.",
+   "b": "",
+   "gelijk": false
+  },
+  {
+   "a": "e.d.",
+   "b": "Jan Jansen",
+   "gelijk": false
+  },
+  {
+   "a": "e.d.",
+   "b": "jan  jansen",
+   "gelijk": false
+  },
+  {
+   "a": "e.d.",
+   "b": "Piet Pietersen",
+   "gelijk": false
+  },
+  {
+   "a": "e.d.",
+   "b": "Eigen doelpunt",
+   "gelijk": true
+  },
+  {
+   "a": "e.d.",
+   "b": "e.d.",
+   "gelijk": true
+  },
+  {
+   "a": "e.d.",
+   "b": "Émile Dupré",
+   "gelijk": false
+  },
+  {
+   "a": "e.d.",
+   "b": "Emile Dupre",
+   "gelijk": false
+  },
+  {
+   "a": "Émile Dupré",
+   "b": "",
+   "gelijk": false
+  },
+  {
+   "a": "Émile Dupré",
+   "b": "Jan Jansen",
+   "gelijk": false
+  },
+  {
+   "a": "Émile Dupré",
+   "b": "jan  jansen",
+   "gelijk": false
+  },
+  {
+   "a": "Émile Dupré",
+   "b": "Piet Pietersen",
+   "gelijk": false
+  },
+  {
+   "a": "Émile Dupré",
+   "b": "Eigen doelpunt",
+   "gelijk": false
+  },
+  {
+   "a": "Émile Dupré",
+   "b": "e.d.",
+   "gelijk": false
+  },
+  {
+   "a": "Émile Dupré",
+   "b": "Émile Dupré",
+   "gelijk": true
+  },
+  {
+   "a": "Émile Dupré",
+   "b": "Emile Dupre",
+   "gelijk": true
+  },
+  {
+   "a": "Emile Dupre",
+   "b": "",
+   "gelijk": false
+  },
+  {
+   "a": "Emile Dupre",
+   "b": "Jan Jansen",
+   "gelijk": false
+  },
+  {
+   "a": "Emile Dupre",
+   "b": "jan  jansen",
+   "gelijk": false
+  },
+  {
+   "a": "Emile Dupre",
+   "b": "Piet Pietersen",
+   "gelijk": false
+  },
+  {
+   "a": "Emile Dupre",
+   "b": "Eigen doelpunt",
+   "gelijk": false
+  },
+  {
+   "a": "Emile Dupre",
+   "b": "e.d.",
+   "gelijk": false
+  },
+  {
+   "a": "Emile Dupre",
+   "b": "Émile Dupré",
+   "gelijk": true
+  },
+  {
+   "a": "Emile Dupre",
+   "b": "Emile Dupre",
+   "gelijk": true
+  }
+ ],
+ "ed": [
+  {
+   "x": "",
+   "ed": false
+  },
+  {
+   "x": "Jan Jansen",
+   "ed": false
+  },
+  {
+   "x": "jan  jansen",
+   "ed": false
+  },
+  {
+   "x": "Piet Pietersen",
+   "ed": false
+  },
+  {
+   "x": "Eigen doelpunt",
+   "ed": true
+  },
+  {
+   "x": "e.d.",
+   "ed": true
+  },
+  {
+   "x": "Émile Dupré",
+   "ed": false
+  },
+  {
+   "x": "Emile Dupre",
+   "ed": false
+  }
+ ]
+}

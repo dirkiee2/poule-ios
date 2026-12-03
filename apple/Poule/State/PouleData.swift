@@ -291,15 +291,21 @@ final class PouleData {
         var sc: [String: Voorspelling.Makers] = [:]
         var gewijzigd = Set<String>()
         var half = 0
+        // wat na deze ronde uit het concept mag: alles behalve een half ingevulde wedstrijd
+        // (die blijft staan tot ook het tweede vakje is ingevuld)
+        var afgehandeld = Concept()
+        afgehandeld.makers = concept.makers
 
         for m in ms where !Tijd.opSlot(m, nu: .now) {
             guard let paar = concept.scores[m.id] else { continue }
             let (h, a) = paar
             if h.isEmpty && a.isEmpty {
+                afgehandeld.scores[m.id] = paar
                 if cur.scores[m.id] != nil { scores[m.id] = FieldValue.delete(); nieuweScores[m.id] = .some(nil); gewijzigd.insert(m.id) }
                 continue
             }
             guard let hi = Int(h), let ai = Int(a) else { half += 1; continue }
+            afgehandeld.scores[m.id] = paar
             let v = "\(hi)-\(ai)"
             if cur.scores[m.id] != v { scores[m.id] = v; nieuweScores[m.id] = v; gewijzigd.insert(m.id) }
         }
@@ -317,7 +323,7 @@ final class PouleData {
         if !sc.isEmpty && !cur.heeftSc { for m in wvs where sc[m.id] == nil { sc[m.id] = cur.makers(m) } }
 
         if scores.isEmpty && sc.isEmpty {
-            wisConcept(r, concept)
+            wisConcept(r, afgehandeld)
             opslag = half > 0 ? .half(half) : (cur.scores.isEmpty ? .rust : .opgeslagen(.now))
             return
         }
@@ -327,7 +333,7 @@ final class PouleData {
             for (mid, k) in sc { v.sc[mid] = k }
             if !sc.isEmpty { v.heeftSc = true }
             voorspellingen[Self.sleutel(r, ik)] = v
-            wisConcept(r, concept)
+            wisConcept(r, afgehandeld)
             opslag = half > 0 ? .half(half) : .opgeslagen(.now)
             return
         }
@@ -392,7 +398,7 @@ final class PouleData {
 
         // het toestel bewaart het meteen (ook zonder verbinding); de database bevestigt later.
         // Zonder internet komt die bevestiging pas veel later: na 5 seconden zeggen we dat het op het toestel staat.
-        wisConcept(r, concept)
+        wisConcept(r, afgehandeld)
         opslagNr += 1
         let nr = opslagNr
         Task { [weak self] in

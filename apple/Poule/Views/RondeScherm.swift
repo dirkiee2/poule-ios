@@ -293,14 +293,18 @@ private struct InvulRij: View {
             }
             HStack(spacing: 8) {
                 Text(m.home)
-                    .font(.callout.weight(.medium))
+                    .font(.subheadline.weight(.medium))
                     .multilineTextAlignment(.trailing)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 scoreVeld(h, uit: false)
                 Text("–").foregroundStyle(.secondary)
                 scoreVeld(a, uit: true)
                 Text(m.away)
-                    .font(.callout.weight(.medium))
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if m.isWvdD {

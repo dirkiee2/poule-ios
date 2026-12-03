@@ -33,7 +33,15 @@ struct StandScherm: View {
                     .pickerStyle(.segmented)
                     switch deel {
                     case .klassement: klassement(laatste: laatste, bezig: bezig, toonLive: toonLive)
-                    case .statistieken: StatistiekenDeel()
+                    case .statistieken:
+                        ForEach(["eind", "half"], id: \.self) { k in
+                            if let pz = data.prijzen(k) { PrijzenKaart(prijzen: pz) }
+                        }
+                        StatistiekenDeel()
+                            .task {
+                                data.volgSeizoen(PouleData.prijzenId("half"))
+                                data.volgSeizoen(PouleData.prijzenId("eind"))
+                            }
                     case .weetjes: WeetjesDeel()
                     }
                 }

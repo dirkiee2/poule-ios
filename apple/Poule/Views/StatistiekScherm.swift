@@ -211,6 +211,12 @@ struct WeetjesDeel: View {
             }
             GroepKaart(st: st)
             WedstrijdenKaart(st: st)
+            GelukKaart(volgorde: volgorde)
+                .task(id: data.rondeNummers) {
+                    for r in data.rondeNummers where data.wedstrijden(r).contains(where: { parseScore($0.result) != nil }) {
+                        data.volgSeizoen(PouleData.verslagId(r))
+                    }
+                }
             ClubKaart(st: st, volgorde: volgorde)
         }
     }

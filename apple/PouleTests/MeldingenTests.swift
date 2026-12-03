@@ -13,6 +13,8 @@ struct MeldingenTests {
         #expect(LinkVerzoek(link: "./?tab=ronde").tab == .ronde)
         #expect(LinkVerzoek(link: "./?tab=invullen").tab == .ronde)
         #expect(LinkVerzoek(link: "./?tab=thuis&pz=half").tab == .thuis)
+        #expect(LinkVerzoek(link: "./?tab=thuis&pz=half").prijzen == "half")
+        #expect(LinkVerzoek(link: "./?pz=iets").prijzen == nil)
         #expect(LinkVerzoek(link: "./").tab == .thuis)
         #expect(LinkVerzoek(link: "").tab == .thuis)
         #expect(LinkVerzoek(link: "./?tab=onzin").tab == .thuis)

@@ -46,6 +46,7 @@ struct ClubVenster: View {
                     case .selectie:
                         SelectieKaart(club: club)
                     }
+                    ClubNieuws(club: club)
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 20)
@@ -63,6 +64,7 @@ struct ClubVenster: View {
             }
         }
         .task {
+            data.volgSeizoen(PouleData.nieuwsId)
             for r in data.rondeNummers where data.rondeHeeftUitslag(r) { data.volgSeizoen(PouleData.verslagId(r)) }
         }
     }

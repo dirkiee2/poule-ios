@@ -72,6 +72,9 @@ final class Navigatie {
 
     func openClub(_ c: String) { club = DeelnemerKeuze(id: c) }
 
+    /// Seizoensprijzen openen (vanuit een melding); id = "half" of "eind".
+    var prijzen: DeelnemerKeuze?
+
     /// Twee spelers vergelijken (head-to-head).
     var vergelijk: VergelijkKeuze?
 
@@ -97,6 +100,7 @@ final class Navigatie {
         } else if let r = v.voorbeschouwing {
             tekst = ThuisScherm.TekstKeuze(id: PouleData.voorbeschouwingId(r), r: r, soort: "Voorbeschouwing")
         }
+        if let k = v.prijzen { prijzen = DeelnemerKeuze(id: k) }
     }
 
     func openRonde(_ r: Int) {
@@ -163,6 +167,9 @@ struct AppShell: View {
         }
         .sheet(item: $nav.vergelijk) { k in
             VergelijkVenster(keuze: k)
+        }
+        .sheet(item: $nav.prijzen) { k in
+            PrijzenVensterLaden(soort: k.id)
         }
         .sheet(item: $nav.tekst) { k in
             TekstScherm(keuze: k)

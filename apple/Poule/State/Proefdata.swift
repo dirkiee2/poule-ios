@@ -1,4 +1,5 @@
 import Foundation
+@preconcurrency import FirebaseFirestore
 
 /// Verzonnen gegevens voor de proefmodus (`-pouleProef YES`): schermafbeeldingen in GitHub en uitproberen
 /// zonder de echte database. Alles is nep: clubs, spelers en deelnemers ("Speler 1" t/m "Speler 8").
@@ -208,7 +209,10 @@ enum Proefdata {
                 let sel = x.1 == "h" ? selH : selA
                 let spits: [String] = sel.count > 3 ? sel[3].namen : []
                 let mid: [String] = sel.count > 2 ? sel[2].namen : []
-                var e: [String: String] = ["t": "\(x.0)'", "k": "goal", "s": x.1]
+                // af en toe een strafschop of een late goal, voor de luck-index
+                let laat = i == minuten.count - 1 && toeval(m.id + "laat") % 2 == 0
+                let pen = toeval(m.id + "pen\(i)") % 5 == 0
+                var e: [String: String] = ["t": laat ? "88'" : "\(x.0)'", "k": pen ? "pen" : "goal", "s": x.1]
                 e["p"] = spits.isEmpty ? "" : spits[(toeval(m.id + "p\(i)")) % spits.count]
                 if !mid.isEmpty && i % 2 == 0 { e["x"] = mid[toeval(m.id + "x\(i)") % mid.count] }
                 ev.append(e)
@@ -238,9 +242,35 @@ enum Proefdata {
             vs["lu"] = lu
             verslagen8[m.id] = vs
         }
+        // verzonnen nieuws (geen echte berichten of bronnen)
+        let nuMs = Tijd.nuMs()
+        func bericht(_ i: Int, _ kop: String, _ uur: Double, _ cs: [String]) -> [String: Any] {
+            ["id": "proef\(i)", "kop": kop, "sam": "Verzonnen samenvatting voor de proefmodus.\nTweede alinea van het bericht.",
+             "bron": "Proefomroep", "url": "https://example.com/nieuws/\(i)", "at": nuMs - uur * 3_600_000, "clubs": cs]
+        }
+        // verzonnen seizoensprijzen halverwege (teksten zijn nep)
+        let pz: [String: Any] = [
+            "state": "ok", "titel": "De herfst van de poule", "upto": 8,
+            "at": Timestamp(date: Date.now.addingTimeInterval(-2 * 86_400)),
+            "inleiding": ["Halverwege het seizoen delen we de eerste prijzen uit.", "Tweede alinea van de inleiding."],
+            "prijzen": [
+                ["naam": "Herfstkampioen", "uitleg": "Bovenaan na de eerste helft", "winnaars": [Proef.spelers[0]], "waarde": 132,
+                 "tekst": "Verzonnen tekst bij deze prijs."],
+                ["naam": "Exactkoning", "uitleg": "De meeste exacte uitslagen", "winnaars": [Proef.spelers[2], Proef.spelers[4]],
+                 "waarde": "9 exact", "tekst": "Nog een verzonnen tekst."],
+            ] as [[String: Any]],
+        ]
+        let nieuws: [String: Any] = ["items": [
+            bericht(1, "\(clubs[0]) haalt verdediger terug van huurperiode", 3, [clubs[0]]),
+            bericht(2, "Trainer \(clubs[1]) tevreden na zege in de derby", 26, [clubs[1], clubs[2]]),
+            bericht(3, "Kunstgras bij \(clubs[3]) eindelijk vervangen", 50, [clubs[3]]),
+            bericht(4, "Spits \(clubs[0]) maand aan de kant", 80, [clubs[0]]),
+            bericht(5, "Tweede Divisie: speeldag verplaatst door bekerwedstrijden", 200, []),
+        ]]
         data.vulProef(rondes: rondes, voorspellingen: voorspellingen, selecties: selecties, liveFs: liveFs,
                       seizoen: [PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
-                                "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8]],
+                                "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8],
+                                PouleData.nieuwsId: nieuws, PouleData.prijzenId("half"): pz],
                       extras: extras)
         // een paar reacties bij ronde 8 (emoji's en opmerkingen)
         let sp = Proef.spelers

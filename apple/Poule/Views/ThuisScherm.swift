@@ -14,7 +14,7 @@ struct ThuisScherm: View {
         let soort: String   // "Terugblik" of "Voorbeschouwing"
     }
 
-    enum Blok: Hashable { case live, volgende, stand, verloop, vorige, terugblik, voorbeschouwing, inhaal }
+    enum Blok: Hashable { case live, volgende, stand, verloop, vorige, terugblik, voorbeschouwing, inhaal, nieuws, prijzen }
 
     var body: some View {
         ScrollView {
@@ -61,6 +61,9 @@ struct ThuisScherm: View {
     private func volgTeksten() {
         for r in data.rondeNummers.filter(data.rondeHeeftUitslag).suffix(2) { data.volgSeizoen(PouleData.terugblikId(r)) }
         data.volgSeizoen(PouleData.voorbeschouwingId(data.openRonde()))
+        data.volgSeizoen(PouleData.nieuwsId)
+        data.volgSeizoen(PouleData.prijzenId("half"))
+        data.volgSeizoen(PouleData.prijzenId("eind"))
     }
 
     /// Zelfde volgorde als `vThuis`: eerst het belangrijkste blok voor dit moment, dan de rest.
@@ -73,14 +76,14 @@ struct ThuisScherm: View {
         let live = !data.liveWedstrijden().isEmpty
         var lijst: [Blok]
         if live {
-            lijst = [.live, .stand, .verloop, .inhaal, .volgende, .voorbeschouwing, .terugblik, .vorige]
+            lijst = [.live, .stand, .verloop, .inhaal, .volgende, .voorbeschouwing, .terugblik, .prijzen, .nieuws, .vorige]
         } else if !bezig.isEmpty {
             lijst = bezig.contains(r) ? [.volgende, .stand, .verloop] : [.stand, .verloop, .volgende]
-            lijst += [.inhaal, .voorbeschouwing, .terugblik, .vorige]
+            lijst += [.inhaal, .voorbeschouwing, .terugblik, .prijzen, .nieuws, .vorige]
         } else if data.laatsteAfgeslotenRonde() > 0 && !binnenkort {
-            lijst = [.vorige, .terugblik, .stand, .inhaal, .volgende, .voorbeschouwing]
+            lijst = [.vorige, .terugblik, .stand, .inhaal, .volgende, .voorbeschouwing, .prijzen, .nieuws]
         } else {
-            lijst = [.volgende, .inhaal, .voorbeschouwing, .terugblik, .stand, .vorige]
+            lijst = [.volgende, .inhaal, .voorbeschouwing, .terugblik, .prijzen, .stand, .nieuws, .vorige]
         }
         return lijst
     }
@@ -91,6 +94,9 @@ struct ThuisScherm: View {
         case .live: ThuisLive()
         case .volgende: ThuisVolgende()
         case .stand: ThuisStand()
+        case .nieuws: NieuwsKaart()
+        case .prijzen:
+            if let pz = data.prijzenVoorThuis() { PrijzenKaart(prijzen: pz) }
         case .verloop:
             if let r = data.rondesBezig().last { VerloopKaart(ronde: r) }
         case .vorige: ThuisVorige()

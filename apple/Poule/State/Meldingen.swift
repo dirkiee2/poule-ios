@@ -112,6 +112,8 @@ struct LinkVerzoek: Equatable, Sendable {
     /// Terugblik (`tb`) of voorbeschouwing (`vb`) van deze ronde openen.
     let terugblik: Int?
     let voorbeschouwing: Int?
+    /// Seizoensprijzen (`pz=half` of `pz=eind`).
+    let prijzen: String?
 
     init(link: String) {
         let delen = URLComponents(string: link.replacingOccurrences(of: "./", with: "https://poule.app/"))?.queryItems ?? []
@@ -120,6 +122,7 @@ struct LinkVerzoek: Equatable, Sendable {
         tab = t == "invullen" ? .ronde : (AppTab(rawValue: t) ?? .thuis)
         terugblik = waarde("tb").flatMap(Int.init)
         voorbeschouwing = waarde("vb").flatMap(Int.init)
+        prijzen = waarde("pz").flatMap { $0 == "half" || $0 == "eind" ? $0 : nil }
     }
 }
 

@@ -41,6 +41,7 @@ final class PouleData {
     @ObservationIgnored private(set) var versie = 0
     @ObservationIgnored var overzichtCache: (versie: Int, o: PouleKern.Overzicht)?
     @ObservationIgnored var verloopCache: [Int: (versie: Int, v: [VerloopMoment])] = [:]
+    @ObservationIgnored var gelukCache: (sleutel: String, g: Geluk)?
 
     // samengevoegde voorspellingen, sleutel "08_Speler 1"
     private(set) var voorspellingen: [String: Voorspelling] = [:] { didSet { versie &+= 1 } }

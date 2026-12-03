@@ -94,7 +94,7 @@ extension PouleData {
     }
 
     func verwijderFoto() async throws {
-        if !proef { Firestore.firestore().collection("fotos").document(ik).delete() }
+        if !proef { Firestore.firestore().collection("fotos").document(ik).delete(completion: nil) }
         try await slaProfielOp(["foto": FieldValue.delete()])
     }
 

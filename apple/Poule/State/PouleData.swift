@@ -21,6 +21,8 @@ final class PouleData {
     private(set) var predStatus: [String: (filled: Set<String>, scOk: Set<String>)] = [:]
     private(set) var selecties: [String: [(groep: String, namen: [String])]] = [:]
     private(set) var bijnamen: [String: String] = [:]
+    /// Eigen profiel (`profiles/<naam>`): bijnaam, lievelingsclub, startTab, …
+    private(set) var mijnProfiel: [String: Any] = [:]
     private(set) var liveFs: [String: [String: Any]] = [:] { didSet { versie &+= 1 } }
     private(set) var handmatigLive = false { didSet { versie &+= 1 } }
     private(set) var handmatig: [String: [String: [String: Any]]] = [:] { didSet { versie &+= 1 } }
@@ -509,8 +511,14 @@ final class PouleData {
         op(db.collection("profiles")) { [weak self] s in
             guard let self else { return }
             var o: [String: String] = [:]
-            for d in s.documents { o[d.documentID] = d.data()["nick"] as? String ?? "" }
+            var mijn: [String: Any] = [:]
+            for d in s.documents {
+                o[d.documentID] = d.data()["nick"] as? String ?? ""
+                if d.documentID == self.ik { mijn = d.data() }
+            }
             self.bijnamen = o
+            self.mijnProfiel = mijn
+            if let st = mijn["startTab"] as? String { UserDefaults.standard.set(st, forKey: "pouleStartTab") }
         }
         op(db.collection("squads")) { [weak self] s in
             guard let self else { return }
@@ -640,6 +648,24 @@ final class PouleData {
             laadFout = "Het dagelijkse maximum van de database is bereikt."
         } else {
             laadFout = ns.localizedDescription
+        }
+    }
+
+    /// Eigen profiel bijwerken (`saveProfile` in de webapp): alleen velden die de databaseregels toestaan.
+    func slaProfielOp(_ velden: [String: Any]) async throws {
+        var nieuw = mijnProfiel
+        for (k, v) in velden { nieuw[k] = v }
+        mijnProfiel = nieuw
+        if let n = velden["nick"] as? String { bijnamen[ik] = n }
+        if let st = velden["startTab"] as? String { UserDefaults.standard.set(st, forKey: "pouleStartTab") }
+        guard !proef else { return }
+        var data = velden
+        data["updatedAt"] = FieldValue.serverTimestamp()
+        let ref = Firestore.firestore().collection("profiles").document(ik)
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            ref.setData(data, merge: true) { fout in
+                if let fout { c.resume(throwing: fout) } else { c.resume() }
+            }
         }
     }
 

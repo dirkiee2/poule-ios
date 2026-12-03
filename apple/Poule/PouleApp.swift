@@ -48,7 +48,7 @@ struct IngelogdScherm: View {
     }
 
     var body: some View {
-        AppShell(naam: naam, start: AppTab.vanStart(UserDefaults.standard.string(forKey: "pouleTab")))
+        AppShell(naam: naam, start: AppTab.bijOpenen())
             .environment(data)
             .onDisappear { data.stop() }
     }

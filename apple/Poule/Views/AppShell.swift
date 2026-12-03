@@ -26,6 +26,16 @@ enum AppTab: String, CaseIterable, Hashable {
     static func vanStart(_ waarde: String?) -> AppTab {
         waarde.flatMap(AppTab.init(rawValue:)) ?? .thuis
     }
+
+    /// Tabblad bij het openen (`startTabNow`): de opstartparameter, anders de keuze in Instellingen
+    /// (`profiles/<naam>.startTab`; "last" = het laatst gebruikte tabblad).
+    static func bijOpenen() -> AppTab {
+        let d = UserDefaults.standard
+        if let t = d.string(forKey: "pouleTab"), let tab = AppTab(rawValue: t) { return tab }
+        let keuze = d.string(forKey: "pouleStartTab") ?? "thuis"
+        if keuze == "last" { return vanStart(d.string(forKey: "pouleLaatsteTab")) }
+        return vanStart(keuze)
+    }
 }
 
 /// Welk tabblad open is, en verzoeken van het ene scherm aan het andere ("open ronde 9").
@@ -106,6 +116,7 @@ struct AppShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onChange(of: nav.tab) { _, t in UserDefaults.standard.set(t.rawValue, forKey: "pouleLaatsteTab") }
         .environment(nav)
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
@@ -174,6 +185,7 @@ struct InstellingenScherm: View {
                             }
                         }
                 }
+                ProfielSectie()
                 Section("Over de app") {
                     LabeledContent("Versie", value: Bundle.main.versieTekst)
                 }
@@ -195,5 +207,77 @@ extension Bundle {
         let versie = infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = infoDictionary?["CFBundleVersion"] as? String ?? "?"
         return "\(versie) (\(build))"
+    }
+}
+
+/// Bijnaam, lievelingsclub en het tabblad bij het openen (`profiles/<naam>`, zoals Instellingen in de webapp).
+private struct ProfielSectie: View {
+    @Environment(PouleData.self) private var data
+    @State private var bijnaam = ""
+    @State private var geladen = false
+    @State private var melding: String?
+
+    private let starts: [(String, String)] = [("thuis", "Thuis"), ("last", "Laatst gebruikte tabblad"),
+                                              ("ronde", "Ronde"), ("stand", "Stand"), ("competitie", "Competitie")]
+
+    var body: some View {
+        Section {
+            HStack {
+                TextField("Bijnaam", text: $bijnaam)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit(bewaarBijnaam)
+                    .onChange(of: bijnaam) { _, n in if n.count > 20 { bijnaam = String(n.prefix(20)) } }
+                if bijnaam != huidigeBijnaam {
+                    Button("Bewaar", action: bewaarBijnaam)
+                        .buttonStyle(.borderless)
+                }
+            }
+            Picker("Lievelingsclub", selection: favBinding) {
+                Text("Geen").tag("")
+                ForEach(data.clubs, id: \.self) { Text($0).tag($0) }
+            }
+            Picker("Openen op", selection: startBinding) {
+                ForEach(Array(starts.enumerated()), id: \.offset) { _, s in Text(s.1).tag(s.0) }
+            }
+        } header: {
+            Text("Profiel")
+        } footer: {
+            Text(melding ?? "Je bijnaam (hooguit 20 tekens) zien de anderen in de stand en bij de voorspellingen.")
+        }
+        .onAppear {
+            if !geladen { bijnaam = huidigeBijnaam; geladen = true }
+        }
+    }
+
+    private var huidigeBijnaam: String { data.mijnProfiel["nick"] as? String ?? "" }
+
+    private var favBinding: Binding<String> {
+        Binding(get: { data.mijnProfiel["fav"] as? String ?? "" },
+                set: { bewaar(["fav": $0]) })
+    }
+
+    private var startBinding: Binding<String> {
+        Binding(get: { data.mijnProfiel["startTab"] as? String ?? (UserDefaults.standard.string(forKey: "pouleStartTab") ?? "thuis") },
+                set: { bewaar(["startTab": $0]) })
+    }
+
+    private func bewaarBijnaam() {
+        let n = bijnaam.trimmingCharacters(in: .whitespaces)
+        bijnaam = n
+        bewaar(["nick": n])
+    }
+
+    private func bewaar(_ velden: [String: String]) {
+        melding = nil
+        Task {
+            do {
+                try await data.slaProfielOp(velden)
+                melding = "Opgeslagen."
+            } catch {
+                melding = "Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw."
+            }
+        }
     }
 }

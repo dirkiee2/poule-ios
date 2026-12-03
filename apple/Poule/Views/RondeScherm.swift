@@ -53,6 +53,7 @@ struct RondeScherm: View {
                                            description: Text("In deze ronde staan nog geen wedstrijden."))
                 } else {
                     RondeKop(ronde: r, open: open.filter { !Tijd.uitgesteld($0) })
+                    PuntenLegenda(live: data.rondeHeeftLive(r), wvdd: ms.contains(where: \.isWvdD))
                     ForEach(blokken(r, ms)) { blok in
                         switch blok {
                         case .open(let aftrap, let groep):

@@ -70,6 +70,9 @@ struct StandScherm: View {
         }
         MedailleUitleg()
         PuntenPerRonde(tot: tot ?? laatste)
+        if tot == nil, let w = data.watAls() {
+            WatAlsKaart(w: w)
+        }
     }
 }
 

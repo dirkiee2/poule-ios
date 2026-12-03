@@ -112,7 +112,7 @@ private struct VerloopGrafiek: View {
             .chartXAxis {
                 AxisMarks(values: rondes) { v in
                     AxisGridLine()
-                    AxisValueLabel { if let r = v.as(Int.self) { Text("R\(r)") } }
+                    AxisValueLabel(anchor: .top, collisionResolution: .disabled) { if let r = v.as(Int.self) { Text("R\(r)") } }
                 }
             }
             .chartYAxis {

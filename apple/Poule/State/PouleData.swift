@@ -15,20 +15,26 @@ final class PouleData {
     let email: String
     let proef: Bool
 
-    private(set) var rondes: [Int: Ronde] = [:]
+    private(set) var rondes: [Int: Ronde] = [:] { didSet { versie &+= 1 } }
     private(set) var geladen = false
     private(set) var laadFout: String?
     private(set) var predStatus: [String: (filled: Set<String>, scOk: Set<String>)] = [:]
     private(set) var selecties: [String: [(groep: String, namen: [String])]] = [:]
     private(set) var bijnamen: [String: String] = [:]
-    private(set) var liveFs: [String: [String: Any]] = [:]
-    private(set) var handmatigLive = false
-    private(set) var handmatig: [String: [String: [String: Any]]] = [:]
+    private(set) var liveFs: [String: [String: Any]] = [:] { didSet { versie &+= 1 } }
+    private(set) var handmatigLive = false { didSet { versie &+= 1 } }
+    private(set) var handmatig: [String: [String: [String: Any]]] = [:] { didSet { versie &+= 1 } }
+    /// Voorspelling eindstand + topscorer per deelnemer (`extras/<naam>`) en de echte eindstand (`season/final`).
+    private(set) var extras: [String: [String: Any]] = [:] { didSet { versie &+= 1 } }
+    private(set) var finale: [String: Any]? { didSet { versie &+= 1 } }
     /// Om de minuut opnieuw rekenen (aftellen, op slot gaan, live minuut).
-    private(set) var tik = Date.now
+    private(set) var tik = Date.now { didSet { versie &+= 1 } }
+    /// Telt op bij elke wijziging van de gegevens; berekeningen (stand) worden per versie onthouden.
+    @ObservationIgnored private(set) var versie = 0
+    @ObservationIgnored var overzichtCache: (versie: Int, o: PouleKern.Overzicht)?
 
     // samengevoegde voorspellingen, sleutel "08_Speler 1"
-    private(set) var voorspellingen: [String: Voorspelling] = [:]
+    private(set) var voorspellingen: [String: Voorspelling] = [:] { didSet { versie &+= 1 } }
     private var ruwPreds: [String: Voorspelling] = [:]
     private var mpEigen: [String: [String: Any]] = [:]
     private var mpBegonnen: [String: [String: Any]] = [:]
@@ -214,14 +220,16 @@ final class PouleData {
         return (x, true)
     }
 
-    func punten(_ r: Int, _ m: Wedstrijd, _ p: String) -> PouleKern.Uitkomst? {
-        let (mm, _) = metLive(r, m)
+    func punten(_ r: Int, _ m: Wedstrijd, _ p: String, live: Bool = true) -> PouleKern.Uitkomst? {
+        let mm = live ? metLive(r, m).0 : m
         guard parseScore(mm.result) != nil else { return nil }
         return PouleKern.gedeeld.uitleg(wedstrijd: mm.alsJS, voorspelling: voorspelling(r, p)?.alsJS)
     }
 
-    func rondePunten(_ r: Int, _ p: String) -> Int {
-        wedstrijden(r).reduce(0) { $0 + (punten(r, $1, p)?.pts ?? 0) }
+    /// Punten van een speler in een ronde (`roundPoints`); live = met de live standen.
+    func rondePunten(_ r: Int, _ p: String, live: Bool = true) -> Int {
+        let o = overzicht()
+        return (live ? o.rpLive : o.rp)[r]?[p] ?? 0
     }
 
     /// Heeft speler p deze wedstrijd ingevuld? (ook zonder de voorspelling zelf te kunnen lezen: `predstatus`)
@@ -513,6 +521,15 @@ final class PouleData {
         }
         opDoc(db.collection("season").document("live-fs")) { [weak self] d in
             self?.liveFs = d?["m"] as? [String: [String: Any]] ?? [:]
+        }
+        op(db.collection("extras")) { [weak self] s in
+            guard let self else { return }
+            var o: [String: [String: Any]] = [:]
+            for d in s.documents { o[d.documentID] = d.data() }
+            self.extras = o
+        }
+        opDoc(db.collection("season").document("final")) { [weak self] d in
+            self?.finale = d
         }
         opDoc(db.collection("season").document("app")) { [weak self] d in
             self?.handmatigLive = d?["manualLive"] as? Bool ?? false

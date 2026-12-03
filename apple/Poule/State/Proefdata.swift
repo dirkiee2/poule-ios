@@ -75,10 +75,15 @@ enum Proefdata {
             return x
         }
 
-        // ronde 8: vorige week, helemaal gespeeld
-        let r8: [Wedstrijd] = (1...9).map { (nr: Int) -> Wedstrijd in
-            let a: Double = basis - 7 * dag - Double(nr % 3) * 2 * uur
-            return gespeeld(wedstrijd(8, nr, aftrap: a, wvdd: nr == 5))
+        // ronde 5 t/m 8: de afgelopen weken, helemaal gespeeld
+        var alle: [(Int, [Wedstrijd])] = []
+        for r in 5...8 {
+            let weken: Double = Double(9 - r) * 7
+            let ms: [Wedstrijd] = (1...9).map { (nr: Int) -> Wedstrijd in
+                let a: Double = basis - weken * dag - Double(nr % 3) * 2 * uur
+                return gespeeld(wedstrijd(r, nr, aftrap: a, wvdd: nr == 5))
+            }
+            alle.append((r, ms))
         }
         // ronde 9: twee gespeeld, twee live, vijf nog open (de Wedstrijd van de Dag morgen)
         var r9: [Wedstrijd] = []
@@ -93,7 +98,9 @@ enum Proefdata {
             return wedstrijd(10, nr, aftrap: a, wvdd: nr == 2)
         }
 
-        for (r, ms) in [(8, r8), (9, r9), (10, r10)] {
+        alle.append((9, r9))
+        alle.append((10, r10))
+        for (r, ms) in alle {
             var ko: [String: Double] = [:]
             for m in ms { ko[m.id] = Tijd.aftrap(m) }
             rondes[r] = Ronde(round: r, matches: ms, kickoffs: ko)
@@ -118,7 +125,7 @@ enum Proefdata {
 
         // voorspellingen: iedereen alles, behalve de proefspeler (de helft van ronde 9) en twee spelers in ronde 10
         var voorspellingen: [String: Voorspelling] = [:]
-        for (r, ms) in [(8, r8), (9, r9), (10, r10)] {
+        for (r, ms) in alle {
             for (i, p) in data.spelers.enumerated() {
                 var v = Voorspelling()
                 v.heeftSc = true

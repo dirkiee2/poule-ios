@@ -23,6 +23,54 @@ final class PouleKern {
         var bonus: Int { pts - base }
     }
 
+    /// Punten per ronde per speler, rondewinnaars en extra punten, met `makeScoring` uit punten.mjs.
+    /// `D` zoals punten.mjs hem verwacht; elke wedstrijd heeft `_ko` (aftrap in ms) voor `D.kickoff`.
+    static let overzichtJS = """
+    function __overzicht(D, Dlive, now) {
+      D.kickoff = m => m._ko; Dlive.kickoff = m => m._ko;
+      const s = makeScoring(D), sl = makeScoring(Dlive);
+      const rp = {}, rpLive = {}, winnaars = {};
+      for (const r of s.roundNums()) {
+        rp[r] = {}; rpLive[r] = {};
+        for (const p of D.players) { rp[r][p] = s.roundPoints(r, p); rpLive[r][p] = sl.roundPoints(r, p); }
+        winnaars[r] = s.medalWinners(r, now);
+      }
+      const ex = {};
+      for (const x of s.ranking(0, true, now)) ex[x.p] = x.ex;
+      return { rp, rpLive, winnaars, ex };
+    }
+    """
+
+    struct Overzicht: Sendable {
+        var rp: [Int: [String: Int]] = [:]
+        var rpLive: [Int: [String: Int]] = [:]
+        var winnaars: [Int: [String]] = [:]
+        var extra: [String: Int] = [:]
+    }
+
+    func overzicht(officieel: [String: Any], live: [String: Any], nu: Double) -> Overzicht {
+        var o = Overzicht()
+        guard let r = overzichtFn.call(withArguments: [officieel, live, nu]), r.isObject,
+              let d = r.toDictionary() as? [String: Any] else { return o }
+        func per(_ x: Any?) -> [Int: [String: Int]] {
+            var u: [Int: [String: Int]] = [:]
+            for (k, v) in x as? [String: Any] ?? [:] {
+                guard let rn = Int(k), let pv = v as? [String: Any] else { continue }
+                u[rn] = pv.compactMapValues { ($0 as? NSNumber)?.intValue }
+            }
+            return u
+        }
+        o.rp = per(d["rp"])
+        o.rpLive = per(d["rpLive"])
+        for (k, v) in d["winnaars"] as? [String: Any] ?? [:] {
+            if let rn = Int(k) { o.winnaars[rn] = v as? [String] ?? [] }
+        }
+        for (k, v) in d["ex"] as? [String: Any] ?? [:] {
+            if let n = v as? NSNumber { o.extra[k] = n.intValue }
+        }
+        return o
+    }
+
     /// Alleen voor de weergave (categorie en kleur), zelfde regels als `calc` in public/app.js.
     /// Gebruikt de functies uit punten.mjs; de punten zelf komen altijd uit `calc` van punten.mjs.
     static let uitlegJS = """
@@ -49,6 +97,7 @@ final class PouleKern {
     private let context: JSContext
     private let calcFn: JSValue
     private let uitlegFn: JSValue
+    private let overzichtFn: JSValue
     private let sameScorerFn: JSValue
     private let isEdFn: JSValue
 
@@ -61,9 +110,11 @@ final class PouleKern {
         // punten.mjs is een module ("export function …"); JavaScriptCore draait hem als gewoon script
         ctx.evaluateScript(PouleKern.zonderExport(tekst))
         ctx.evaluateScript(PouleKern.uitlegJS)
+        ctx.evaluateScript(PouleKern.overzichtJS)
         context = ctx
         calcFn = ctx.objectForKeyedSubscript("calc")
         uitlegFn = ctx.objectForKeyedSubscript("__uitleg")
+        overzichtFn = ctx.objectForKeyedSubscript("__overzicht")
         sameScorerFn = ctx.objectForKeyedSubscript("sameScorer")
         isEdFn = ctx.objectForKeyedSubscript("isEd")
     }

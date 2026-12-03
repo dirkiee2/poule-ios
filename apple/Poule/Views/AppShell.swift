@@ -70,6 +70,8 @@ extension AppShell {
         switch item {
         case .ronde:
             RondeScherm()
+        case .stand:
+            StandScherm()
         default:
             TabScherm(tab: item, naam: naam)
                 .navigationTitle(item == .thuis ? "Tweede Divisie Poule" : item.titel)

@@ -27,7 +27,7 @@ final class PouleData {
     /// Om de minuut opnieuw rekenen (aftellen, op slot gaan, live minuut).
     private(set) var tik = Date.now
 
-    // samengevoegde voorspellingen, sleutel "08_Dirk"
+    // samengevoegde voorspellingen, sleutel "08_Speler 1"
     private(set) var voorspellingen: [String: Voorspelling] = [:]
     private var ruwPreds: [String: Voorspelling] = [:]
     private var mpEigen: [String: [String: Any]] = [:]
@@ -589,7 +589,7 @@ final class PouleData {
     }
 
     /// Sorteren op achternaam zonder tussenvoegsel (`surnameKey`).
-    static func achternaamSleutel(_ n: String) -> String {
+    nonisolated static func achternaamSleutel(_ n: String) -> String {
         let tussen: Set<String> = ["van", "de", "der", "den", "ten", "ter", "te", "het", "t", "la", "le", "da", "di", "dos", "du", "el", "al", "op", "in"]
         let w = n.split(whereSeparator: \.isWhitespace).map(String.init)
         guard !w.isEmpty else { return "" }

@@ -29,6 +29,9 @@ final class PouleData {
     private(set) var finale: [String: Any]? { didSet { versie &+= 1 } }
     /// Om de minuut opnieuw rekenen (aftellen, op slot gaan, live minuut).
     private(set) var tik = Date.now { didSet { versie &+= 1 } }
+    /// Losse documenten uit `season/` (terugblik, voorbeschouwing, …), pas geladen als een scherm erom vraagt.
+    private(set) var seizoen: [String: [String: Any]] = [:]
+    @ObservationIgnored private var seizoenVolg: [String: ListenerRegistration] = [:]
     /// Telt op bij elke wijziging van de gegevens; berekeningen (stand) worden per versie onthouden.
     @ObservationIgnored private(set) var versie = 0
     @ObservationIgnored var overzichtCache: (versie: Int, o: PouleKern.Overzicht)?
@@ -94,6 +97,8 @@ final class PouleData {
         luisteraars = []
         begonnenLuisteraar?.remove()
         begonnenLuisteraar = nil
+        seizoenVolg.values.forEach { $0.remove() }
+        seizoenVolg = [:]
         klok?.invalidate()
     }
 
@@ -638,10 +643,22 @@ final class PouleData {
         }
     }
 
+    /// Begin met luisteren naar `season/<id>` (één keer); de inhoud komt in `seizoen[id]`.
+    func volgSeizoen(_ id: String) {
+        guard !proef, seizoenVolg[id] == nil else { return }
+        seizoenVolg[id] = Firestore.firestore().collection("season").document(id).addSnapshotListener { [weak self] snap, _ in
+            MainActor.assumeIsolated {
+                self?.seizoen[id] = snap?.data()
+            }
+        }
+    }
+
     // MARK: - Voor de proefmodus
 
     func vulProef(rondes: [Int: Ronde], voorspellingen: [String: Voorspelling],
-                  selecties: [String: [(groep: String, namen: [String])]], liveFs: [String: [String: Any]]) {
+                  selecties: [String: [(groep: String, namen: [String])]], liveFs: [String: [String: Any]],
+                  seizoen: [String: [String: Any]] = [:]) {
+        self.seizoen = seizoen
         self.rondes = rondes
         self.voorspellingen = voorspellingen
         self.selecties = selecties

@@ -28,20 +28,37 @@ enum AppTab: String, CaseIterable, Hashable {
     }
 }
 
+/// Welk tabblad open is, en verzoeken van het ene scherm aan het andere ("open ronde 9").
+@MainActor
+@Observable
+final class Navigatie {
+    var tab: AppTab
+    /// Ronde die het tabblad Ronde moet laten zien (wordt daar opgepakt en weer leeggemaakt).
+    var rondeVerzoek: Int?
+
+    init(tab: AppTab) { self.tab = tab }
+
+    func openRonde(_ r: Int) {
+        rondeVerzoek = r
+        tab = .ronde
+    }
+}
+
 /// App-schil. Functionele laag: de systeem-tabbalk en de bovenbalken (vanzelf Liquid Glass).
 /// Inhoudslaag: de schermen zelf, zonder glas.
 struct AppShell: View {
     let naam: String
-    @State private var tab: AppTab
+    @State private var nav: Navigatie
     @State private var toonInstellingen = UserDefaults.standard.bool(forKey: "pouleInstellingen")
 
     init(naam: String, start: AppTab) {
         self.naam = naam
-        _tab = State(initialValue: start)
+        _nav = State(initialValue: Navigatie(tab: start))
     }
 
     var body: some View {
-        TabView(selection: $tab) {
+        @Bindable var nav = nav
+        TabView(selection: $nav.tab) {
             ForEach(AppTab.allCases, id: \.self) { item in
                 Tab(item.titel, systemImage: item.icoon, value: item) {
                     NavigationStack {
@@ -58,6 +75,7 @@ struct AppShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .environment(nav)
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
         }
@@ -72,6 +90,8 @@ extension AppShell {
             RondeScherm()
         case .stand:
             StandScherm()
+        case .thuis:
+            ThuisScherm(naam: naam)
         default:
             TabScherm(tab: item, naam: naam)
                 .navigationTitle(item == .thuis ? "Tweede Divisie Poule" : item.titel)

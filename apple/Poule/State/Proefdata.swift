@@ -149,6 +149,24 @@ enum Proefdata {
                 if !v.scores.isEmpty { voorspellingen[PouleData.sleutel(r, p)] = v }
             }
         }
-        data.vulProef(rondes: rondes, voorspellingen: voorspellingen, selecties: selecties, liveFs: liveFs)
+        // verzonnen teksten (in het echt geschreven door Claude in de meldingentaak)
+        let r8 = rondes[8]?.matches ?? []
+        let r9open = r9.filter { !Tijd.opSlot($0) }
+        let terugblik: [String: Any] = [
+            "state": "ok",
+            "titel": "Doelpuntenfestijn aan de kust",
+            "inleiding": ["Een middag vol doelpunten: in ronde 8 viel er gemiddeld bijna drie keer per wedstrijd een treffer.",
+                          "Bovenin blijft het spannend; onderin pakten de laatste twee allebei een punt."],
+            "poule": ["Twee deelnemers hadden de Wedstrijd van de Dag precies goed. De rest moest het doen met een paar losse punten."],
+            "wedstrijden": r8.prefix(3).map { ["id": $0.id, "titel": "\($0.home) houdt stand", "tekst": "Een wedstrijd met twee gezichten, beslist in de slotfase."] },
+        ]
+        let voorbeschouwing: [String: Any] = [
+            "state": "ok",
+            "titel": "Alles op scherp voor de Wedstrijd van de Dag",
+            "inleiding": ["Deze ronde staat in het teken van de top: de koploper speelt uit bij de nummer drie."],
+            "wedstrijden": r9open.prefix(3).map { ["id": $0.id, "titel": "Thuisploeg in vorm", "tekst": "\($0.home) won de laatste drie thuiswedstrijden."] },
+        ]
+        data.vulProef(rondes: rondes, voorspellingen: voorspellingen, selecties: selecties, liveFs: liveFs,
+                      seizoen: [PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing])
     }
 }

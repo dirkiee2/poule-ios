@@ -1,0 +1,155 @@
+import Foundation
+@preconcurrency import FirebaseFirestore
+
+/// Hulp voor het tabblad Thuis, zoals `fillStatus`, `recapData`, `homeUntil`, `tbDoc` en `vbDoc` in de webapp.
+extension PouleData {
+    struct KlaarStatus: Sendable {
+        let p: String
+        let n: Int          // aantal wedstrijden met een uitslag ingevuld
+        let totaal: Int
+        let klaar: Bool     // alles ingevuld wat nog kan
+        let makersOntbreken: Bool
+    }
+
+    /// Wie is klaar met invullen (`fillStatus`). Gebruikt ook `predstatus`, zodat het werkt zonder de voorspellingen
+    /// van anderen te kunnen lezen.
+    func klaarStatus(_ r: Int) -> [KlaarStatus] {
+        let ms = wedstrijden(r)
+        let wvs = ms.filter(\.isWvdD)
+        return spelers.map { p in
+            let v = voorspelling(r, p)
+            let st = predStatus[Self.sleutel(r, p)]
+            func heeftScore(_ m: Wedstrijd) -> Bool {
+                parseScore(v?.scores[m.id]) != nil || (st?.filled.contains(m.id) ?? false)
+            }
+            func heeftMakers(_ m: Wedstrijd) -> Bool {
+                if let ps = parseScore(v?.scores[m.id]), let v {
+                    let k = v.makers(m)
+                    let h = k.h.trimmingCharacters(in: .whitespaces), a = k.a.trimmingCharacters(in: .whitespaces)
+                    return (ps.0 == 0 || !h.isEmpty) && (ps.1 == 0 || !a.isEmpty)
+                }
+                return st?.scOk.contains(m.id) ?? false
+            }
+            let n = ms.filter(heeftScore).count
+            let makersOk = wvs.allSatisfy { heeftScore($0) && heeftMakers($0) }
+            let open = ms.filter { !Tijd.opSlot($0, nu: tik) }
+            let klaar = !ms.isEmpty && open.allSatisfy { heeftScore($0) && (!$0.isWvdD || heeftMakers($0)) }
+            return KlaarStatus(p: p, n: n, totaal: ms.count, klaar: klaar, makersOntbreken: !wvs.isEmpty && n > 0 && !makersOk)
+        }
+    }
+
+    // MARK: - Teksten van Claude (terugblik, voorbeschouwing)
+
+    struct Tekst: Sendable {
+        struct Stuk: Sendable { let titel: String; let tekst: String }
+        let titel: String
+        let inleiding: [String]
+        let poule: [String]
+        let wedstrijden: [String: Stuk]
+        let datum: Date?
+    }
+
+    /// `season/terugblik-rXX` of `season/voorbeschouwing-rXX`, alleen als hij klaar is (`state == "ok"`).
+    func tekst(_ id: String) -> Tekst? {
+        guard let x = seizoen[id], x["state"] as? String == "ok",
+              let titel = x["titel"] as? String, !titel.isEmpty else { return nil }
+        var poule: [String] = []
+        if let lijst = x["poule"] as? [String] {
+            poule = lijst
+        } else if let t = x["poule"] as? String {
+            poule = t.components(separatedBy: "\n\n")
+        }
+        poule = poule.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        var wedstrijden: [String: Tekst.Stuk] = [:]
+        for w in x["wedstrijden"] as? [[String: Any]] ?? [] {
+            guard let id = w["id"] as? String else { continue }
+            wedstrijden[id] = .init(titel: w["titel"] as? String ?? "", tekst: w["tekst"] as? String ?? "")
+        }
+        return Tekst(titel: titel, inleiding: x["inleiding"] as? [String] ?? [], poule: poule,
+                     wedstrijden: wedstrijden, datum: (x["at"] as? Timestamp)?.dateValue())
+    }
+
+    static func terugblikId(_ r: Int) -> String { "terugblik-r" + pad2(r) }
+    static func voorbeschouwingId(_ r: Int) -> String { "voorbeschouwing-r" + pad2(r) }
+
+    // MARK: - Vorige ronde (`recapData`)
+
+    struct RondeSamenvatting: Sendable {
+        struct Beste: Sendable { let p: String; let m: Wedstrijd; let pts: Int; let score: String }
+        let r: Int
+        let punten: [(p: String, pts: Int)]
+        let winnaars: [String]
+        let top: Int
+        let beste: [Beste]
+    }
+
+    func samenvatting(_ r: Int) -> RondeSamenvatting {
+        var rij: [(p: String, pts: Int)] = spelers.map { ($0, rondePunten(r, $0, live: false)) }
+        rij.sort { a, b in a.pts != b.pts ? a.pts > b.pts : a.p.compare(b.p) == .orderedAscending }
+        var beste: [RondeSamenvatting.Beste] = []
+        for m in wedstrijden(r) where parseScore(m.result) != nil {
+            for p in spelers {
+                guard let s = voorspelling(r, p)?.scores[m.id], let c = punten(r, m, p, live: false) else { continue }
+                if beste.isEmpty || c.pts > beste[0].pts {
+                    beste = [.init(p: p, m: m, pts: c.pts, score: s)]
+                } else if c.pts == beste[0].pts {
+                    beste.append(.init(p: p, m: m, pts: c.pts, score: s))
+                }
+            }
+        }
+        if beste.first.map({ $0.pts <= 0 }) ?? false { beste = [] }
+        let top = rij.first?.pts ?? 0
+        let winnaars = rij.filter { $0.pts == top && $0.pts > 0 }.map(\.p)
+        return RondeSamenvatting(r: r, punten: rij, winnaars: winnaars, top: top, beste: beste)
+    }
+
+    /// Live wedstrijden voor Thuis: begonnen, nog geen uitslag, hooguit 4 uur geleden (`homeLive`).
+    func liveWedstrijden() -> [(r: Int, m: Wedstrijd)] {
+        let nu = Tijd.nuMs(tik)
+        let vierUur: Double = 4 * 3_600_000
+        var uit: [(r: Int, m: Wedstrijd)] = []
+        for r in rondeNummers {
+            for m in wedstrijden(r) where Tijd.begonnen(m, nu: tik) && parseScore(m.result) == nil {
+                if nu - Tijd.aftrap(m) <= vierUur { uit.append((r, m)) }
+            }
+        }
+        return uit
+    }
+
+    /// Inhaalwedstrijden in de komende 7 dagen (`homeInhaal`).
+    func inhaalWedstrijden() -> [(r: Int, m: Wedstrijd)] {
+        let nu = Tijd.nuMs(tik)
+        let week: Double = 7 * 864e5
+        var uit: [(r: Int, m: Wedstrijd)] = []
+        for r in rondeNummers {
+            for m in wedstrijden(r) where Tijd.uitgesteld(m) && !Tijd.begonnen(m, nu: tik) && !Tijd.geenNieuweDatum(m) {
+                if Tijd.aftrap(m) - nu <= week { uit.append((r, m)) }
+            }
+        }
+        return uit.sorted { Tijd.aftrap($0.m) < Tijd.aftrap($1.m) }
+    }
+}
+
+extension Tijd {
+    /// "1 dag en 19 uur", "3 uur en 10 min", "5 min" (`homeUntil`).
+    static func totTekst(_ ms: Double, nu: Date = .now) -> String {
+        let d = ms - nuMs(nu)
+        if d <= 0 { return "nu" }
+        let m = Int(d / 60000), h = m / 60, dg = h / 24
+        if dg >= 1 {
+            let rest = h % 24
+            return "\(dg) \(dg == 1 ? "dag" : "dagen")" + (rest > 0 ? " en \(rest) uur" : "")
+        }
+        if h >= 1 {
+            let rest = m % 60
+            return "\(h) uur" + (rest > 0 ? " en \(rest) min" : "")
+        }
+        return "\(max(m, 1)) min"
+    }
+
+    /// "Goedemorgen", "Goedemiddag", … op Nederlandse tijd.
+    static func groet(_ nu: Date = .now) -> String {
+        let u = kalender.component(.hour, from: nu)
+        return u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond"
+    }
+}

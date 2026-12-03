@@ -6,6 +6,7 @@ import SwiftUI
 /// Inhoudslaag: effen kaarten. Functionele laag: de systeembalken en de opslagbalk onderaan (glas).
 struct RondeScherm: View {
     @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
     /// Zelf gekozen ronde (nil = de ronde waar het tabblad op opent). `-pouleRonde 8` voor schermafbeeldingen.
     @State private var gekozen: Int? = {
         let n = UserDefaults.standard.integer(forKey: "pouleRonde")
@@ -101,10 +102,20 @@ struct RondeScherm: View {
                     .padding(.bottom, 6)
             }
         }
+        .onAppear { neemVerzoek() }
+        .onChange(of: nav.rondeVerzoek) { neemVerzoek() }
         .onChange(of: veld) { oud, _ in
             // een vakje verlaten slaat meteen op
             if oud != nil { data.planOpslaan(direct: true) }
         }
+    }
+
+    /// Een ander scherm vroeg om een bepaalde ronde (bijv. "Invullen" op Thuis).
+    private func neemVerzoek() {
+        guard let r = nav.rondeVerzoek else { return }
+        veld = nil
+        gekozen = r
+        nav.rondeVerzoek = nil
     }
 
     private func stap(_ d: Int) {

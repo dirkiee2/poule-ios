@@ -1,0 +1,658 @@
+import SwiftUI
+
+/// Tabblad Thuis (`vThuis` in de webapp). Dezelfde kaarten; alleen de volgorde gaat mee met het moment:
+/// vooraf (invullen), live, een half gespeelde ronde (bezig) of na afloop.
+/// Inhoudslaag: effen kaarten. Knoppen in de kaarten zijn gewone (niet-glazen) knoppen.
+struct ThuisScherm: View {
+    @Environment(PouleData.self) private var data
+    let naam: String
+    @State private var leesTekst: TekstKeuze?
+
+    struct TekstKeuze: Identifiable, Hashable {
+        let id: String
+        let r: Int
+        let soort: String   // "Terugblik" of "Voorbeschouwing"
+    }
+
+    enum Blok: Hashable { case live, volgende, stand, vorige, terugblik, voorbeschouwing, inhaal }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("\(Tijd.groet(data.tik)), \(data.naam(naam))")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+                if !data.geladen {
+                    ProgressView("Laden…")
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 60)
+                } else {
+                    ForEach(volgorde(), id: \.self) { k in
+                        kaart(k)
+                    }
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Tweede Divisie Poule")
+        .task(id: data.rondeNummers) { volgTeksten() }
+        .sheet(item: $leesTekst) { keuze in
+            TekstScherm(keuze: keuze)
+        }
+    }
+
+    // MARK: - Volgorde
+
+    private var terugblikRonde: Int? {
+        let rs = data.rondeNummers.filter(data.rondeHeeftUitslag).suffix(2).reversed()
+        return rs.first { data.tekst(PouleData.terugblikId($0)) != nil }
+    }
+
+    private var voorbeschouwingRonde: Int? {
+        let r = data.openRonde()
+        guard data.tekst(PouleData.voorbeschouwingId(r)) != nil,
+              data.wedstrijden(r).contains(where: { !Tijd.opSlot($0, nu: data.tik) }) else { return nil }
+        return r
+    }
+
+    private func volgTeksten() {
+        for r in data.rondeNummers.filter(data.rondeHeeftUitslag).suffix(2) { data.volgSeizoen(PouleData.terugblikId(r)) }
+        data.volgSeizoen(PouleData.voorbeschouwingId(data.openRonde()))
+    }
+
+    /// Zelfde volgorde als `vThuis`: eerst het belangrijkste blok voor dit moment, dan de rest.
+    private func volgorde() -> [Blok] {
+        let r = data.openRonde()
+        let nu = Tijd.nuMs(data.tik)
+        let tweeDagen: Double = 48 * 3_600_000
+        let binnenkort = data.wedstrijden(r).contains { !Tijd.opSlot($0, nu: data.tik) && Tijd.aftrap($0) - nu <= tweeDagen }
+        let bezig = data.rondesBezig()
+        let live = !data.liveWedstrijden().isEmpty
+        var lijst: [Blok]
+        if live {
+            lijst = [.live, .stand, .inhaal, .volgende, .voorbeschouwing, .terugblik, .vorige]
+        } else if !bezig.isEmpty {
+            lijst = bezig.contains(r) ? [.volgende, .stand] : [.stand, .volgende]
+            lijst += [.inhaal, .voorbeschouwing, .terugblik, .vorige]
+        } else if data.laatsteAfgeslotenRonde() > 0 && !binnenkort {
+            lijst = [.vorige, .terugblik, .stand, .inhaal, .volgende, .voorbeschouwing]
+        } else {
+            lijst = [.volgende, .inhaal, .voorbeschouwing, .terugblik, .stand, .vorige]
+        }
+        return lijst
+    }
+
+    @ViewBuilder
+    private func kaart(_ k: Blok) -> some View {
+        switch k {
+        case .live: ThuisLive()
+        case .volgende: ThuisVolgende()
+        case .stand: ThuisStand()
+        case .vorige: ThuisVorige()
+        case .inhaal: ThuisInhaal()
+        case .terugblik:
+            if let r = terugblikRonde, let t = data.tekst(PouleData.terugblikId(r)) {
+                TekstKaart(soort: "Terugblik", r: r, tekst: t) {
+                    leesTekst = TekstKeuze(id: PouleData.terugblikId(r), r: r, soort: "Terugblik")
+                }
+            }
+        case .voorbeschouwing:
+            if let r = voorbeschouwingRonde, let t = data.tekst(PouleData.voorbeschouwingId(r)) {
+                TekstKaart(soort: "Voorbeschouwing", r: r, tekst: t) {
+                    leesTekst = TekstKeuze(id: PouleData.voorbeschouwingId(r), r: r, soort: "Voorbeschouwing")
+                }
+            }
+        }
+    }
+}
+
+/// Klein grijs kopje boven een kaart ("Volgende ronde · ronde 9").
+struct Bovenkop: View {
+    let tekst: String
+
+    var body: some View {
+        Text(tekst.uppercased())
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .kerning(0.4)
+    }
+}
+
+// MARK: - Live
+
+private struct ThuisLive: View {
+    @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
+
+    var body: some View {
+        let rijen = data.liveWedstrijden()
+        if !rijen.isEmpty {
+            Kaart {
+                HStack(spacing: 8) {
+                    LiveLabel()
+                    Text("Nu bezig").font(.headline)
+                }
+                .padding(.bottom, 4)
+                ForEach(rijen, id: \.m.id) { x in
+                    Button { nav.openRonde(x.r) } label: { regel(x.r, x.m) }
+                        .buttonStyle(.plain)
+                    if x.m.id != rijen.last?.m.id { Divider() }
+                }
+                Text("Jouw punten zijn voorlopig, op basis van de live stand.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            }
+        }
+    }
+
+    private func regel(_ r: Int, _ m: Wedstrijd) -> some View {
+        let l = data.live(r, m)
+        let stand = parseScore(l?.score)
+        let status: String = statusTekst(l)
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(m.home).lineLimit(1)
+                Text(m.away).lineLimit(1)
+            }
+            .font(.subheadline)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(stand.map { "\($0.0)–\($0.1)" } ?? "–")
+                    .font(.headline.monospacedDigit())
+                    .contentTransition(.numericText())
+                Text(status)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.red)
+            }
+            PuntenBol(uitkomst: l == nil ? nil : data.punten(r, m, data.ik), live: true)
+        }
+        .padding(.vertical, 6)
+        .contentShape(.rect)
+    }
+}
+
+extension ThuisLive {
+    fileprivate func statusTekst(_ l: LiveStand?) -> String {
+        guard let l else { return "stand volgt" }
+        if !l.minuut.isEmpty { return l.minuut }
+        if l.status == "rust" { return "rust" }
+        if l.status == "klaar" { return "afgelopen" }
+        return ""
+    }
+}
+
+struct LiveLabel: View {
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(.white).frame(width: 6, height: 6)
+            Text("LIVE")
+        }
+        .font(.caption.weight(.bold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(.red, in: .capsule)
+    }
+}
+
+// MARK: - Volgende ronde
+
+private struct ThuisVolgende: View {
+    @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
+
+    var body: some View {
+        let r = data.openRonde()
+        let ms = data.wedstrijden(r)
+        let open = ms.filter { !Tijd.opSlot($0, nu: data.tik) }
+        if let eerste = open.min(by: { Tijd.aftrap($0) < Tijd.aftrap($1) }) {
+            let st = data.klaarStatus(r)
+            let mijn = st.first { $0.p == data.ik }
+            let nietKlaar = st.filter { !$0.klaar }
+            let deels = ms.contains { Tijd.opSlot($0, nu: data.tik) }
+            Kaart {
+                Bovenkop(tekst: kopTekst(r: r, open: open.count, deels: deels))
+                Text(Tijd.totTekst(Tijd.aftrap(eerste), nu: data.tik))
+                    .font(.title.weight(.bold))
+                    .padding(.top, 2)
+                Text(wanneerTekst(eerste, deels: deels))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let mijn {
+                    if !mijn.klaar && mijn.n > 0 {
+                        ProgressView(value: Double(mijn.n), total: Double(max(1, mijn.totaal)))
+                            .tint(.orange)
+                            .padding(.top, 6)
+                    }
+                    statusRegel(mijn, open: open, deels: deels, r: r)
+                        .padding(.top, 4)
+                    Group {
+                        if mijn.klaar {
+                            Button("Bekijk je voorspellingen") { nav.openRonde(r) }
+                                .buttonStyle(.bordered)
+                        } else {
+                            Button("Invullen") { nav.openRonde(r) }
+                                .buttonStyle(.borderedProminent)
+                        }
+                    }
+                    .padding(.top, 6)
+                }
+                if let wv = open.first(where: \.isWvdD) {
+                    Divider().padding(.vertical, 6)
+                    Label("Wedstrijd van de Dag", systemImage: "star.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.orange)
+                    Text("\(wv.home) – \(wv.away)")
+                        .font(.subheadline.weight(.medium))
+                    Text("\(Tijd.datumKort(wv.date)) · \(wv.time.isEmpty ? Tijd.standaardAftrap : wv.time)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Divider().padding(.vertical, 6)
+                HStack(spacing: 8) {
+                    HStack(spacing: 3) {
+                        ForEach(st, id: \.p) { x in
+                            Circle()
+                                .fill(x.klaar ? Color.green : Color(.tertiarySystemFill))
+                                .frame(width: 8, height: 8)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                    Text(klaarTekst(st, nietKlaar))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func kopTekst(r: Int, open: Int, deels: Bool) -> String {
+        guard deels else { return "Volgende ronde · ronde \(r)" }
+        let woord: String = open == 1 ? "wedstrijd" : "wedstrijden"
+        return "Ronde \(r) · bezig · nog \(open) \(woord)"
+    }
+
+    private func wanneerTekst(_ m: Wedstrijd, deels: Bool) -> String {
+        let volgende: String = deels ? "volgende " : ""
+        let tijd: String = m.time.isEmpty ? Tijd.standaardAftrap : m.time
+        return "tot de \(volgende)aftrap · \(Tijd.datumLang(m.date)) om \(tijd)"
+    }
+
+    @ViewBuilder
+    private func statusRegel(_ mijn: PouleData.KlaarStatus, open: [Wedstrijd], deels: Bool, r: Int) -> some View {
+        if mijn.klaar {
+            Label("Je hebt alles ingevuld", systemImage: "checkmark.circle.fill")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.green)
+        } else {
+            Text(todoTekst(mijn, open: open, deels: deels, r: r))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.orange)
+        }
+    }
+
+    private func todoTekst(_ mijn: PouleData.KlaarStatus, open: [Wedstrijd], deels: Bool, r: Int) -> String {
+        let mist = open.filter { parseScore(data.voorspelling(r, data.ik)?.scores[$0.id]) == nil }.count
+        let makers = "Vul nog de doelpuntenmakers van de Wedstrijd van de Dag in"
+        if deels {
+            return mist > 0 ? "Nog \(mist) \(mist == 1 ? "wedstrijd" : "wedstrijden") in te vullen" : makers
+        }
+        if mijn.n == 0 { return "Je hebt nog niets ingevuld" }
+        if mijn.n == mijn.totaal && mijn.makersOntbreken { return makers }
+        return "Je hebt \(mijn.n) van de \(mijn.totaal) wedstrijden ingevuld"
+    }
+
+    private func klaarTekst(_ st: [PouleData.KlaarStatus], _ nietKlaar: [PouleData.KlaarStatus]) -> String {
+        guard !nietKlaar.isEmpty else { return "Iedereen heeft alles ingevuld" }
+        let namen = nietKlaar.map { $0.p == data.ik ? "jij" : data.naam($0.p) }.joined(separator: ", ")
+        return "\(st.count - nietKlaar.count) van \(st.count) klaar · nog niet: \(namen)"
+    }
+}
+
+// MARK: - Jouw stand
+
+private struct ThuisStand: View {
+    @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
+
+    var body: some View {
+        let laatste = data.laatsteAfgeslotenRonde()
+        let bezig = data.rondesBezig()
+        let live = !bezig.isEmpty
+        if laatste > 0 || live {
+            let nu = live ? data.stand(tot: 99, extras: true, live: true) : data.stand(tot: laatste, extras: true)
+            let was = live ? data.stand(tot: laatste, extras: true) : data.stand(tot: laatste - 1, extras: false)
+            let plekWas = Dictionary(uniqueKeysWithValues: was.map { ($0.p, $0.rank) })
+            Kaart {
+                Bovenkop(tekst: kop(live: live, bezig: bezig, laatste: laatste))
+                if let mijn = nu.first(where: { $0.p == data.ik }) {
+                    mijnRegel(mijn, nu: nu, was: was, live: live, bezig: bezig, plekWas: plekWas)
+                        .padding(.vertical, 6)
+                }
+                ForEach(nu.filter { $0.rank <= 3 }.prefix(4)) { x in
+                    HStack(spacing: 8) {
+                        Text("\(x.rank)")
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .frame(width: 20, alignment: .leading)
+                        Letter(naam: data.naam(x.p))
+                        Text(x.p == data.ik ? "Jij" : data.naam(x.p))
+                            .font(.subheadline.weight(x.p == data.ik ? .semibold : .regular))
+                        Verplaatsing(verschil: (plekWas[x.p] ?? x.rank) - x.rank, tonen: live || laatste > 1)
+                        Spacer()
+                        Text("\(x.pts)")
+                            .font(.subheadline.weight(.bold).monospacedDigit())
+                    }
+                    .padding(.vertical, 3)
+                }
+                if live {
+                    Text(voorlopigTekst(bezig))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 4)
+                }
+                Button("Hele klassement") { nav.tab = .stand }
+                    .buttonStyle(.bordered)
+                    .padding(.top, 6)
+            }
+        }
+    }
+
+    private func voorlopigTekst(_ bezig: [Int]) -> String {
+        let live: String = data.ietsLive() ? " en de live standen" : ""
+        let rondes: String = bezig.map(String.init).joined(separator: ", ")
+        return "Voorlopig: inclusief de ingevulde uitslagen\(live) van ronde \(rondes)."
+    }
+
+    private func kop(live: Bool, bezig: [Int], laatste: Int) -> String {
+        if data.ietsLive() { return "Klassement · voorlopig" }
+        if live { return "Tussenstand · ronde " + bezig.map(String.init).joined(separator: ", ") }
+        return "Klassement · na ronde \(laatste)"
+    }
+
+    private func mijnRegel(_ mijn: PouleData.StandRij, nu: [PouleData.StandRij], was: [PouleData.StandRij],
+                           live: Bool, bezig: [Int], plekWas: [String: Int]) -> some View {
+        let gedeeld = nu.filter { $0.rank == mijn.rank }.count > 1
+        return HStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Text("\(mijn.rank)")
+                    .font(.largeTitle.weight(.bold).monospacedDigit())
+                Text(gedeeld ? "gedeeld" : "plek")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(minWidth: 52)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(mijn.pts) punten")
+                    .font(.headline)
+                Text(afstand(mijn, nu: nu, was: was, live: live, bezig: bezig))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Verplaatsing(verschil: (plekWas[mijn.p] ?? mijn.rank) - mijn.rank, tonen: live || data.laatsteAfgeslotenRonde() > 1)
+        }
+    }
+
+    private func afstand(_ mijn: PouleData.StandRij, nu: [PouleData.StandRij], was: [PouleData.StandRij],
+                         live: Bool, bezig: [Int]) -> String {
+        var t = ""
+        let punt: (Int) -> String = { $0 == 1 ? "punt" : "punten" }
+        if mijn.rank == 1 {
+            if let tweede = nu.first(where: { $0.p != mijn.p && $0.rank >= mijn.rank }) ?? nu.first(where: { $0.p != mijn.p }) {
+                let d = mijn.pts - tweede.pts
+                t = "\(d) \(punt(d)) voor \(data.naam(tweede.p))"
+            }
+        } else if let leider = nu.first {
+            let d = leider.pts - mijn.pts
+            t = "\(d) \(punt(d)) achter \(data.naam(leider.p))"
+        }
+        if live {
+            let erbij = mijn.pts - (was.first { $0.p == mijn.p }?.pts ?? 0)
+            t += " · +\(erbij) in ronde " + bezig.map(String.init).joined(separator: ", ")
+        }
+        return t
+    }
+}
+
+struct Verplaatsing: View {
+    let verschil: Int
+    let tonen: Bool
+
+    var body: some View {
+        if tonen && verschil > 0 {
+            Text("▲\(verschil)").font(.caption.weight(.semibold)).foregroundStyle(.green)
+        } else if tonen && verschil < 0 {
+            Text("▼\(-verschil)").font(.caption.weight(.semibold)).foregroundStyle(.red)
+        }
+    }
+}
+
+// MARK: - Vorige ronde
+
+private struct ThuisVorige: View {
+    @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
+
+    var body: some View {
+        let r = data.laatsteAfgeslotenRonde()
+        if r > 0 {
+            let s = data.samenvatting(r)
+            let mijn = s.punten.first { $0.p == data.ik }
+            Kaart {
+                Bovenkop(tekst: "Vorige ronde · ronde \(r)")
+                if !s.winnaars.isEmpty {
+                    HStack(spacing: 10) {
+                        Circle().fill(PuntenBol.goud).frame(width: 14, height: 14)
+                        Text(winnaarTekst(s))
+                            .font(.subheadline)
+                    }
+                    .padding(.vertical, 4)
+                }
+                if let mijn {
+                    let plek = s.punten.filter { $0.pts > mijn.pts }.count + 1
+                    Text("Jij haalde **\(mijn.pts)** punten\(mijn.pts > 0 ? " (\(plek)e van de ronde)" : "").")
+                        .font(.subheadline)
+                }
+                if let tekst = besteTekst(s) {
+                    Text(tekst)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 2)
+                }
+                Button("Bekijk ronde") { nav.openRonde(r) }
+                    .buttonStyle(.bordered)
+                    .padding(.top, 6)
+            }
+        }
+    }
+
+    private func winnaarTekst(_ s: PouleData.RondeSamenvatting) -> AttributedString {
+        let namen = s.winnaars.map { $0 == data.ik ? "Jij" : data.naam($0) }.joined(separator: " en ")
+        var a = AttributedString(namen)
+        a.font = .subheadline.weight(.semibold)
+        let wint: String = s.winnaars.count > 1 ? "winnen" : "wint"
+        let rest = AttributedString(" \(wint) met \(s.top) punten")
+        return a + rest
+    }
+
+    private func besteTekst(_ s: PouleData.RondeSamenvatting) -> String? {
+        guard !s.beste.isEmpty else { return nil }
+        // de wedstrijd waar de beste voorspelling door de minste mensen werd gedaan
+        let perWedstrijd = Dictionary(grouping: s.beste, by: { $0.m.id })
+        guard let groep = perWedstrijd.values.min(by: { $0.count < $1.count }), let eerste = groep.first else { return nil }
+        let wie = groep.map { $0.p == data.ik ? "jij" : data.naam($0.p) }
+        let lijst: String
+        if wie.count > 3 { lijst = wie.prefix(3).joined(separator: ", ") + " en nog \(wie.count - 3)" }
+        else if wie.count > 1 { lijst = wie.dropLast().joined(separator: ", ") + " en " + (wie.last ?? "") }
+        else { lijst = wie[0] }
+        return "Beste voorspelling: \(eerste.score) bij \(eerste.m.home) – \(eerste.m.away) (\(eerste.pts) punten), van \(lijst)."
+    }
+}
+
+// MARK: - Inhaalwedstrijd
+
+private struct ThuisInhaal: View {
+    @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
+
+    var body: some View {
+        ForEach(data.inhaalWedstrijden(), id: \.m.id) { x in
+            let s = data.voorspelling(x.r, data.ik)?.scores[x.m.id]
+            Kaart {
+                Bovenkop(tekst: "Inhaalwedstrijd · ronde \(x.r)")
+                Text("\(x.m.home) – \(x.m.away)")
+                    .font(.headline)
+                Text(Tijd.totTekst(Tijd.aftrap(x.m), nu: data.tik))
+                    .font(.title2.weight(.bold))
+                Text(inhaalTekst(x.m))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if Tijd.opSlot(x.m, nu: data.tik) {
+                    Text("Jouw voorspelling: \(s ?? "niet ingevuld")")
+                        .font(.subheadline)
+                } else if let s {
+                    Label("Jouw voorspelling: \(s)", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.green)
+                    Button("Aanpassen") { nav.openRonde(x.r) }
+                        .buttonStyle(.bordered)
+                } else {
+                    Text("Nog niet ingevuld")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.orange)
+                    Button("Invullen") { nav.openRonde(x.r) }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+    }
+}
+
+extension ThuisInhaal {
+    fileprivate func inhaalTekst(_ m: Wedstrijd) -> String {
+        let tijd: String = m.time.isEmpty ? Tijd.standaardAftrap : m.time
+        let gestaakt: String = m.status == "gestaakt" ? " · eerder gestaakt" : ""
+        return "tot de aftrap · \(Tijd.datumLang(m.date)) om \(tijd)\(gestaakt)"
+    }
+}
+
+// MARK: - Teksten van Claude
+
+private struct TekstKaart: View {
+    let soort: String
+    let r: Int
+    let tekst: PouleData.Tekst
+    let lees: () -> Void
+
+    var body: some View {
+        Button(action: lees) {
+            Kaart {
+                Bovenkop(tekst: "\(soort) · ronde \(r)")
+                Text(tekst.titel)
+                    .font(.title3.weight(.bold))
+                    .multilineTextAlignment(.leading)
+                    .padding(.top, 2)
+                if let eerste = tekst.inleiding.first {
+                    Text(eerste)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                }
+                HStack {
+                    Text("Lees verder")
+                    Image(systemName: "chevron.right")
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.accentColor)
+                .padding(.top, 4)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Terugblik of voorbeschouwing in een venster.
+struct TekstScherm: View {
+    @Environment(PouleData.self) private var data
+    @Environment(\.dismiss) private var sluit
+    let keuze: ThuisScherm.TekstKeuze
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if let t = data.tekst(keuze.id) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(t.titel)
+                            .font(.title.weight(.bold))
+                        ForEach(Array(t.inleiding.enumerated()), id: \.offset) { _, alinea in
+                            Text(alinea)
+                        }
+                        if !t.poule.isEmpty {
+                            Kaart {
+                                Text("In de poule").font(.headline)
+                                ForEach(Array(t.poule.enumerated()), id: \.offset) { _, alinea in
+                                    Text(alinea).padding(.top, 2)
+                                }
+                            }
+                        }
+                        Text("De wedstrijden")
+                            .font(.title3.weight(.bold))
+                            .padding(.top, 6)
+                        ForEach(data.wedstrijden(keuze.r).filter { t.wedstrijden[$0.id] != nil }) { m in
+                            wedstrijd(m, t.wedstrijden[m.id])
+                        }
+                        Text(keuze.soort == "Voorbeschouwing"
+                             ? "Geschreven door Claude (AI). Claude voorspelt bewust geen uitslagen. Er kan een foutje in staan."
+                             : "Geschreven door Claude (AI). Er kan een foutje in staan.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding()
+                }
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("\(keuze.soort) · ronde \(keuze.r)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Klaar") { sluit() }
+                }
+            }
+        }
+    }
+
+    private func midden(_ m: Wedstrijd, _ stand: (Int, Int)?) -> String {
+        if let stand { return "\(stand.0)–\(stand.1)" }
+        let tijd: String = m.time.isEmpty ? Tijd.standaardAftrap : m.time
+        return "\(Tijd.datumKort(m.date)) \(tijd)"
+    }
+
+    private func wedstrijd(_ m: Wedstrijd, _ w: PouleData.Tekst.Stuk?) -> some View {
+        let stand = parseScore(m.result)
+        return Kaart {
+            HStack {
+                Text(m.home).font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(midden(m, stand))
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                Spacer()
+                Text(m.away).font(.subheadline.weight(.semibold))
+            }
+            if m.isWvdD {
+                Label("Wedstrijd van de Dag", systemImage: "star.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.orange)
+                    .padding(.top, 4)
+            }
+            if let w {
+                Text(w.titel).font(.headline).padding(.top, 4)
+                Text(w.tekst).font(.subheadline)
+            }
+        }
+    }
+}

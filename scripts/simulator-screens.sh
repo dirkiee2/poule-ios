@@ -47,6 +47,8 @@ shot 2c-ronde-volgende light ronde -pouleRonde 10
 shot 3-stand light stand
 shot 3b-stand-officieel light stand -pouleStand officieel
 shot 4-competitie light competitie
+shot 4b-topscorers light competitie -pouleCompetitie topscorers
+shot 4c-extra light competitie -pouleCompetitie extra
 shot 5-instellingen light thuis -pouleInstellingen YES
 shot 6-thuis-donker dark thuis
 shot 7-ronde-donker dark ronde

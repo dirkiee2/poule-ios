@@ -1,0 +1,704 @@
+import SwiftUI
+
+/// Tabblad Competitie (`vCompetitieHub` in de webapp): de stand van de Tweede Divisie, de topscorers
+/// en de extra voorspellingen (eindstand + topscorer). Inhoudslaag: effen kaarten; de keuzes zijn systeemknoppen.
+struct CompetitieScherm: View {
+    @Environment(PouleData.self) private var data
+    /// `-pouleCompetitie topscorers|extra` voor de schermafbeeldingen.
+    @State private var weergave: Weergave = Weergave(rawValue: UserDefaults.standard.string(forKey: "pouleCompetitie") ?? "") ?? .clubs
+
+    enum Weergave: String, Hashable { case clubs, topscorers, extra }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                Picker("Onderdeel", selection: $weergave) {
+                    Text("Clubs").tag(Weergave.clubs)
+                    Text("Topscorers").tag(Weergave.topscorers)
+                    Text("Extra").tag(Weergave.extra)
+                }
+                .pickerStyle(.segmented)
+                if !data.geladen {
+                    ProgressView("Laden…")
+                        .padding(.top, 80)
+                } else {
+                    switch weergave {
+                    case .clubs: ClubStand()
+                    case .topscorers: TopscorerLijst()
+                    case .extra: ExtraVoorspellingen()
+                    }
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Competitie")
+        .task { data.volgSeizoen("topscorers") }
+    }
+}
+
+// MARK: - Clubs
+
+private struct ClubStand: View {
+    @Environment(PouleData.self) private var data
+    @State private var soort: PouleData.StandSoort = .totaal
+    @State private var live = true
+
+    var body: some View {
+        let ietsLive = data.ietsLive()
+        let metLive = ietsLive && live
+        let rijen = data.competitieStand(live: metLive, soort: soort)
+        let basis = metLive ? plekken(data.competitieStand(live: false, soort: soort)) : [:]
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("Soort stand", selection: $soort) {
+                Text("Totaal").tag(PouleData.StandSoort.totaal)
+                Text("Thuis").tag(PouleData.StandSoort.thuis)
+                Text("Uit").tag(PouleData.StandSoort.uit)
+            }
+            .pickerStyle(.segmented)
+            if ietsLive {
+                Toggle("Live stand", isOn: $live)
+                    .font(.subheadline)
+                    .padding(.horizontal, 4)
+            }
+            Kaart {
+                Text(titel)
+                    .font(.headline)
+                if metLive {
+                    Text("Inclusief de live standen van de wedstrijden die nu bezig zijn.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                ClubKop()
+                    .padding(.top, 6)
+                ForEach(rijen) { x in
+                    let oud: Int = basis[x.club] ?? x.pos
+                    ClubRegel(rij: x, verschil: metLive ? oud - x.pos : 0)
+                    if x.pos < rijen.count { Divider() }
+                }
+            }
+            Text("Berekend uit de uitslagen in de poule. Bij gelijke punten gaat de club met minder gespeelde wedstrijden voor, daarna telt het doelsaldo en dan het aantal gemaakte doelpunten. Puntenaftrek door de KNVB zit er niet in.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    private var titel: String {
+        let soortTekst: String
+        switch soort {
+        case .totaal: soortTekst = "Stand"
+        case .thuis: soortTekst = "Thuisstand"
+        case .uit: soortTekst = "Uitstand"
+        }
+        let r = data.laatsteRondeMetUitslag()
+        return r > 0 ? soortTekst + " na ronde \(r)" : soortTekst
+    }
+
+    private func plekken(_ rijen: [PouleData.ClubRij]) -> [String: Int] {
+        var uit: [String: Int] = [:]
+        for x in rijen { uit[x.club] = x.pos }
+        return uit
+    }
+}
+
+private enum ClubMaat {
+    static let plek: CGFloat = 22
+    static let getal: CGFloat = 28
+    static let saldo: CGFloat = 34
+    static let vorm: CGFloat = 58
+}
+
+private struct ClubKop: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("#").frame(width: ClubMaat.plek, alignment: .leading)
+            Text("Club")
+            Spacer()
+            Text("GS").frame(width: ClubMaat.getal, alignment: .trailing)
+            Text("DS").frame(width: ClubMaat.saldo, alignment: .trailing)
+            Text("Ptn").frame(width: ClubMaat.getal, alignment: .trailing)
+            Text("Vorm").frame(width: ClubMaat.vorm, alignment: .trailing)
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct ClubRegel: View {
+    let rij: PouleData.ClubRij
+    let verschil: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("\(rij.pos)")
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .frame(width: ClubMaat.plek, alignment: .leading)
+            HStack(spacing: 4) {
+                Text(rij.club)
+                    .font(.subheadline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if rij.live { LiveStip() }
+                if verschil > 0 {
+                    Text("▲\(verschil)").font(.caption2).foregroundStyle(.green)
+                } else if verschil < 0 {
+                    Text("▼\(-verschil)").font(.caption2).foregroundStyle(.red)
+                }
+            }
+            Spacer(minLength: 2)
+            Text("\(rij.gs)")
+                .frame(width: ClubMaat.getal, alignment: .trailing)
+                .foregroundStyle(.secondary)
+            Text(saldoTekst)
+                .frame(width: ClubMaat.saldo, alignment: .trailing)
+                .foregroundStyle(.secondary)
+            Text("\(rij.pts)")
+                .fontWeight(.bold)
+                .frame(width: ClubMaat.getal, alignment: .trailing)
+            VormBolletjes(vorm: Array(rij.vorm.suffix(5)))
+                .frame(width: ClubMaat.vorm, alignment: .trailing)
+        }
+        .font(.subheadline.monospacedDigit())
+        .padding(.vertical, 5)
+        .background(rij.pos == 1 ? Color.accentColor.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(toegankelijk)
+    }
+
+    private var saldoTekst: String {
+        let d = rij.saldo
+        return d > 0 ? "+\(d)" : "\(d)"
+    }
+
+    private var toegankelijk: String {
+        var t = "Plek \(rij.pos), \(rij.club), \(rij.pts) punten uit \(rij.gs) wedstrijden, doelsaldo \(saldoTekst)"
+        if rij.live { t += ", speelt nu" }
+        return t
+    }
+}
+
+private struct LiveStip: View {
+    var body: some View {
+        Circle()
+            .fill(.red)
+            .frame(width: 6, height: 6)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Laatste vijf uitslagen: groen winst, grijs gelijk, rood verlies.
+private struct VormBolletjes: View {
+    let vorm: [Character]
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(vorm.enumerated()), id: \.offset) { _, f in
+                Circle()
+                    .fill(kleur(f))
+                    .frame(width: 8, height: 8)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func kleur(_ f: Character) -> Color {
+        switch f {
+        case "W": .green
+        case "V": .red
+        default: Color(.systemGray3)
+        }
+    }
+}
+
+// MARK: - Topscorers
+
+private struct TopscorerLijst: View {
+    @Environment(PouleData.self) private var data
+    @State private var zoek = ""
+    @State private var club = ""
+    @State private var alles = false
+
+    var body: some View {
+        let lijst = data.topscorers
+        if lijst.isEmpty {
+            Kaart {
+                Text("Topscorers")
+                    .font(.headline)
+                Text("De lijst is er nog niet. Hij wordt elke ochtend bijgewerkt vanaf VI.nl.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            let gefilterd = filter(lijst)
+            let beperkt = !alles && club.isEmpty && zoek.isEmpty && gefilterd.count > 10
+            let rijen: [PouleData.Topscorer] = beperkt ? Array(gefilterd.prefix(10)) : gefilterd
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Menu {
+                        Picker("Club", selection: $club) {
+                            Text("Alle clubs").tag("")
+                            ForEach(clubs(lijst), id: \.self) { Text($0).tag($0) }
+                        }
+                    } label: {
+                        Label(club.isEmpty ? "Alle clubs" : club, systemImage: "line.3.horizontal.decrease")
+                            .font(.subheadline)
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.bordered)
+                    TextField("Zoek speler", text: $zoek)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.words)
+                }
+                Kaart {
+                    TopKop()
+                    if rijen.isEmpty {
+                        Text("Geen spelers gevonden.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(rijen) { x in
+                        TopRegel(rij: x, door: data.voorspeldDoor(x.naam))
+                        if x.id != rijen.last?.id { Divider() }
+                    }
+                    if beperkt {
+                        Button("Toon meer (\(gefilterd.count - 10))") { alles = true }
+                            .buttonStyle(.bordered)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 6)
+                    } else if alles && club.isEmpty && zoek.isEmpty && gefilterd.count > 10 {
+                        Button("Toon alleen top 10") { alles = false }
+                            .buttonStyle(.bordered)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 6)
+                    }
+                }
+                Text(voetnoot(lijst.count))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+            }
+        }
+    }
+
+    private func filter(_ lijst: [PouleData.Topscorer]) -> [PouleData.Topscorer] {
+        let q = norm(zoek)
+        return lijst.filter { x in
+            (club.isEmpty || x.club == club) && (q.isEmpty || norm(x.naam).contains(q))
+        }
+    }
+
+    private func clubs(_ lijst: [PouleData.Topscorer]) -> [String] {
+        Set(lijst.map(\.club)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    private func voetnoot(_ n: Int) -> String {
+        var t = "\(n) spelers met minstens één goal of assist. Gesorteerd op goals, bij gelijk aantal op assists."
+        let bij = data.topscorersBijgewerkt
+        if !bij.isEmpty { t += " Bijgewerkt \(bij)." }
+        return t + " Bron: VI.nl."
+    }
+}
+
+private struct TopKop: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("#").frame(width: 24, alignment: .leading)
+            Text("Speler")
+            Spacer()
+            Text("Goals").frame(width: 44, alignment: .trailing)
+            Text("Assists").frame(width: 50, alignment: .trailing)
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct TopRegel: View {
+    @Environment(PouleData.self) private var data
+    let rij: PouleData.Topscorer
+    let door: [String]
+
+    var body: some View {
+        let mijn = door.contains(data.ik)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("\(rij.plek)")
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .frame(width: 24, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(rij.naam)
+                    .font(.subheadline.weight(.semibold))
+                Text(rij.club)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if !door.isEmpty {
+                    Text("Voorspeld door " + door.map { naam($0) }.joined(separator: ", "))
+                        .font(.caption)
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            Spacer(minLength: 4)
+            Text("\(rij.goals)")
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .frame(width: 44, alignment: .trailing)
+            Text("\(rij.assists)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 50, alignment: .trailing)
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 4)
+        .background(mijn ? Color.accentColor.opacity(0.10) : .clear, in: .rect(cornerRadius: 8))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Plek \(rij.plek), \(rij.naam), \(rij.club), \(rij.goals) goals, \(rij.assists) assists")
+    }
+
+    private func naam(_ p: String) -> String { p == data.ik ? "jou" : data.naam(p) }
+}
+
+// MARK: - Extra voorspellingen
+
+private struct ExtraVoorspellingen: View {
+    @Environment(PouleData.self) private var data
+    @State private var gekozen: String?
+
+    var body: some View {
+        let sel = gekozen ?? (data.spelers.contains(data.ik) ? data.ik : data.spelers.first ?? "")
+        let definitief = data.heeftEindstand
+        let volgorde = data.extraVergelijkVolgorde()
+        VStack(alignment: .leading, spacing: 12) {
+            Text(uitleg(definitief: definitief, vergelijk: !volgorde.isEmpty))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(data.spelers, id: \.self) { p in
+                        spelerKnop(p, gekozen: p == sel)
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+            .scrollClipDisabled()
+            ExtraTopscorer(p: sel, definitief: definitief)
+            ExtraEindstand(p: sel, volgorde: volgorde, definitief: definitief)
+            if !volgorde.isEmpty || !data.topscorers.isEmpty {
+                ExtraOverzicht(gekozen: sel, definitief: definitief) { gekozen = $0 }
+            }
+        }
+        .animation(.snappy, value: sel)
+    }
+
+    @ViewBuilder
+    private func spelerKnop(_ p: String, gekozen isGekozen: Bool) -> some View {
+        let label = p == data.ik ? "Jij" : data.naam(p)
+        if isGekozen {
+            Button(label) { gekozen = p }
+                .buttonStyle(.borderedProminent)
+        } else {
+            Button(label) { gekozen = p }
+                .buttonStyle(.bordered)
+        }
+    }
+
+    private func uitleg(definitief: Bool, vergelijk: Bool) -> String {
+        if definitief {
+            return "De werkelijke eindstand en topscorer zijn ingevoerd. Dit zijn de definitieve extra punten."
+        }
+        let r = data.laatsteRondeMetUitslag()
+        let basis = "Topscorer en eindstand, ingevuld voor de start van het seizoen."
+        if vergelijk {
+            return basis + " Hieronder zie je wat het zou opleveren als het seizoen nu was afgelopen (stand na ronde \(r))."
+        }
+        return basis + " Zodra er uitslagen zijn, zie je hier wat het zou opleveren."
+    }
+}
+
+private struct ExtraPunten: View {
+    let punten: Int
+    let onder: String
+    let goud: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("\(punten)")
+                .font(.title2.weight(.bold).monospacedDigit())
+                .foregroundStyle(kleur)
+            Text(onder)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .frame(minWidth: 44)
+    }
+
+    private var kleur: Color {
+        if goud { return PuntenBol.goud }
+        return punten > 0 ? Color.accentColor : Color.secondary
+    }
+}
+
+private struct ExtraTopscorer: View {
+    @Environment(PouleData.self) private var data
+    let p: String
+    let definitief: Bool
+
+    var body: some View {
+        let t = data.topscorerVoorspelling(p)
+        let lijst = data.topscorers
+        let gevonden = lijst.first { zelfdeNaam($0.naam, t) || data.voorspeldDoor($0.naam).contains(p) }
+        let raak = isRaak(t, gevonden)
+        Kaart {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Topscorer")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    if t.isEmpty {
+                        Text("Nog niet ingevuld")
+                            .font(.headline)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(t).font(.headline)
+                    }
+                    let sub = onderschrift(t, gevonden)
+                    if !sub.isEmpty {
+                        Text(sub)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                if definitief || !lijst.isEmpty {
+                    ExtraPunten(punten: raak ? 30 : 0, onder: definitief ? "punten" : "nu", goud: raak)
+                }
+            }
+        }
+    }
+
+    private func isRaak(_ t: String, _ x: PouleData.Topscorer?) -> Bool {
+        if definitief {
+            let echt = data.finale?["topscorer"] as? String ?? ""
+            return !echt.isEmpty && zelfdeNaam(t, echt)
+        }
+        guard let x else { return false }
+        let maxG = data.topscorers.map(\.goals).max() ?? 0
+        return x.goals == maxG && maxG > 0
+    }
+
+    private func onderschrift(_ t: String, _ x: PouleData.Topscorer?) -> String {
+        if definitief {
+            let echt = data.finale?["topscorer"] as? String ?? ""
+            return echt.isEmpty ? "" : "Werkelijk: " + echt
+        }
+        if let x {
+            let goals = x.goals == 1 ? "1 goal" : "\(x.goals) goals"
+            return goals + " · \(x.plek)e in de topscorerslijst"
+        }
+        return !t.isEmpty && !data.topscorers.isEmpty ? "Staat nog niet in de topscorerslijst" : ""
+    }
+}
+
+private struct ExtraEindstand: View {
+    @Environment(PouleData.self) private var data
+    let p: String
+    let volgorde: [String]
+    let definitief: Bool
+
+    var body: some View {
+        let voorspeld = data.eindstandVoorspelling(p)
+        let vergelijk = !volgorde.isEmpty
+        let totaal = PouleData.eindstandPunten(voorspeld, volgorde)
+        Kaart {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(p == data.ik ? "Jouw eindstand" : "Eindstand van \(data.naam(p))")
+                        .font(.headline)
+                    Text(regels(vergelijk))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if vergelijk {
+                    ExtraPunten(punten: totaal, onder: definitief ? "punten" : "nu", goud: false)
+                }
+            }
+            if voorspeld.contains(where: { !$0.isEmpty }) {
+                EindstandKop(vergelijk: vergelijk, definitief: definitief)
+                    .padding(.top, 6)
+                ForEach(0..<max(18, voorspeld.count), id: \.self) { i in
+                    EindstandRegel(i: i, voorspeld: voorspeld, volgorde: volgorde)
+                }
+            } else {
+                Text(p == data.ik ? "Je hebt nog geen eindstand ingevuld." : "\(data.naam(p)) heeft nog geen eindstand ingevuld.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func regels(_ vergelijk: Bool) -> String {
+        let basis = "Kampioen 30, juiste plek 10, één ernaast 6, twee ernaast 2"
+        if !vergelijk { return basis }
+        return (definitief ? "Vergeleken met de werkelijke eindstand. " : "Vergeleken met de stand van nu. ") + basis
+    }
+}
+
+private struct EindstandKop: View {
+    let vergelijk: Bool
+    let definitief: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("#").frame(width: 22, alignment: .leading)
+            Text("Voorspelling")
+            Spacer()
+            if vergelijk {
+                Text(definitief ? "Werkelijk" : "Nu").frame(width: 62, alignment: .trailing)
+                Text("Pnt").frame(width: 34, alignment: .trailing)
+            }
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct EindstandRegel: View {
+    let i: Int
+    let voorspeld: [String]
+    let volgorde: [String]
+
+    var body: some View {
+        let club: String = i < voorspeld.count ? voorspeld[i] : ""
+        let q: Int? = club.isEmpty ? nil : volgorde.firstIndex(of: club)
+        let pts: Int? = PouleData.regelPunten(voorspeld, volgorde, i)
+        HStack(spacing: 6) {
+            Text("\(i + 1)")
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .frame(width: 22, alignment: .leading)
+            Text(club.isEmpty ? "–" : club)
+                .font(.subheadline)
+                .foregroundStyle(club.isEmpty ? .secondary : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 2)
+            if !volgorde.isEmpty {
+                plekNu(q)
+                    .frame(width: 62, alignment: .trailing)
+                puntenChip(pts)
+                    .frame(width: 34, alignment: .trailing)
+            }
+        }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func plekNu(_ q: Int?) -> some View {
+        if let q {
+            let d = q - i
+            HStack(spacing: 3) {
+                Text("\(q + 1)").fontWeight(.semibold)
+                if d == 0 {
+                    Text("✓").foregroundStyle(.green)
+                } else if d < 0 {
+                    Text("▲\(-d)").font(.caption2).foregroundStyle(.secondary)
+                } else {
+                    Text("▼\(d)").font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            .font(.subheadline.monospacedDigit())
+        } else {
+            Text("–").foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func puntenChip(_ pts: Int?) -> some View {
+        if let pts {
+            Text("\(pts)")
+                .font(.caption.weight(.bold).monospacedDigit())
+                .foregroundStyle(pts > 0 ? Color.white : Color.secondary)
+                .frame(minWidth: 26, minHeight: 20)
+                .background(kleur(pts), in: .capsule)
+        }
+    }
+
+    private func kleur(_ pts: Int) -> Color {
+        if pts >= 10 { return PuntenBol.goud }
+        if pts >= 6 { return .green }
+        if pts >= 2 { return .blue }
+        return Color(.systemGray5)
+    }
+}
+
+private struct ExtraOverzicht: View {
+    @Environment(PouleData.self) private var data
+    let gekozen: String
+    let definitief: Bool
+    let kies: (String) -> Void
+
+    var body: some View {
+        let rijen = gesorteerd()
+        Kaart {
+            Text(definitief ? "Extra punten" : "Als het seizoen nu was afgelopen")
+                .font(.headline)
+            Text("Eindstand en topscorer samen.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 4)
+            ForEach(rijen, id: \.p) { x in
+                Button { kies(x.p) } label: { regel(x) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func regel(_ x: (p: String, pts: Int, rank: Int)) -> some View {
+        let ingevuld = data.heeftExtraIngevuld(x.p)
+        let ik = x.p == data.ik
+        return HStack(spacing: 8) {
+            Text(ingevuld ? "\(x.rank)" : "")
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .frame(width: 22, alignment: .leading)
+            Letter(naam: data.naam(x.p))
+            Text(ik ? "Jij" : data.naam(x.p))
+                .font(.subheadline.weight(ik ? .semibold : .regular))
+            Spacer()
+            if ingevuld {
+                Text("\(x.pts)")
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+            } else {
+                Text("niet ingevuld")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 6)
+        .contentShape(.rect)
+        .background(x.p == gekozen ? Color.accentColor.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
+    }
+
+    private func gesorteerd() -> [(p: String, pts: Int, rank: Int)] {
+        var rijen: [(p: String, pts: Int, rank: Int)] = data.spelers.map { ($0, data.extraProjectie($0), 0) }
+        let volg = data.spelers
+        rijen.sort { a, b in
+            if a.pts != b.pts { return a.pts > b.pts }
+            return (volg.firstIndex(of: a.p) ?? 0) < (volg.firstIndex(of: b.p) ?? 0)
+        }
+        var rank = 0
+        for i in rijen.indices {
+            if i == 0 || rijen[i].pts != rijen[i - 1].pts { rank = i + 1 }
+            rijen[i].rank = rank
+        }
+        return rijen
+    }
+}

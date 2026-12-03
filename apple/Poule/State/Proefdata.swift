@@ -166,7 +166,37 @@ enum Proefdata {
             "inleiding": ["Deze ronde staat in het teken van de top: de koploper speelt uit bij de nummer drie."],
             "wedstrijden": r9open.prefix(3).map { ["id": $0.id, "titel": "Thuisploeg in vorm", "tekst": "\($0.home) won de laatste drie thuiswedstrijden."] },
         ]
+        // topscorerslijst (in het echt van VI.nl) uit de aanvallers en middenvelders van de verzonnen selecties
+        var tops: [(naam: String, club: String, g: Int, a: Int)] = []
+        for c in clubs {
+            let sel = selecties[slug(c)] ?? []
+            var namen: [String] = []
+            if sel.count > 3 { namen += sel[3].namen }
+            if sel.count > 2 { namen += Array(sel[2].namen.prefix(2)) }
+            for n in namen {
+                let t = toeval("top" + n)
+                let g: Int = t % 9
+                let a: Int = (t / 9) % 5
+                if g + a > 0 { tops.append((n, c, g, a)) }
+            }
+        }
+        tops.sort { x, y in
+            if x.g != y.g { return x.g > y.g }
+            if x.a != y.a { return x.a > y.a }
+            return x.naam < y.naam
+        }
+        let lijst: [[String: Any]] = tops.map { ["name": $0.naam, "club": $0.club, "goals": $0.g, "assists": $0.a] }
+        let topscorers: [String: Any] = ["list": lijst, "asOf": "vandaag", "source": "VI.nl"]
+        // extra voorspellingen: eindstand (de clubs in een vaste, per speler andere volgorde) en topscorer
+        var extras: [String: [String: Any]] = [:]
+        for p in data.spelers {
+            let volgorde: [String] = clubs.sorted { toeval(p + $0) < toeval(p + $1) }
+            let keuze: String = tops.isEmpty ? "" : tops[toeval("ts" + p) % min(tops.count, 12)].naam
+            extras[p] = ["standing": volgorde, "topscorer": keuze]
+        }
         data.vulProef(rondes: rondes, voorspellingen: voorspellingen, selecties: selecties, liveFs: liveFs,
-                      seizoen: [PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing])
+                      seizoen: [PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
+                                "topscorers": topscorers],
+                      extras: extras)
     }
 }

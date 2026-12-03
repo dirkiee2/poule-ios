@@ -92,47 +92,8 @@ extension AppShell {
             StandScherm()
         case .thuis:
             ThuisScherm(naam: naam)
-        default:
-            TabScherm(tab: item, naam: naam)
-                .navigationTitle(item == .thuis ? "Tweede Divisie Poule" : item.titel)
-        }
-    }
-}
-
-/// Tijdelijke inhoud per tabblad, tot de echte schermen er zijn.
-struct TabScherm: View {
-    let tab: AppTab
-    let naam: String
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Kaart {
-                    Label("Hallo \(naam)", systemImage: "hand.wave")
-                        .font(.title3.weight(.semibold))
-                    Text(uitleg)
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(1..<6) { nummer in
-                    Kaart {
-                        Text("Voorbeeldkaart \(nummer)")
-                            .font(.headline)
-                        Text("Hier komt straks de echte inhoud van \(tab.titel).")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            .padding()
-        }
-        .background(Color(.systemGroupedBackground))
-    }
-
-    private var uitleg: String {
-        switch tab {
-        case .thuis: "Dit is de eerste versie van de iPhone-app. De schermen volgen stap voor stap."
-        case .ronde: "Hier vul je straks je voorspellingen in en zie je de punten van de ronde."
-        case .stand: "Hier komen het klassement, de statistieken en de weetjes."
-        case .competitie: "Hier komen de competitiestand, het programma en de topscorers."
+        case .competitie:
+            CompetitieScherm()
         }
     }
 }

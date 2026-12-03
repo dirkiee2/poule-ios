@@ -657,8 +657,9 @@ final class PouleData {
 
     func vulProef(rondes: [Int: Ronde], voorspellingen: [String: Voorspelling],
                   selecties: [String: [(groep: String, namen: [String])]], liveFs: [String: [String: Any]],
-                  seizoen: [String: [String: Any]] = [:]) {
+                  seizoen: [String: [String: Any]] = [:], extras: [String: [String: Any]] = [:]) {
         self.seizoen = seizoen
+        self.extras = extras
         self.rondes = rondes
         self.voorspellingen = voorspellingen
         self.selecties = selecties

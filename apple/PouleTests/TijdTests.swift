@@ -33,6 +33,7 @@ struct TijdTests {
         #expect(parseScore("123-1") == nil)
         #expect(slug("Rijnsburgse Boys") == "rijnsburgse-boys")
         #expect(slug("FC Café  (2)") == "fc-cafe-2")
-        #expect(PouleData.achternaamSleutel("Daan de Vries") < PouleData.achternaamSleutel("Sem Jansen"))
+        // "de Vries" staat onder de V (tussenvoegsel telt niet mee), dus na Jansen
+        #expect(PouleData.achternaamSleutel("Sem Jansen") < PouleData.achternaamSleutel("Daan de Vries"))
     }
 }

@@ -1,0 +1,161 @@
+import SwiftUI
+import UserNotifications
+@preconcurrency import FirebaseCore
+@preconcurrency import FirebaseAuth
+@preconcurrency import FirebaseFirestore
+@preconcurrency import FirebaseMessaging
+
+/// Pushmeldingen voor de app. De webapp en de automatische taken sturen dezelfde meldingen naar elk toestel in
+/// `pushapp/<token>` (Firebase Cloud Messaging → Apple). Hier: toestemming vragen, het token van dit toestel
+/// opslaan voor de ingelogde deelnemer, en bij tikken op een melding het juiste scherm openen (de link in `url`).
+@MainActor
+@Observable
+final class Meldingen {
+    static let shared = Meldingen()
+
+    private(set) var status: UNAuthorizationStatus = .notDetermined
+    private(set) var token: String?
+    /// Lukt aanmelden bij Apple niet (bijv. ontbrekend recht in deze versie), dan staat de reden hier.
+    var registratieFout: String?
+    /// Verzoek uit een aangetikte melding; AppShell voert het uit en maakt het weer leeg.
+    var verzoek: LinkVerzoek?
+
+    private var speler: String?
+    private var bewaard: String?
+    private static let tokenSleutel = "pouleFcmToken"
+
+    var aan: Bool { status == .authorized || status == .provisional || status == .ephemeral }
+
+    func ververs() async {
+        status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    /// Na het inloggen: de eerste keer om toestemming vragen, daarna alleen aanmelden bij Apple.
+    func ingelogd(_ p: String) async {
+        speler = p
+        await ververs()
+        if Proef.aan { return }
+        if status == .notDetermined && !UserDefaults.standard.bool(forKey: "pouleMeldingGevraagd") {
+            UserDefaults.standard.set(true, forKey: "pouleMeldingGevraagd")
+            await vraagToestemming()
+        } else if aan {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+        await bewaar()
+    }
+
+    func vraagToestemming() async {
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        await ververs()
+        if aan { UIApplication.shared.registerForRemoteNotifications() }
+    }
+
+    func nieuwToken(_ t: String?) {
+        token = t
+        if t != nil { registratieFout = nil }
+        Task { await bewaar() }
+    }
+
+    /// Dit toestel opslaan in `pushapp/<token>` (zelfde velden als de databaseregels toestaan).
+    func bewaar() async {
+        guard !Proef.aan, Instellingen.heeftFirebase, aan, let t = token, let p = speler,
+              let uid = Auth.auth().currentUser?.uid else { return }
+        let sleutel = "\(t)|\(p)|\(uid)"
+        guard bewaard != sleutel else { return }
+        let velden: [String: Any] = ["uid": uid, "player": p, "token": t, "platform": "ios",
+                                     "ua": "iPhone-app", "updatedAt": FieldValue.serverTimestamp()]
+        let db = Firestore.firestore()
+        do {
+            try await Self.zet(db.collection("pushapp").document(t), velden)
+            bewaard = sleutel
+            let oud = UserDefaults.standard.string(forKey: Self.tokenSleutel)
+            if let oud, oud != t { try? await Self.weg(db.collection("pushapp").document(oud)) }
+            UserDefaults.standard.set(t, forKey: Self.tokenSleutel)
+        } catch {
+            // lukt het nu niet (geen verbinding, regels nog niet gepubliceerd), dan de volgende keer opnieuw
+        }
+    }
+
+    /// Bij uitloggen: dit toestel afmelden, zodat de vorige deelnemer hier geen meldingen meer krijgt.
+    func afmelden() async {
+        defer { speler = nil; bewaard = nil }
+        guard !Proef.aan, Instellingen.heeftFirebase, let t = token else { return }
+        try? await Self.weg(Firestore.firestore().collection("pushapp").document(t))
+    }
+
+    /// Link uit een melding, bijv. `./?tab=thuis&tb=9`.
+    func open(_ link: String?) {
+        verzoek = LinkVerzoek(link: link ?? "")
+    }
+
+    private static func zet(_ ref: DocumentReference, _ velden: [String: Any]) async throws {
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            ref.setData(velden) { fout in
+                if let fout { c.resume(throwing: fout) } else { c.resume() }
+            }
+        }
+    }
+
+    private static func weg(_ ref: DocumentReference) async throws {
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            ref.delete { fout in
+                if let fout { c.resume(throwing: fout) } else { c.resume() }
+            }
+        }
+    }
+}
+
+/// Wat een aangetikte melding moet openen, uit de link van de webapp (`?tab=…&tb=9&vb=10&pz=half`).
+struct LinkVerzoek: Equatable, Sendable {
+    let id = UUID()
+    let tab: AppTab
+    /// Terugblik (`tb`) of voorbeschouwing (`vb`) van deze ronde openen.
+    let terugblik: Int?
+    let voorbeschouwing: Int?
+
+    init(link: String) {
+        let delen = URLComponents(string: link.replacingOccurrences(of: "./", with: "https://poule.app/"))?.queryItems ?? []
+        func waarde(_ naam: String) -> String? { delen.first { $0.name == naam }?.value }
+        let t = waarde("tab") ?? "thuis"
+        tab = t == "invullen" ? .ronde : (AppTab(rawValue: t) ?? .thuis)
+        terugblik = waarde("tb").flatMap(Int.init)
+        voorbeschouwing = waarde("vb").flatMap(Int.init)
+    }
+}
+
+/// Ontvangt het token van Apple/Firebase en de aangetikte meldingen.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        if Instellingen.heeftFirebase && !Proef.aan {
+            if FirebaseApp.app() == nil { FirebaseApp.configure() }
+            Messaging.messaging().delegate = self
+        }
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        if FirebaseApp.app() != nil { Messaging.messaging().apnsToken = deviceToken }
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        Meldingen.shared.registratieFout = error.localizedDescription
+    }
+
+    nonisolated func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+        Task { @MainActor in Meldingen.shared.nieuwToken(fcmToken) }
+    }
+
+    /// Ook een melding laten zien als de app open is (zoals de webapp).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            didReceive response: UNNotificationResponse) async {
+        let link = response.notification.request.content.userInfo["url"] as? String
+        await MainActor.run { Meldingen.shared.open(link) }
+    }
+}

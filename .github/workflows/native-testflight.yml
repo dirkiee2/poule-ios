@@ -90,6 +90,9 @@ jobs:
           </plist>
           EOF
 
+          # Pushmeldingen: de mogelijkheid bij Apple aanzetten (één keer nodig; daarna meldt het "staat al aan").
+          node scripts/push-capability.mjs nl.tweededivisiepoule.app "$KEY_PATH" || echo "::warning::Push Notifications aanzetten bij Apple lukte niet (zie hierboven)."
+
           # Archiveren zonder ondertekening (anders eist Xcode een geregistreerd testtoestel).
           # Ondertekenen (door Apple beheerd) en uploaden gebeuren in -exportArchive hieronder.
           xcodebuild archive \
@@ -116,6 +119,14 @@ jobs:
                 codesign --remove-signature "$fw/$(basename "$fw" .framework)" || true
               done
 
+          # Het archief is zonder ondertekening gemaakt en heeft dus geen 'entitlements'. Het programma zelf
+          # voorlopig (ad hoc) ondertekenen met het recht op pushmeldingen; -exportArchive leest dat en ondertekent
+          # daarna alles opnieuw met een profiel waarin pushmeldingen aan staan.
+          APP="$RUNNER_TEMP/Poule.xcarchive/Products/Applications/Poule.app"
+          sed 's|<string>development</string>|<string>production</string>|' apple/Poule/Poule.entitlements > "$RUNNER_TEMP/push.entitlements"
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/push.entitlements" "$APP/Poule"
+          echo "Rechten in het archief:"; codesign -d --entitlements - "$APP/Poule" 2>&1 | tail -n 12
+
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/Poule.xcarchive" \
             -exportOptionsPlist "$EXPORT_PLIST" \
@@ -128,4 +139,4 @@ jobs:
 
       - name: Tijdelijke API-sleutel opruimen
         if: always()
-        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/ExportOptions.plist"
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/push.entitlements"

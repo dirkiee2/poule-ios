@@ -41,6 +41,7 @@ Lokaal kan alleen de Liquid Glass-controle draaien:
 | `Views/AppShell.swift` | Tabbalk, `Navigatie` (tabblad, vensters van deelnemer/verslag/club). |
 | `Views/ThuisScherm.swift`, `RondeScherm.swift`, `StandScherm.swift` (+ `StatistiekScherm.swift`), `CompetitieScherm.swift` | De vier tabbladen. |
 | `Views/DeelnemerVenster.swift`, `VerslagVenster.swift`, `ClubVenster.swift` | Vensters (systeemvellen). |
+| `State/Meldingen.swift`, `Views/MeldingenSectie.swift`, `Poule.entitlements` | Pushmeldingen: toestemming, token in `pushapp/<token>` (webapp-repo stuurt via FCM), schakelaars `profiles.notif`, link uit de melding (`url`, bijv. `./?tab=thuis&tb=9`) → `LinkVerzoek` → `Navigatie.voerUit`. `scripts/push-capability.mjs` zet bij Apple Push Notifications aan (in `native-testflight.yml`); het archief krijgt de rechten via ad-hoc ondertekening van het programma. |
 
 Opstartparameters voor de schermafbeeldingen (`scripts/simulator-screens.sh`): `-pouleProef YES`,
 `-pouleTab`, `-pouleRonde`, `-pouleStand officieel`, `-pouleStandDeel statistieken|weetjes`,

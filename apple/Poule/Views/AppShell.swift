@@ -69,6 +69,19 @@ final class Navigatie {
 
     func openClub(_ c: String) { club = DeelnemerKeuze(id: c) }
 
+    /// Open terugblik of voorbeschouwing (vanuit een melding).
+    var tekst: ThuisScherm.TekstKeuze?
+
+    /// Wat een aangetikte melding vraagt: tabblad en eventueel de terugblik of voorbeschouwing.
+    func voerUit(_ v: LinkVerzoek) {
+        tab = v.tab
+        if let r = v.terugblik {
+            tekst = ThuisScherm.TekstKeuze(id: PouleData.terugblikId(r), r: r, soort: "Terugblik")
+        } else if let r = v.voorbeschouwing {
+            tekst = ThuisScherm.TekstKeuze(id: PouleData.voorbeschouwingId(r), r: r, soort: "Voorbeschouwing")
+        }
+    }
+
     func openRonde(_ r: Int) {
         rondeVerzoek = r
         tab = .ronde
@@ -91,6 +104,8 @@ struct AppShell: View {
     let naam: String
     @State private var nav: Navigatie
     @State private var toonInstellingen = UserDefaults.standard.bool(forKey: "pouleInstellingen")
+    @Environment(PouleData.self) private var data
+    private let meldingen = Meldingen.shared
 
     init(naam: String, start: AppTab) {
         self.naam = naam
@@ -129,6 +144,15 @@ struct AppShell: View {
         }
         .sheet(item: $nav.club) { k in
             ClubVenster(club: k.id)
+        }
+        .sheet(item: $nav.tekst) { k in
+            TekstScherm(keuze: k)
+                .task { data.volgSeizoen(k.id) }
+        }
+        .onChange(of: meldingen.verzoek, initial: true) { _, v in
+            guard let v else { return }
+            nav.voerUit(v)
+            meldingen.verzoek = nil
         }
     }
 }
@@ -181,11 +205,15 @@ struct InstellingenScherm: View {
                         .confirmationDialog("Wil je uitloggen?", isPresented: $vraagUitloggen, titleVisibility: .visible) {
                             Button("Uitloggen", role: .destructive) {
                                 sluit()
-                                sessie.uitloggen()
+                                Task {
+                                    await Meldingen.shared.afmelden()
+                                    sessie.uitloggen()
+                                }
                             }
                         }
                 }
                 ProfielSectie()
+                MeldingenSectie()
                 Section("Over de app") {
                     LabeledContent("Versie", value: Bundle.main.versieTekst)
                 }

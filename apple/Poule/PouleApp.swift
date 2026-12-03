@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct PouleApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var sessie = Sessie()
 
     var body: some Scene {
@@ -51,5 +52,6 @@ struct IngelogdScherm: View {
         AppShell(naam: naam, start: AppTab.bijOpenen())
             .environment(data)
             .onDisappear { data.stop() }
+            .task { await Meldingen.shared.ingelogd(naam) }
     }
 }

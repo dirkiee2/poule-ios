@@ -29,6 +29,7 @@ targets:
       - path: Poule
         excludes:
           - Info.plist
+          - Poule.entitlements
       # de puntentelling: letterlijke kopie van scripts/punten.mjs uit de webapp
       - path: ../kern/punten.mjs
         buildPhase: resources
@@ -39,11 +40,14 @@ targets:
         product: FirebaseAuth
       - package: Firebase
         product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseMessaging
       - package: GoogleSignIn
         product: GoogleSignIn
     settings:
       base:
         INFOPLIST_FILE: Poule/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Poule/Poule.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: nl.tweededivisiepoule.app
         PRODUCT_NAME: Poule
         TARGETED_DEVICE_FAMILY: "1"

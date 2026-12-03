@@ -397,4 +397,6 @@ enum BeheerPlek: Hashable {
     case inzicht
     case claude
     case vraag
+    case extra
+    case selecties
 }

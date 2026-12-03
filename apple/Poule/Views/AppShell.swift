@@ -250,6 +250,8 @@ struct InstellingenScherm: View {
         case "inzicht": return [.inzicht]
         case "claude": return [.claude]
         case "vraag": return [.vraag]
+        case "extra": return [.extra]
+        case "selecties": return [.selecties]
         default: return []
         }
     }()
@@ -261,6 +263,12 @@ struct InstellingenScherm: View {
                     Section {
                         NavigationLink(value: BeheerPlek.uitslagen(data.beheerStandaardRonde())) {
                             Label("Uitslagen en programma", systemImage: "list.bullet.clipboard")
+                        }
+                        NavigationLink(value: BeheerPlek.extra) {
+                            Label("Extra voorspellingen en eindstand", systemImage: "trophy")
+                        }
+                        NavigationLink(value: BeheerPlek.selecties) {
+                            Label("Selecties", systemImage: "person.3")
                         }
                         NavigationLink(value: BeheerPlek.meldingen) {
                             Label("Herinnering of testmelding sturen", systemImage: "bell.badge")
@@ -310,6 +318,8 @@ struct InstellingenScherm: View {
                 case .inzicht: BeheerInzicht()
                 case .claude: BeheerClaude()
                 case .vraag: BeheerVraag()
+                case .extra: BeheerExtra()
+                case .selecties: BeheerSelecties()
                 }
             }
             .navigationTitle("Instellingen")

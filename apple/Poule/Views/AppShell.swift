@@ -44,6 +44,7 @@ final class Navigatie {
         if let p = UserDefaults.standard.string(forKey: "pouleDeelnemer"), !p.isEmpty { deelnemer = DeelnemerKeuze(id: p) }
         // `-pouleVerslag 08-1`: ronde uit het begin van het wedstrijdnummer
         if let mid = UserDefaults.standard.string(forKey: "pouleVerslag"), let r = Int(mid.prefix(2)) { verslag = VerslagKeuze(r: r, mid: mid) }
+        if let c = UserDefaults.standard.string(forKey: "pouleClub"), !c.isEmpty { club = DeelnemerKeuze(id: c) }
     }
 
     func openDeelnemer(_ p: String) { deelnemer = DeelnemerKeuze(id: p) }
@@ -52,6 +53,11 @@ final class Navigatie {
     var verslag: VerslagKeuze?
 
     func openVerslag(_ r: Int, _ mid: String) { verslag = VerslagKeuze(r: r, mid: mid) }
+
+    /// Open clubvenster.
+    var club: DeelnemerKeuze?
+
+    func openClub(_ c: String) { club = DeelnemerKeuze(id: c) }
 
     func openRonde(_ r: Int) {
         rondeVerzoek = r
@@ -109,6 +115,9 @@ struct AppShell: View {
         }
         .sheet(item: $nav.verslag) { k in
             VerslagVenster(r: k.r, mid: k.mid)
+        }
+        .sheet(item: $nav.club) { k in
+            ClubVenster(club: k.id)
         }
     }
 }

@@ -49,6 +49,7 @@ shot 3b-stand-officieel light stand -pouleStand officieel
 shot 3d-statistieken light stand -pouleStandDeel statistieken
 shot 3e-weetjes light stand -pouleStandDeel weetjes
 shot 4-competitie light competitie
+shot 4d-club light competitie -pouleClub "FC Duinrand"
 shot 4b-topscorers light competitie -pouleCompetitie topscorers
 shot 4c-extra light competitie -pouleCompetitie extra
 shot 3c-deelnemer light stand -pouleDeelnemer "Speler 2"

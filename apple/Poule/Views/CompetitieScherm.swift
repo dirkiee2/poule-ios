@@ -128,6 +128,7 @@ private struct ClubKop: View {
 }
 
 private struct ClubRegel: View {
+    @Environment(Navigatie.self) private var nav
     let rij: PouleData.ClubRij
     let verschil: Int
 
@@ -164,8 +165,12 @@ private struct ClubRegel: View {
         .font(.subheadline.monospacedDigit())
         .padding(.vertical, 5)
         .background(rij.pos == 1 ? Color.accentColor.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
+        .contentShape(.rect)
+        .onTapGesture { nav.openClub(rij.club) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(toegankelijk)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { nav.openClub(rij.club) }
     }
 
     private var saldoTekst: String {

@@ -77,7 +77,7 @@ extension PouleData {
         return n[max(0, n.count / 2 - 1)]
     }
 
-    private func rondeAf(_ r: Int) -> Bool {
+    private func seizoenRondeAf(_ r: Int) -> Bool {
         let ms = wedstrijden(r).filter { !Tijd.uitgesteld($0) }
         return !ms.isEmpty && ms.allSatisfy { parseScore($0.result) != nil }
     }
@@ -86,9 +86,9 @@ extension PouleData {
     func seizoenBeschikbaar() -> (soort: String, tot: Int)? {
         let n = rondeNummers
         guard let max = n.last else { return nil }
-        if rondeAf(max) { return ("eind", max) }
+        if seizoenRondeAf(max) { return ("eind", max) }
         let h = seizoenHelft()
-        if n.filter({ $0 <= h }).allSatisfy(rondeAf) { return ("half", h) }
+        if n.filter({ $0 <= h }).allSatisfy { seizoenRondeAf($0) } { return ("half", h) }
         return nil
     }
 

@@ -43,6 +43,7 @@ struct BeheerUitslagen: View {
                     Text("\(concept.filter { !$0.h.isEmpty }.count) van \(concept.count) uitslagen ingevuld. \(gewijzigd ? "Nog niet opgeslagen." : "Alles opgeslagen.")")
                 }
             }
+            ControleSectie(r: r, concept: $concept, gewijzigd: gewijzigd) { r = $0 }
             ForEach($concept) { $m in
                 BeheerWedstrijdSectie(m: $m, opgeslagen: data.wedstrijden(r).first { $0.id == m.id })
             }
@@ -72,6 +73,7 @@ struct BeheerUitslagen: View {
         }
         .interactiveDismissDisabled(gewijzigd)
         .onAppear { if concept.isEmpty { laad() } }
+        .task { data.volgSeizoen(PouleData.controleId) }
         .onChange(of: r) { _, _ in laad(); melding = nil }
         .onChange(of: data.beheerConcept(r)) { _, n in
             // nieuwe gegevens uit de database: alleen overnemen als er niets gewijzigd is
@@ -227,4 +229,169 @@ extension PouleData {
         }
         return startRonde()
     }
+}
+
+/// Controle met VI.nl (`ctlBlock`): verschillen die de meldingentaak twee keer zag, met Overnemen en Klopt zo.
+private struct ControleSectie: View {
+    @Environment(PouleData.self) private var data
+    let r: Int
+    @Binding var concept: [BeheerWedstrijd]
+    let gewijzigd: Bool
+    let kiesRonde: (Int) -> Void
+    @State private var fout: String?
+
+    var body: some View {
+        let alle = data.controles([r: concept])
+        let hier = alle.filter { $0.ronde == r }
+        let anders = Array(Set(alle.filter { $0.ronde != r }.map(\.ronde))).sorted()
+        if !hier.isEmpty || !anders.isEmpty {
+            Section {
+                ForEach(hier) { x in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(PouleData.controleTekst(x)).font(.subheadline)
+                        if x.doorClaude {
+                            Text("VI.nl is anders opgebouwd; Claude las de pagina. Kijk het zelf goed na.")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                        HStack(spacing: 10) {
+                            if x.soort != "status" {
+                                Button("Overnemen") { neemOver(x) }
+                                    .buttonStyle(.borderedProminent)
+                            }
+                            Button("Klopt zo") { kloptZo(x) }
+                                .buttonStyle(.bordered)
+                            Spacer()
+                            if let url = URL(string: x.url), !x.url.isEmpty {
+                                Link("VI.nl", destination: url).font(.subheadline)
+                            }
+                        }
+                        .controlSize(.small)
+                    }
+                    .padding(.vertical, 2)
+                }
+                if hier.isEmpty {
+                    Text("In deze ronde geen verschillen.").foregroundStyle(.secondary)
+                }
+                ForEach(anders, id: \.self) { a in
+                    Button("Verschillen in ronde \(a)") { kiesRonde(a) }
+                        .disabled(gewijzigd)
+                }
+            } header: {
+                Text("Controle met VI.nl")
+            } footer: {
+                if let fout { Text(fout).foregroundStyle(.red) } else if hier.contains(where: { $0.soort != "status" }) {
+                    Text("Overnemen zet het in de ronde hieronder; vergeet daarna niet op te slaan.")
+                }
+            }
+        }
+    }
+
+    private func neemOver(_ x: PouleData.Controle) {
+        guard let i = concept.firstIndex(where: { $0.id == x.mid }) else { return }
+        PouleData.neemOver(x, &concept[i])
+    }
+
+    private func kloptZo(_ x: PouleData.Controle) {
+        fout = nil
+        Task {
+            do { try await data.controleKloptZo(x) } catch { fout = "Opslaan lukte niet. Probeer het opnieuw." }
+        }
+    }
+}
+
+/// Herinnering sturen aan wie nog niet klaar is, en een testmelding naar jezelf (`herinneringBlok`/`testPush`).
+struct BeheerMeldingen: View {
+    @Environment(PouleData.self) private var data
+    @State private var toestellen: [String: Int]?
+    @State private var plagend = false
+    @State private var vraag = false
+    @State private var bezig = false
+    @State private var uitkomst: (tekst: String, fout: Bool)?
+    @State private var test: (tekst: String, fout: Bool)?
+
+    var body: some View {
+        let r = data.openRonde()
+        let nietKlaar = data.klaarStatus(r).filter { !$0.klaar }.map(\.p)
+        let met = nietKlaar.filter { (toestellen?[$0] ?? 0) > 0 }
+        let zonder = nietKlaar.filter { (toestellen?[$0] ?? 0) == 0 }
+        Form {
+            Section {
+                if toestellen == nil {
+                    ProgressView()
+                } else if nietKlaar.isEmpty {
+                    Text("Iedereen heeft ronde \(r) ingevuld.")
+                } else {
+                    LabeledContent("Krijgt een melding", value: met.isEmpty ? "niemand" : met.map { data.naam($0) }.joined(separator: ", "))
+                    if !zonder.isEmpty {
+                        LabeledContent("Zonder toestel", value: zonder.map { data.naam($0) }.joined(separator: ", "))
+                    }
+                    Picker("Toon", selection: $plagend) {
+                        Text("Vriendelijk").tag(false)
+                        Text("Plagend").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    Button(bezig ? "Versturen…" : "Herinnering sturen aan \(met.count)") { vraag = true }
+                        .disabled(met.isEmpty || bezig)
+                        .confirmationDialog("Zeker weten?", isPresented: $vraag, titleVisibility: .visible) {
+                            Button("Ja, versturen") { stuur(r, met) }
+                        } message: {
+                            Text("Dit stuurt nu een melding aan \(met.map { data.naam($0) }.joined(separator: ", ")).")
+                        }
+                }
+            } header: {
+                Text("Herinnering voor ronde \(r)")
+            } footer: {
+                if let uitkomst {
+                    Text(uitkomst.tekst).foregroundStyle(uitkomst.fout ? Color.red : Color.secondary)
+                } else {
+                    Text("Een melding naar wie nog niet klaar is en meldingen aan heeft. Wie herinneringen heeft uitgezet, krijgt niets. Hooguit 12 per dag.")
+                }
+            }
+            Section {
+                Button("Testmelding naar mezelf") { stuurTest() }
+                    .disabled(bezig)
+            } footer: {
+                if let test {
+                    Text(test.tekst).foregroundStyle(test.fout ? Color.red : Color.secondary)
+                } else {
+                    Text("Stuurt een melding naar al je eigen toestellen, om te kijken of meldingen werken.")
+                }
+            }
+        }
+        .navigationTitle("Meldingen sturen")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { toestellen = await data.toestellenPerSpeler() }
+    }
+
+    private func stuur(_ r: Int, _ wie: [String]) {
+        bezig = true
+        uitkomst = nil
+        Task {
+            let body: [String: Any] = ["soort": "herinnering", "ronde": r, "spelers": wie, "toon": plagend ? "plagend" : "vriendelijk"]
+            uitkomst = await data.stuurMelding(body)
+            bezig = false
+        }
+    }
+
+    private func stuurTest() {
+        bezig = true
+        test = nil
+        Task {
+            let body: [String: Any] = ["soort": "test"]
+            let j = await data.stuurMelding(body)
+            if !j.fout && j.tekst.hasPrefix("Verstuurd") {
+                test = (tekst: "Testmelding verstuurd. Kijk op je toestel.", fout: false)
+            } else {
+                test = j
+            }
+            bezig = false
+        }
+    }
+}
+
+/// Waar de beheerder heen kan vanuit Instellingen.
+enum BeheerPlek: Hashable {
+    case uitslagen(Int)
+    case meldingen
 }

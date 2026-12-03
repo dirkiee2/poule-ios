@@ -242,6 +242,12 @@ enum Proefdata {
             vs["lu"] = lu
             verslagen8[m.id] = vs
         }
+        // controle met VI.nl: één verschil in de uitslag (voor Beheer)
+        let c1 = r9[0]
+        let u1 = parseScore(c1.result) ?? (0, 0)
+        let item: [String: Any] = ["round": 9, "mid": c1.id, "home": c1.home, "away": c1.away, "kind": "uitslag",
+                                   "app": c1.result, "vi": "\(u1.0 + 1)-\(u1.1)", "count": 2, "sig": "proef", "url": ""]
+        let controle: [String: Any] = ["items": ["9|\(c1.id)|uitslag": item]]
         // verzonnen nieuws (geen echte berichten of bronnen)
         let nuMs = Tijd.nuMs()
         func bericht(_ i: Int, _ kop: String, _ uur: Double, _ cs: [String]) -> [String: Any] {
@@ -270,7 +276,8 @@ enum Proefdata {
         data.vulProef(rondes: rondes, voorspellingen: voorspellingen, selecties: selecties, liveFs: liveFs,
                       seizoen: [PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
                                 "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8],
-                                PouleData.nieuwsId: nieuws, PouleData.prijzenId("half"): pz],
+                                PouleData.nieuwsId: nieuws, PouleData.prijzenId("half"): pz,
+                                PouleData.controleId: controle],
                       extras: extras)
         // een paar reacties bij ronde 8 (emoji's en opmerkingen)
         let sp = Proef.spelers

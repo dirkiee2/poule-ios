@@ -223,16 +223,19 @@ struct InstellingenScherm: View {
     @Environment(PouleData.self) private var data
     @State private var vraagUitloggen = false
     /// `-pouleBeheer 8` opent Beheer → Uitslagen van die ronde (schermafbeeldingen).
-    @State private var pad: [Int] = UserDefaults.standard.integer(forKey: "pouleBeheer") > 0
-        ? [UserDefaults.standard.integer(forKey: "pouleBeheer")] : []
+    @State private var pad: [BeheerPlek] = UserDefaults.standard.integer(forKey: "pouleBeheer") > 0
+        ? [.uitslagen(UserDefaults.standard.integer(forKey: "pouleBeheer"))] : []
 
     var body: some View {
         NavigationStack(path: $pad) {
             List {
                 if data.isBeheerder {
                     Section {
-                        NavigationLink(value: data.beheerStandaardRonde()) {
+                        NavigationLink(value: BeheerPlek.uitslagen(data.beheerStandaardRonde())) {
                             Label("Uitslagen en programma", systemImage: "list.bullet.clipboard")
+                        }
+                        NavigationLink(value: BeheerPlek.meldingen) {
+                            Label("Herinnering of testmelding sturen", systemImage: "bell.badge")
                         }
                     } header: {
                         Text("Beheer")
@@ -263,7 +266,12 @@ struct InstellingenScherm: View {
                     LabeledContent("Versie", value: Bundle.main.versieTekst)
                 }
             }
-            .navigationDestination(for: Int.self) { r in BeheerUitslagen(ronde: r) }
+            .navigationDestination(for: BeheerPlek.self) { plek in
+                switch plek {
+                case .uitslagen(let r): BeheerUitslagen(ronde: r)
+                case .meldingen: BeheerMeldingen()
+                }
+            }
             .navigationTitle("Instellingen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

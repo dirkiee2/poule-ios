@@ -48,6 +48,8 @@ final class PouleData {
     @ObservationIgnored var fotoBeelden: [String: (k: String, img: UIImage)] = [:]
     /// Beheerder (mag `beheer/` lezen; zo staat er geen e-mailadres in de app), zie BeheerGegevens.swift.
     var isBeheerder = false
+    /// Webadres van poule-hulp bij Cloudflare (`season/app.hulpUrl`), voor herinneringen en testmeldingen.
+    var hulpUrl: String?
     /// Wedstrijden zoals ze in de database staan, zodat opslaan door de beheerder geen velden kwijtraakt.
     @ObservationIgnored var ruweWedstrijden: [Int: [[String: Any]]] = [:]
 
@@ -578,6 +580,7 @@ final class PouleData {
         }
         opDoc(db.collection("season").document("app")) { [weak self] d in
             self?.handmatigLive = d?["manualLive"] as? Bool ?? false
+            self?.hulpUrl = d?["hulpUrl"] as? String
         }
         op(db.collection("matchpreds").whereField("player", isEqualTo: ik)) { [weak self] s in
             guard let self else { return }

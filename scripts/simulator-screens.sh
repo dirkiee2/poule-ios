@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Installeert de app in een iPhone-simulator en maakt schermafbeeldingen in licht en donker.
+# Gebruik: scripts/simulator-screens.sh <pad/naar/Poule.app> <uitvoermap>
+set -euo pipefail
+APP="$1"
+OUT="$2"
+mkdir -p "$OUT"
+BUNDLE=nl.tweededivisiepoule.app
+
+DEVICE_INFO=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+devs = [(rt, d) for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
+pick = [(rt, d) for rt, d in devs if d["name"].startswith("iPhone") and "Plus" not in d["name"] and "Max" not in d["name"] and "SE" not in d["name"]]
+rt, d = (pick or devs)[-1]
+print(d["udid"] + "|" + d["name"] + "|" + rt)
+')
+IFS="|" read -r DEVICE DEVICE_NAME RUNTIME <<< "$DEVICE_INFO"
+echo "Simulator: $DEVICE_NAME ($DEVICE) · $RUNTIME"
+
+{
+  echo "Toestel: $DEVICE_NAME ($DEVICE)"
+  echo "Runtime: $RUNTIME"
+  xcodebuild -version 2>/dev/null || true
+} > "$OUT/build-info.txt"
+
+xcrun simctl boot "$DEVICE" || true
+xcrun simctl bootstatus "$DEVICE" -b
+xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+xcrun simctl install "$DEVICE" "$APP"
+
+# shot <naam> <light|dark> <tabblad> [extra opstartparameters...]
+shot() {
+  local name="$1" mode="$2" tab="$3"; shift 3
+  xcrun simctl ui "$DEVICE" appearance "$mode" || true
+  xcrun simctl terminate "$DEVICE" "$BUNDLE" 2>/dev/null || true
+  xcrun simctl launch "$DEVICE" "$BUNDLE" -pouleTab "$tab" "$@"
+  sleep 6
+  xcrun simctl io "$DEVICE" screenshot "$OUT/$name.png"
+  echo "Schermafbeelding: $name ($mode)"
+}
+
+shot 1-thuis light thuis
+shot 2-ronde light ronde
+shot 3-stand light stand
+shot 4-competitie light competitie
+shot 5-instellingen light thuis -pouleInstellingen YES
+shot 6-thuis-donker dark thuis
+shot 7-ronde-donker dark ronde
+xcrun simctl ui "$DEVICE" appearance light || true
+
+if xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -q "$BUNDLE"; then
+  echo "App draait nog."
+else
+  echo "LET OP: de app draait niet meer"
+  exit 1
+fi

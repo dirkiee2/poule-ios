@@ -1,0 +1,20 @@
+# Gegenereerd door XcodeGen en de bouw
+apple/*.xcodeproj/
+build/
+build-native/
+build-tf/
+shots/
+*.ipa
+*.xcarchive
+
+# Nooit vastleggen: sleutels, certificaten en Firebase-bestanden
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+GoogleService-Info.plist
+.env*
+
+# macOS
+.DS_Store

@@ -1,0 +1,72 @@
+name: iOS-app bouwen
+
+# Bij elke wijziging: controle op Linux, daarna op een Mac van GitHub (gratis, want deze repository is openbaar)
+# de tests in de simulator, bouwen en schermafbeeldingen in licht en donker (download onderaan de run).
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Liquid Glass-controle (SwiftUI)
+        run: python3 tools/liquid-glass/check_glass.py apple --target 26.0 --strict
+
+  native:
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode-versie & XcodeGen
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          cd apple && xcodegen generate
+      - name: Swift-pakketten ophalen (met herhaling bij netwerkfouten)
+        run: |
+          for i in 1 2 3 4; do
+            xcodebuild -resolvePackageDependencies -project apple/Poule.xcodeproj -scheme Poule -derivedDataPath build-native && exit 0
+            echo "Poging $i mislukt, opnieuw over 20 s"; sleep 20
+          done
+          exit 1
+      - name: Tests in de simulator
+        run: |
+          set -o pipefail
+          SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
+          pick = [d for d in devs if d["name"].startswith("iPhone") and "Plus" not in d["name"] and "Max" not in d["name"] and "SE" not in d["name"]]
+          print((pick or devs)[-1]["udid"])
+          ')
+          echo "Test-simulator: $SIM_UDID"
+          xcodebuild test -project apple/Poule.xcodeproj -scheme Poule \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -derivedDataPath build-native | tail -n 120
+      - name: App bouwen voor de simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project apple/Poule.xcodeproj -scheme Poule \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-native ARCHS=arm64 ONLY_ACTIVE_ARCH=YES | tail -n 80
+      - name: Schermafbeeldingen (licht & donker)
+        run: bash scripts/simulator-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Schermafbeeldingen
+          path: shots
+          retention-days: 14

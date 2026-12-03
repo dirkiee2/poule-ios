@@ -139,6 +139,7 @@ private struct StatusLabel: View {
 /// Eén regel: naam, voorspelling, doelpuntenmakers (WvdD) en punten.
 private struct SpelerRij: View {
     @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
     let ronde: Int
     let wedstrijd: Wedstrijd
     let speler: String
@@ -151,9 +152,11 @@ private struct SpelerRij: View {
         let u = data.punten(ronde, wedstrijd, speler)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(ik ? "Jij" : data.naam(speler))
+                Button(ik ? "Jij" : data.naam(speler)) { nav.openDeelnemer(speler) }
+                    .buttonStyle(.plain)
                     .font(.subheadline.weight(ik ? .semibold : .regular))
                     .lineLimit(1)
+                    .accessibilityHint("Toont de resultaten van deze deelnemer")
                 if ik, let u, score != nil {
                     Text(live ? "voorlopig · \(u.cat)" : u.perfect ? "Exact!" : u.cat)
                         .font(.caption)

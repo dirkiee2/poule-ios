@@ -194,6 +194,7 @@ private struct StandKop: View {
                 Text(k).frame(width: Maat.kolom, alignment: .trailing)
             }
             Text("Totaal").frame(width: Maat.totaal + 6, alignment: .trailing)
+            Color.clear.frame(width: 7, height: 1)
         }
         .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
@@ -204,6 +205,7 @@ private struct StandKop: View {
 
 private struct StandRegel: View {
     @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
     let rij: PouleData.StandRij
     let verschil: Int
     let toonVerschil: Bool
@@ -235,12 +237,19 @@ private struct StandRegel: View {
                 .font(.subheadline.weight(.bold).monospacedDigit())
                 .frame(width: Maat.totaal, alignment: .trailing)
                 .contentTransition(.numericText())
+            Image(systemName: "chevron.right")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
         }
         .padding(.vertical, 7)
         .padding(.horizontal, 6)
         .background(ik ? Color.accentColor.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
+        .contentShape(.rect)
+        .onTapGesture { nav.openDeelnemer(rij.p) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(toegankelijk)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { nav.openDeelnemer(rij.p) }
     }
 
     private var toegankelijk: String {

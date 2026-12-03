@@ -36,12 +36,24 @@ final class Navigatie {
     /// Ronde die het tabblad Ronde moet laten zien (wordt daar opgepakt en weer leeggemaakt).
     var rondeVerzoek: Int?
 
-    init(tab: AppTab) { self.tab = tab }
+    /// Open venster van een deelnemer (tik op een naam).
+    var deelnemer: DeelnemerKeuze?
+
+    init(tab: AppTab) {
+        self.tab = tab
+        if let p = UserDefaults.standard.string(forKey: "pouleDeelnemer"), !p.isEmpty { deelnemer = DeelnemerKeuze(id: p) }
+    }
+
+    func openDeelnemer(_ p: String) { deelnemer = DeelnemerKeuze(id: p) }
 
     func openRonde(_ r: Int) {
         rondeVerzoek = r
         tab = .ronde
     }
+}
+
+struct DeelnemerKeuze: Identifiable, Hashable {
+    let id: String
 }
 
 /// App-schil. Functionele laag: de systeem-tabbalk en de bovenbalken (vanzelf Liquid Glass).
@@ -78,6 +90,9 @@ struct AppShell: View {
         .environment(nav)
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
+        }
+        .sheet(item: $nav.deelnemer) { k in
+            DeelnemerVenster(p: k.id)
         }
     }
 }

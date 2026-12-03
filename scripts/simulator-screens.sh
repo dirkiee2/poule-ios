@@ -61,6 +61,7 @@ shot 5-beheer light thuis -pouleInstellingen YES -pouleBeheer 8
 shot 5b-beheer-controle light thuis -pouleInstellingen YES -pouleBeheer 9
 shot 5c-inzicht light thuis -pouleInstellingen YES -pouleBeheerPlek inzicht
 shot 5d-claude light thuis -pouleInstellingen YES -pouleBeheerPlek claude
+shot 5e-vraag light thuis -pouleInstellingen YES -pouleBeheerPlek vraag
 shot 6-donker-groen dark thuis -pouleThema dark -pouleAccent groen
 shot 7-seizoen light thuis -pouleSeizoen half
 shot 2e-verslag-live light ronde -pouleVerslag 09-4

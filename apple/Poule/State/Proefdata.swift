@@ -273,12 +273,15 @@ enum Proefdata {
             bericht(4, "Spits \(clubs[0]) maand aan de kant", 80, [clubs[0]]),
             bericht(5, "Tweede Divisie: speeldag verplaatst door bekerwedstrijden", 200, []),
         ]]
+        var proefSeizoen: [String: [String: Any]] = [
+            PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
+            "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8],
+            PouleData.nieuwsId: nieuws, PouleData.prijzenId("half"): pz,
+            PouleData.controleId: controle,
+        ]
+        for (k, v) in PouleData.proefGezondheid() { proefSeizoen[k] = v }
         data.vulProef(rondes: rondes, voorspellingen: voorspellingen, selecties: selecties, liveFs: liveFs,
-                      seizoen: [PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
-                                "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8],
-                                PouleData.nieuwsId: nieuws, PouleData.prijzenId("half"): pz,
-                                PouleData.controleId: controle],
-                      extras: extras)
+                      seizoen: proefSeizoen, extras: extras)
         // een paar reacties bij ronde 8 (emoji's en opmerkingen)
         let sp = Proef.spelers
         let nuDatum = Date.now

@@ -7,6 +7,7 @@ struct BeheerInzicht: View {
 
     var body: some View {
         List {
+            GezondheidSectie()
             if let inz = data.inzicht {
                 betrokkenheid(inz)
                 feiten()
@@ -273,6 +274,202 @@ struct BeheerClaude: View {
             melding = "Opgeslagen. Claude gebruikt dit bij de volgende tekst."
         } catch {
             melding = "Opslaan lukte niet: \(error.localizedDescription)"
+        }
+    }
+}
+
+/// Gezondheid van de automatische taken (`gezondheidCard`): problemen altijd zichtbaar, de rest ingeklapt.
+struct GezondheidSectie: View {
+    @Environment(PouleData.self) private var data
+    @State private var allesTonen = false
+
+    var body: some View {
+        let rijen = data.gezondheid(nu: Tijd.nuMs(data.tik))
+        let problemen = rijen.filter { $0.staat == .bad || $0.staat == .old }
+        let rest = rijen.filter { $0.staat != .bad && $0.staat != .old }
+        Section {
+            ForEach(problemen) { TaakRij(rij: $0) }
+            if !rest.isEmpty {
+                DisclosureGroup(isExpanded: $allesTonen) {
+                    ForEach(rest) { TaakRij(rij: $0) }
+                } label: {
+                    Text("\(problemen.isEmpty ? "Alle taken" : "Overige taken") bekijken (\(rest.count))")
+                        .font(.subheadline)
+                }
+            }
+        } header: {
+            Text("Gezondheid")
+        } footer: {
+            Text(PouleData.gezondheidKop(rijen))
+                .foregroundStyle(rijen.contains { $0.staat == .bad } ? Color.red
+                                 : rijen.contains { $0.staat == .old } ? Color.orange : Color.green)
+        }
+        .task { data.volgGezondheid() }
+    }
+}
+
+private struct TaakRij: View {
+    let rij: PouleData.TaakRegel
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Circle()
+                .fill(kleur)
+                .frame(width: 9, height: 9)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(rij.naam).font(.subheadline.weight(.semibold))
+                    if let t = rij.tijd {
+                        Text("· \(Tijd.wanneer(t))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if !rij.tekst.isEmpty {
+                    Text(rij.tekst)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(rij.naam), \(staatTekst). \(rij.tekst)")
+    }
+
+    private var kleur: Color {
+        switch rij.staat {
+        case .ok: .green
+        case .old: .orange
+        case .bad: .red
+        case .none: .gray
+        }
+    }
+
+    private var staatTekst: String {
+        switch rij.staat {
+        case .ok: "in orde"
+        case .old: "al lang niet gedraaid"
+        case .bad: "mislukt"
+        case .none: "nog niet gedraaid"
+        }
+    }
+}
+
+/// Vraag het de poule (`vraagCard`): Claude rekent met alle uitslagen en voorspellingen.
+struct BeheerVraag: View {
+    @Environment(PouleData.self) private var data
+    @State private var vraag = ""
+    @State private var bezig = false
+    @State private var fout: String?
+    @State private var laatste: PouleData.VraagAntwoord?
+    @State private var eerder: [PouleData.VraagAntwoord] = PouleData.eerdereVragen()
+    @FocusState private var typen: Bool
+
+    var body: some View {
+        Form {
+            if data.hulpUrl?.isEmpty ?? true, !data.proef {
+                Section {
+                    Text("Nog niet ingesteld: dit werkt zodra het tweede programma bij Cloudflare staat (zie cloudflare/LEESMIJ.md).")
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Section {
+                    TextField("Bijvoorbeeld: wie voorspelt het vaakst een gelijkspel?", text: $vraag, axis: .vertical)
+                        .lineLimit(3...8)
+                        .focused($typen)
+                        .disabled(bezig)
+                        .onChange(of: vraag) { _, v in if v.count > 600 { vraag = String(v.prefix(600)) } }
+                    Button {
+                        Task { await stel() }
+                    } label: {
+                        if bezig {
+                            HStack(spacing: 8) {
+                                ProgressView()
+                                Text("Claude rekent… (± een halve minuut)")
+                            }
+                        } else {
+                            Text("Vraag het")
+                        }
+                    }
+                    .disabled(bezig || vraag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                } footer: {
+                    Text("Claude rekent met alle uitslagen en voorspellingen. Alleen jij ziet dit. Een vraag kost ongeveer 5 tot 20 dollarcent.")
+                }
+                Section("Ideeën") {
+                    ForEach(PouleData.vraagTips, id: \.self) { t in
+                        Button(t) { vraag = t }
+                            .font(.subheadline)
+                            .disabled(bezig)
+                    }
+                }
+                if let fout {
+                    Section {
+                        Text(fout).foregroundStyle(.red)
+                    }
+                }
+                if let a = laatste {
+                    Section {
+                        AntwoordTekst(a: a, metKosten: true)
+                    } header: {
+                        Text("Antwoord")
+                    }
+                }
+                let oud = eerder.filter { $0 != laatste }
+                if !oud.isEmpty {
+                    Section("Eerdere vragen (\(oud.count))") {
+                        ForEach(oud) { a in
+                            DisclosureGroup {
+                                AntwoordTekst(a: a, metKosten: false)
+                            } label: {
+                                Text(a.vraag).font(.subheadline)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Vraag het de poule")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func stel() async {
+        typen = false
+        bezig = true
+        fout = nil
+        defer { bezig = false }
+        switch await data.vraagHetDePoule(vraag) {
+        case .success(let a):
+            laatste = a
+            eerder = PouleData.eerdereVragen()
+        case .failure(let f):
+            fout = f.tekst
+        }
+    }
+}
+
+private struct AntwoordTekst: View {
+    let a: PouleData.VraagAntwoord
+    let metKosten: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(a.vraag)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+            // **vet** uit het antwoord van Claude
+            Text((try? AttributedString(markdown: a.antwoord,
+                                        options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(a.antwoord))
+                .textSelection(.enabled)
+            if metKosten, let c = a.cent {
+                Text("Ongeveer \(String(format: "%g", c).replacingOccurrences(of: ".", with: ",")) dollarcent")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else if !metKosten {
+                Text(a.wanneer)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

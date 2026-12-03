@@ -249,6 +249,7 @@ struct InstellingenScherm: View {
         switch d.string(forKey: "pouleBeheerPlek") {
         case "inzicht": return [.inzicht]
         case "claude": return [.claude]
+        case "vraag": return [.vraag]
         default: return []
         }
     }()
@@ -269,6 +270,9 @@ struct InstellingenScherm: View {
                         }
                         NavigationLink(value: BeheerPlek.claude) {
                             Label("Claude en de teksten", systemImage: "text.quote")
+                        }
+                        NavigationLink(value: BeheerPlek.vraag) {
+                            Label("Vraag het de poule", systemImage: "bubble.left.and.text.bubble.right")
                         }
                     } header: {
                         Text("Beheer")
@@ -305,6 +309,7 @@ struct InstellingenScherm: View {
                 case .meldingen: BeheerMeldingen()
                 case .inzicht: BeheerInzicht()
                 case .claude: BeheerClaude()
+                case .vraag: BeheerVraag()
                 }
             }
             .navigationTitle("Instellingen")

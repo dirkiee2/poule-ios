@@ -11,6 +11,9 @@ struct StandScherm: View {
     @State private var tot: Int?
 
     enum Modus: Hashable { case live, officieel }
+    enum Deel: String, Hashable { case klassement, statistieken, weetjes }
+    /// `-pouleStandDeel statistieken|weetjes` voor de schermafbeeldingen.
+    @State private var deel: Deel = Deel(rawValue: UserDefaults.standard.string(forKey: "pouleStandDeel") ?? "") ?? .klassement
 
     var body: some View {
         let laatste = data.laatsteAfgeslotenRonde()
@@ -22,20 +25,17 @@ struct StandScherm: View {
                     ProgressView("Stand laden…")
                         .padding(.top, 80)
                 } else {
-                    if !bezig.isEmpty {
-                        Picker("Welke stand", selection: $modus) {
-                            Text(data.ietsLive() ? "Live" : "Tussenstand").tag(Modus.live)
-                            Text("Officieel").tag(Modus.officieel)
-                        }
-                        .pickerStyle(.segmented)
+                    Picker("Onderdeel", selection: $deel) {
+                        Text("Klassement").tag(Deel.klassement)
+                        Text("Statistieken").tag(Deel.statistieken)
+                        Text("Weetjes").tag(Deel.weetjes)
                     }
-                    if toonLive {
-                        LiveStandKaart(bezig: bezig, laatste: laatste)
-                    } else {
-                        OfficieleStandKaart(laatste: laatste, tot: $tot, bezig: bezig)
+                    .pickerStyle(.segmented)
+                    switch deel {
+                    case .klassement: klassement(laatste: laatste, bezig: bezig, toonLive: toonLive)
+                    case .statistieken: StatistiekenDeel()
+                    case .weetjes: WeetjesDeel()
                     }
-                    MedailleUitleg()
-                    PuntenPerRonde(tot: tot ?? laatste)
                 }
             }
             .padding(.horizontal)
@@ -44,6 +44,24 @@ struct StandScherm: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Stand")
         .animation(.snappy, value: modus)
+    }
+
+    @ViewBuilder
+    private func klassement(laatste: Int, bezig: [Int], toonLive: Bool) -> some View {
+        if !bezig.isEmpty {
+            Picker("Welke stand", selection: $modus) {
+                Text(data.ietsLive() ? "Live" : "Tussenstand").tag(Modus.live)
+                Text("Officieel").tag(Modus.officieel)
+            }
+            .pickerStyle(.segmented)
+        }
+        if toonLive {
+            LiveStandKaart(bezig: bezig, laatste: laatste)
+        } else {
+            OfficieleStandKaart(laatste: laatste, tot: $tot, bezig: bezig)
+        }
+        MedailleUitleg()
+        PuntenPerRonde(tot: tot ?? laatste)
     }
 }
 

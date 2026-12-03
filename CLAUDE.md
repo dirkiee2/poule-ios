@@ -30,3 +30,22 @@ Er is hier geen Mac. Alles bouwt bij GitHub:
 - `native-testflight.yml` met de hand: naar TestFlight.
 Lokaal kan alleen de Liquid Glass-controle draaien:
 `python3 tools/liquid-glass/check_glass.py apple --target 26.0 --strict`.
+
+## Opbouw van de app
+| Pad | Wat |
+|---|---|
+| `State/PouleData.swift` | Alle gegevens uit Firestore (zoals `subscribe` in de webapp) en het opslaan van voorspellingen. |
+| `State/Klassement.swift` | Stand, rondewinnaars, rondes die bezig zijn (punten uit `punten.mjs`). |
+| `State/ThuisGegevens.swift`, `CompetitieGegevens.swift`, `DeelnemerGegevens.swift`, `VerslagGegevens.swift`, `StatistiekGegevens.swift` | Rekenwerk per scherm (namen van de webapp-functies staan erbij). |
+| `State/Proefdata.swift` | Verzonnen gegevens voor `-pouleProef YES` (tests en schermafbeeldingen). |
+| `Views/AppShell.swift` | Tabbalk, `Navigatie` (tabblad, vensters van deelnemer/verslag/club). |
+| `Views/ThuisScherm.swift`, `RondeScherm.swift`, `StandScherm.swift` (+ `StatistiekScherm.swift`), `CompetitieScherm.swift` | De vier tabbladen. |
+| `Views/DeelnemerVenster.swift`, `VerslagVenster.swift`, `ClubVenster.swift` | Vensters (systeemvellen). |
+
+Opstartparameters voor de schermafbeeldingen (`scripts/simulator-screens.sh`): `-pouleProef YES`,
+`-pouleTab`, `-pouleRonde`, `-pouleStand officieel`, `-pouleStandDeel statistieken|weetjes`,
+`-pouleCompetitie topscorers|extra`, `-pouleDeelnemer "Speler 2"`, `-pouleVerslag 08-1`, `-pouleClub "<club>"`,
+`-pouleInstellingen YES`, `-pouleScherm login|koppelen`.
+
+Swift-compiler bij GitHub: houd uitdrukkingen klein (geen geneste `?:` in tekst, geen gemengde
+getallen in één som, geen gemengde woordenboeken zonder type), anders "unable to type-check".

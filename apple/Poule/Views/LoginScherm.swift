@@ -1,0 +1,185 @@
+import SwiftUI
+
+/// Inloggen, account maken of wachtwoord vergeten, zoals in de webapp (`vLogin`).
+/// Inhoudslaag: de velden (standaard materiaal). Knoppen: glas, de hoofdactie gekleurd.
+struct LoginScherm: View {
+    @Environment(Sessie.self) private var sessie
+
+    enum Modus { case inloggen, aanmaken, herstel }
+
+    @State private var modus: Modus = .inloggen
+    @State private var email = ""
+    @State private var wachtwoord = ""
+    @FocusState private var veld: Veld?
+
+    enum Veld { case email, wachtwoord }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    kop
+                    if modus != .herstel {
+                        googleKnop
+                        scheiding
+                    }
+                    velden
+                    berichten
+                    hoofdknop
+                    wisselLinks
+                }
+                .padding(24)
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(titel)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .disabled(sessie.bezig)
+    }
+
+    private var titel: String {
+        switch modus {
+        case .inloggen: "Inloggen"
+        case .aanmaken: "Account aanmaken"
+        case .herstel: "Wachtwoord vergeten"
+        }
+    }
+
+    private var kop: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "soccerball")
+                .font(.system(size: 44, weight: .semibold))
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            Text("Tweede Divisie Poule")
+                .font(.title.bold())
+            Text("Log in met hetzelfde account als in de webapp.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.top, 24)
+    }
+
+    private var googleKnop: some View {
+        Button {
+            Task { await sessie.inloggenMetGoogle() }
+        } label: {
+            Label("Inloggen met Google", systemImage: "g.circle.fill")
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 34)
+        }
+        .buttonStyle(.glass)
+        .tint(.primary)
+        .controlSize(.large)
+    }
+
+    private var scheiding: some View {
+        HStack(spacing: 12) {
+            Rectangle().fill(.separator).frame(height: 1)
+            Text("of met e-mail")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Rectangle().fill(.separator).frame(height: 1)
+        }
+    }
+
+    private var velden: some View {
+        VStack(spacing: 0) {
+            TextField("E-mailadres", text: $email)
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($veld, equals: .email)
+                .submitLabel(modus == .herstel ? .send : .next)
+                .onSubmit { modus == .herstel ? verstuur() : (veld = .wachtwoord) }
+                .padding()
+            if modus != .herstel {
+                Divider().padding(.leading)
+                SecureField("Wachtwoord", text: $wachtwoord)
+                    .textContentType(modus == .aanmaken ? .newPassword : .password)
+                    .focused($veld, equals: .wachtwoord)
+                    .submitLabel(.go)
+                    .onSubmit(verstuur)
+                    .padding()
+            }
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+    }
+
+    @ViewBuilder
+    private var berichten: some View {
+        if let fout = sessie.fout {
+            Label(fout, systemImage: "exclamationmark.triangle.fill")
+                .font(.callout)
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if let melding = sessie.melding {
+            Label(melding, systemImage: "envelope.badge")
+                .font(.callout)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var hoofdknop: some View {
+        Button(action: verstuur) {
+            HStack(spacing: 8) {
+                if sessie.bezig { ProgressView() }
+                Text(knoptekst)
+            }
+            .font(.body.weight(.semibold))
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .controlSize(.large)
+        .disabled(email.isEmpty || (modus != .herstel && wachtwoord.isEmpty))
+    }
+
+    private var knoptekst: String {
+        switch modus {
+        case .inloggen: "Inloggen"
+        case .aanmaken: "Account aanmaken"
+        case .herstel: "Stuur herstelmail"
+        }
+    }
+
+    @ViewBuilder
+    private var wisselLinks: some View {
+        VStack(spacing: 10) {
+            switch modus {
+            case .inloggen:
+                Button("Nog geen account? Maak er een aan") { wissel(.aanmaken) }
+                Button("Wachtwoord vergeten") { wissel(.herstel) }
+            case .aanmaken, .herstel:
+                Button("Terug naar inloggen") { wissel(.inloggen) }
+            }
+        }
+        .buttonStyle(.borderless)
+        .font(.callout.weight(.medium))
+    }
+
+    private func wissel(_ nieuw: Modus) {
+        sessie.fout = nil
+        sessie.melding = nil
+        modus = nieuw
+    }
+
+    private func verstuur() {
+        let adres = email.trimmingCharacters(in: .whitespaces)
+        guard !adres.isEmpty else { return }
+        veld = nil
+        Task {
+            switch modus {
+            case .inloggen: await sessie.inloggen(email: adres, wachtwoord: wachtwoord)
+            case .aanmaken: await sessie.accountMaken(email: adres, wachtwoord: wachtwoord)
+            case .herstel: await sessie.herstelmail(email: adres)
+            }
+        }
+    }
+}

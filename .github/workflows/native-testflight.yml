@@ -40,6 +40,12 @@ jobs:
 
       - run: python3 tools/liquid-glass/check_glass.py apple --target 26.0 --strict
 
+      - name: Firebase en deelnemers instellen (uit geheimen)
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+          POULE_SPELERS: ${{ secrets.POULE_SPELERS }}
+        run: python3 scripts/instellen.py
+
       - name: XcodeGen & Swift-pakketten ophalen
         run: |
           xcodebuild -version

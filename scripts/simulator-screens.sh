@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Installeert de app in een iPhone-simulator en maakt schermafbeeldingen in licht en donker.
+# De app draait daarbij in proefmodus (-pouleProef YES): verzonnen gegevens, geen database.
 # Gebruik: scripts/simulator-screens.sh <pad/naar/Poule.app> <uitvoermap>
 set -euo pipefail
 APP="$1"
@@ -33,7 +34,7 @@ shot() {
   local name="$1" mode="$2" tab="$3"; shift 3
   xcrun simctl ui "$DEVICE" appearance "$mode" || true
   xcrun simctl terminate "$DEVICE" "$BUNDLE" 2>/dev/null || true
-  xcrun simctl launch "$DEVICE" "$BUNDLE" -pouleTab "$tab" "$@"
+  xcrun simctl launch "$DEVICE" "$BUNDLE" -pouleProef YES -pouleTab "$tab" "$@"
   sleep 6
   xcrun simctl io "$DEVICE" screenshot "$OUT/$name.png"
   echo "Schermafbeelding: $name ($mode)"
@@ -46,6 +47,9 @@ shot 4-competitie light competitie
 shot 5-instellingen light thuis -pouleInstellingen YES
 shot 6-thuis-donker dark thuis
 shot 7-ronde-donker dark ronde
+shot 8-inloggen light thuis -pouleScherm login
+shot 9-inloggen-donker dark thuis -pouleScherm login
+shot 10-wie-ben-jij light thuis -pouleScherm koppelen
 xcrun simctl ui "$DEVICE" appearance light || true
 
 # Eerst in een variabele: met pipefail geeft "launchctl | grep -q" anders een vals alarm

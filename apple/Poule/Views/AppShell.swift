@@ -31,10 +31,12 @@ enum AppTab: String, CaseIterable, Hashable {
 /// App-schil. Functionele laag: de systeem-tabbalk en de bovenbalken (vanzelf Liquid Glass).
 /// Inhoudslaag: de schermen zelf, zonder glas.
 struct AppShell: View {
+    let naam: String
     @State private var tab: AppTab
     @State private var toonInstellingen = UserDefaults.standard.bool(forKey: "pouleInstellingen")
 
-    init(start: AppTab) {
+    init(naam: String, start: AppTab) {
+        self.naam = naam
         _tab = State(initialValue: start)
     }
 
@@ -43,7 +45,7 @@ struct AppShell: View {
             ForEach(AppTab.allCases, id: \.self) { item in
                 Tab(item.titel, systemImage: item.icoon, value: item) {
                     NavigationStack {
-                        TabScherm(tab: item)
+                        TabScherm(tab: item, naam: naam)
                             .navigationTitle(item == .thuis ? "Tweede Divisie Poule" : item.titel)
                             .toolbar {
                                 ToolbarItem(placement: .topBarTrailing) {
@@ -58,7 +60,7 @@ struct AppShell: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .sheet(isPresented: $toonInstellingen) {
-            InstellingenScherm()
+            InstellingenScherm(naam: naam)
         }
     }
 }
@@ -66,12 +68,13 @@ struct AppShell: View {
 /// Tijdelijke inhoud per tabblad, tot de echte schermen er zijn.
 struct TabScherm: View {
     let tab: AppTab
+    let naam: String
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Kaart {
-                    Label("Hallo poule", systemImage: "hand.wave")
+                    Label("Hallo \(naam)", systemImage: "hand.wave")
                         .font(.title3.weight(.semibold))
                     Text(uitleg)
                         .foregroundStyle(.secondary)
@@ -115,11 +118,27 @@ struct Kaart<Inhoud: View>: View {
 }
 
 struct InstellingenScherm: View {
+    let naam: String
     @Environment(\.dismiss) private var sluit
+    @Environment(Sessie.self) private var sessie
+    @State private var vraagUitloggen = false
 
     var body: some View {
         NavigationStack {
             List {
+                Section("Account") {
+                    LabeledContent("Deelnemer", value: naam)
+                    if !sessie.email.isEmpty {
+                        LabeledContent("E-mailadres", value: sessie.email)
+                    }
+                    Button("Uitloggen", role: .destructive) { vraagUitloggen = true }
+                        .confirmationDialog("Wil je uitloggen?", isPresented: $vraagUitloggen, titleVisibility: .visible) {
+                            Button("Uitloggen", role: .destructive) {
+                                sluit()
+                                sessie.uitloggen()
+                            }
+                        }
+                }
                 Section("Over de app") {
                     LabeledContent("Versie", value: Bundle.main.versieTekst)
                 }

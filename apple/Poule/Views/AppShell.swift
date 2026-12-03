@@ -282,10 +282,13 @@ struct InstellingenScherm: View {
                         NavigationLink(value: BeheerPlek.vraag) {
                             Label("Vraag het de poule", systemImage: "bubble.left.and.text.bubble.right")
                         }
+                        Toggle("Live standen zelf invullen", isOn: Binding(
+                            get: { data.handmatigLive },
+                            set: { aan in Task { try? await data.zetHandmatigLive(aan) } }))
                     } header: {
                         Text("Beheer")
                     } footer: {
-                        Text("Alleen jij ziet dit, omdat je beheerder bent.")
+                        Text("Alleen jij ziet dit, omdat je beheerder bent. Live standen komen normaal vanzelf van Flashscore; staat de schakelaar aan, dan vullen de deelnemers de tussenstand zelf in.")
                     }
                 }
                 Section("Account") {

@@ -13,6 +13,13 @@ struct RondeScherm: View {
         return n > 0 ? n : nil
     }()
     @State private var uitgeklapt: Set<String> = []
+    /// `-pouleRondePlaatje 8` opent het rondeoverzicht (schermafbeeldingen).
+    @State private var plaatjeRonde: PlaatjeKeuze? = {
+        let n = UserDefaults.standard.integer(forKey: "pouleRondePlaatje")
+        return n > 0 ? PlaatjeKeuze(r: n) : nil
+    }()
+
+    struct PlaatjeKeuze: Identifiable { let r: Int; var id: Int { r } }
     @FocusState private var veld: Veld?
 
     struct Veld: Hashable {
@@ -68,6 +75,16 @@ struct RondeScherm: View {
                         }
                     }
                     RondePunten(ronde: r)
+                    if data.rondeHeeftUitslag(r) {
+                        Button {
+                            plaatjeRonde = PlaatjeKeuze(r: r)
+                        } label: {
+                            Label("Rondeoverzicht delen", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                    }
                     VerloopKaart(ronde: r)
                     if ms.contains(where: { Tijd.opSlot($0, nu: data.tik) }) {
                         Button {
@@ -113,6 +130,9 @@ struct RondeScherm: View {
                 OpslagBalk()
                     .padding(.bottom, 6)
             }
+        }
+        .sheet(item: $plaatjeRonde) { k in
+            RondePlaatjeVenster(r: k.r)
         }
         .onAppear { neemVerzoek() }
         .task(id: r) {

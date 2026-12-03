@@ -9,6 +9,7 @@ struct WedstrijdKaart: View {
     let wedstrijd: Wedstrijd
     let ingeklapt: Bool
     let wissel: () -> Void
+    @State private var invullen = false
 
     var body: some View {
         let m = wedstrijd
@@ -45,6 +46,12 @@ struct WedstrijdKaart: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
+            }
+            if data.magTussenstand(m) {
+                Button(live == nil ? "Stand invullen" : "Stand bijwerken", systemImage: "pencil") { invullen = true }
+                    .font(.subheadline.weight(.medium))
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity)
             }
             if data.heeftVerslag(ronde, m) {
                 Button {
@@ -105,6 +112,10 @@ struct WedstrijdKaart: View {
             }
         }
         .animation(.snappy, value: metLive.result)
+        .sheet(isPresented: $invullen) {
+            TussenstandVenster(ronde: ronde, wedstrijd: m)
+                .presentationDetents([.medium, .large])
+        }
     }
 
     private func anderen(_ live: Bool) -> [String] {

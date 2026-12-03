@@ -56,6 +56,10 @@ final class Navigatie {
         // `-pouleVerslag 08-1`: ronde uit het begin van het wedstrijdnummer
         if let mid = UserDefaults.standard.string(forKey: "pouleVerslag"), let r = Int(mid.prefix(2)) { verslag = VerslagKeuze(r: r, mid: mid) }
         if let c = UserDefaults.standard.string(forKey: "pouleClub"), !c.isEmpty { club = DeelnemerKeuze(id: c) }
+        // `-pouleSeizoen half|eind`: seizoensoverzicht van de eerste speler (schermafbeeldingen, proefmodus)
+        if let w = UserDefaults.standard.string(forKey: "pouleSeizoen"), !w.isEmpty {
+            seizoen = SeizoenKeuze(p: Proef.spelers[0], soort: w, tot: UserDefaults.standard.integer(forKey: "pouleSeizoenTot"))
+        }
         // `-pouleVergelijk 8`: vergelijk-venster van ronde 8 (schermafbeeldingen)
         let vr = UserDefaults.standard.integer(forKey: "pouleVergelijk")
         if vr > 0 { vergelijk = VergelijkKeuze(r: vr, a: Proef.spelers[0], b: nil) }
@@ -87,6 +91,18 @@ final class Navigatie {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
             vergelijk = VergelijkKeuze(r: r, a: ik, b: p)
+        }
+    }
+
+    /// "Jouw seizoen" (schermvullend).
+    var seizoen: SeizoenKeuze?
+
+    /// Vanuit het venster van een deelnemer: dat venster sluiten en daarna het seizoensoverzicht openen.
+    func seizoenVanuitDeelnemer(_ k: SeizoenKeuze) {
+        deelnemer = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            seizoen = k
         }
     }
 
@@ -171,6 +187,9 @@ struct AppShell: View {
         }
         .sheet(item: $nav.prijzen) { k in
             PrijzenVensterLaden(soort: k.id)
+        }
+        .fullScreenCover(item: $nav.seizoen) { k in
+            SeizoenVerhaal(keuze: k)
         }
         .sheet(item: $nav.tekst) { k in
             TekstScherm(keuze: k)

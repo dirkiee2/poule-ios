@@ -14,7 +14,7 @@ struct ThuisScherm: View {
         let soort: String   // "Terugblik" of "Voorbeschouwing"
     }
 
-    enum Blok: Hashable { case live, volgende, stand, verloop, vorige, terugblik, voorbeschouwing, inhaal, nieuws, prijzen }
+    enum Blok: Hashable { case live, volgende, stand, verloop, vorige, terugblik, voorbeschouwing, inhaal, nieuws, prijzen, seizoen }
 
     var body: some View {
         ScrollView {
@@ -85,6 +85,8 @@ struct ThuisScherm: View {
         } else {
             lijst = [.volgende, .inhaal, .voorbeschouwing, .terugblik, .prijzen, .stand, .nieuws, .vorige]
         }
+        // "Jouw seizoen" direct onder het belangrijkste blok (`homeWrapped`)
+        lijst.insert(.seizoen, at: 1)
         return lijst
     }
 
@@ -97,6 +99,8 @@ struct ThuisScherm: View {
         case .nieuws: NieuwsKaart()
         case .prijzen:
             if let pz = data.prijzenVoorThuis() { PrijzenKaart(prijzen: pz) }
+        case .seizoen:
+            if let a = data.seizoenVoorThuis() { SeizoenKaart(soort: a.soort, tot: a.tot) }
         case .verloop:
             if let r = data.rondesBezig().last { VerloopKaart(ronde: r) }
         case .vorige: ThuisVorige()

@@ -25,6 +25,15 @@ struct DeelnemerVenster: View {
                         }
                         .buttonStyle(.bordered)
                     }
+                    if let a = data.seizoenBeschikbaar() {
+                        Button {
+                            nav.seizoenVanuitDeelnemer(SeizoenKeuze(p: p, soort: a.soort, tot: a.tot))
+                        } label: {
+                            Label(p == data.ik ? "Jouw seizoen" : "Seizoen van \(data.naam(p))", systemImage: "sparkles")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                     Kaart {
                         Text(vormTitel(st)).font(.headline)
                         VormRij(p: p, rondes: Array(st.rondes.filter(\.iets).suffix(5)))

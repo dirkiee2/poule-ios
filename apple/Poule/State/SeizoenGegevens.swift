@@ -88,7 +88,7 @@ extension PouleData {
         guard let max = n.last else { return nil }
         if seizoenRondeAf(max) { return ("eind", max) }
         let h = seizoenHelft()
-        if n.filter({ $0 <= h }).allSatisfy { seizoenRondeAf($0) } { return ("half", h) }
+        if n.filter({ $0 <= h }).allSatisfy({ seizoenRondeAf($0) }) { return ("half", h) }
         return nil
     }
 

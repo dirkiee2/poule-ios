@@ -11,7 +11,10 @@ struct VerloopTests {
         let v = data.rondeVerloop(8)
         try #require(v.count >= 2)
         #expect(v.first?.label.contains("Aftrap") == true)
-        #expect(v.first?.punten.values.allSatisfy { $0 == 0 } == true, "bij de aftrap heeft iedereen 0 (0-0)")
+        // bij de aftrap staat het 0-0: alleen wie ergens 0-0 voorspelde kan dan al punten hebben
+        for p in data.spelers where !(data.voorspelling(8, p)?.scores.values.contains { parseScore($0).map { $0 == (0, 0) } ?? false } ?? false) {
+            #expect(v.first?.punten[p] == 0, "\(p)")
+        }
         let eind = try #require(v.last)
         for p in data.spelers {
             #expect(eind.punten[p] == data.rondePunten(8, p, live: false), "\(p)")

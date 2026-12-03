@@ -135,7 +135,9 @@ final class PouleData {
             let nu = Tijd.nuMs(tik), vandaag = Tijd.dag(nu)
             let bezig = wedstrijden(rs[i - 1]).contains { m in
                 let k = Tijd.aftrap(m)
-                return k <= nu && (Tijd.dag(k) == vandaag || nu - k < 4 * 3600e3)
+                let vierUur: Double = 14_400_000
+                let zelfdeDag: Bool = Tijd.dag(k) == vandaag
+                return k <= nu && (zelfdeDag || nu - k < vierUur)
             }
             if bezig { return rs[i - 1] }
         }
@@ -156,9 +158,12 @@ final class PouleData {
         let status = st == 3 ? "klaar" : stage == 38 ? "rust" : "bezig"
         var minuut = ""
         if st == 2, let dd = (f["dd"] as? NSNumber)?.doubleValue, stage == 12 || stage == 13 {
-            let el = max(0, Int((Tijd.nuMs(tik) / 1000 - dd) / 60)) + 1
-            let basis = stage == 13 ? 45 : 0, cap = stage == 13 ? 90 : 45
-            minuut = basis + el > cap ? "\(cap)+'" : "\(basis + el)'"
+            let sec: Double = Tijd.nuMs(tik) / 1000 - dd
+            let el: Int = max(0, Int(sec / 60)) + 1
+            let basis: Int = stage == 13 ? 45 : 0
+            let cap: Int = stage == 13 ? 90 : 45
+            let tot: Int = basis + el
+            minuut = tot > cap ? "\(cap)+'" : "\(tot)'"
         }
         let (sh, sa) = eersteMakers(f["ev"] as? [[String: Any]] ?? [], m)
         return LiveStand(score: s, minuut: minuut, status: status, sh: sh, sa: sa)

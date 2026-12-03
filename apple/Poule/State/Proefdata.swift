@@ -29,7 +29,9 @@ enum Proefdata {
         func naam() -> String {
             while true {
                 let t = toeval(club + "#\(i)"); i += 1
-                let n = voornamen[t % voornamen.count] + " " + achternamen[(t / 7) % achternamen.count]
+                let voor: String = voornamen[t % voornamen.count]
+                let achter: String = achternamen[(t / 7) % achternamen.count]
+                let n = "\(voor) \(achter)"
                 if gebruikt.insert(n).inserted { return n }
             }
         }
@@ -39,14 +41,19 @@ enum Proefdata {
 
     private static func uitslag(_ sleutel: String) -> (Int, Int) {
         let t = toeval(sleutel)
-        let kansen = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4]
-        return (kansen[t % 10], kansen[(t / 10) % 10] > 2 ? kansen[(t / 100) % 10] / 2 : kansen[(t / 10) % 10])
+        let kansen: [Int] = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4]
+        let thuis: Int = kansen[t % 10]
+        let uit1: Int = kansen[(t / 10) % 10]
+        let uit: Int = uit1 > 2 ? kansen[(t / 100) % 10] / 2 : uit1
+        return (thuis, uit)
     }
 
     static func vul(_ data: PouleData) {
-        let nu = Tijd.nuMs()
-        let kwartier = 15 * 60e3
-        let basis = (nu / kwartier).rounded(.down) * kwartier
+        let nu: Double = Tijd.nuMs()
+        let kwartier: Double = 15 * 60_000
+        let basis: Double = (nu / kwartier).rounded(.down) * kwartier
+        let uur: Double = 3_600_000
+        let dag: Double = 24 * uur
         var rondes: [Int: Ronde] = [:]
         var liveFs: [String: [String: Any]] = [:]
         var selecties: [String: [(groep: String, namen: [String])]] = [:]
@@ -69,15 +76,22 @@ enum Proefdata {
         }
 
         // ronde 8: vorige week, helemaal gespeeld
-        let r8 = (1...9).map { nr in gespeeld(wedstrijd(8, nr, aftrap: basis - 7 * 864e5 - Double(nr % 3) * 2 * 3600e3, wvdd: nr == 5)) }
+        let r8: [Wedstrijd] = (1...9).map { (nr: Int) -> Wedstrijd in
+            let a: Double = basis - 7 * dag - Double(nr % 3) * 2 * uur
+            return gespeeld(wedstrijd(8, nr, aftrap: a, wvdd: nr == 5))
+        }
         // ronde 9: twee gespeeld, twee live, vijf nog open (de Wedstrijd van de Dag morgen)
         var r9: [Wedstrijd] = []
-        r9 += (1...2).map { gespeeld(wedstrijd(9, $0, aftrap: basis - 3 * 3600e3)) }
-        r9 += (3...4).map { wedstrijd(9, $0, aftrap: basis - (($0 == 3) ? 30 : 75) * 60e3) }
-        r9 += (5...6).map { wedstrijd(9, $0, aftrap: basis + 3 * 3600e3) }
-        r9 += (7...9).map { wedstrijd(9, $0, aftrap: basis + 26 * 3600e3, wvdd: $0 == 8) }
+        for nr in 1...2 { r9.append(gespeeld(wedstrijd(9, nr, aftrap: basis - 3 * uur))) }
+        r9.append(wedstrijd(9, 3, aftrap: basis - 30 * 60_000))
+        r9.append(wedstrijd(9, 4, aftrap: basis - 75 * 60_000))
+        for nr in 5...6 { r9.append(wedstrijd(9, nr, aftrap: basis + 3 * uur)) }
+        for nr in 7...9 { r9.append(wedstrijd(9, nr, aftrap: basis + 26 * uur, wvdd: nr == 8)) }
         // ronde 10: volgende week
-        let r10 = (1...9).map { wedstrijd(10, $0, aftrap: basis + 7 * 864e5 + Double($0 % 2) * 3 * 3600e3, wvdd: $0 == 2) }
+        let r10: [Wedstrijd] = (1...9).map { (nr: Int) -> Wedstrijd in
+            let a: Double = basis + 7 * dag + Double(nr % 2) * 3 * uur
+            return wedstrijd(10, nr, aftrap: a, wvdd: nr == 2)
+        }
 
         for (r, ms) in [(8, r8), (9, r9), (10, r10)] {
             var ko: [String: Double] = [:]
@@ -87,12 +101,20 @@ enum Proefdata {
 
         // live: wedstrijd 3 in de eerste helft (1-0), wedstrijd 4 in de rust (1-1)
         let m3 = r9[2], m4 = r9[3]
-        let maker3 = selecties[slug(m3.home)]?[3].namen.first ?? ""
-        liveFs[m3.id] = ["score": "1-0", "st": 2, "stage": 12, "dd": (nu - 30 * 60e3) / 1000,
-                         "ev": [["k": "goal", "s": "h", "p": maker3, "m": "21"]]]
-        liveFs[m4.id] = ["score": "1-1", "st": 2, "stage": 38,
-                         "ev": [["k": "goal", "s": "a", "p": selecties[slug(m4.away)]?[3].namen.first ?? "", "m": "12"],
-                                ["k": "pen", "s": "h", "p": selecties[slug(m4.home)]?[2].namen.first ?? "", "m": "40"]]]
+        let maker3: String = selecties[slug(m3.home)]?[3].namen.first ?? ""
+        let maker4a: String = selecties[slug(m4.away)]?[3].namen.first ?? ""
+        let maker4h: String = selecties[slug(m4.home)]?[2].namen.first ?? ""
+        let dd: Double = (nu - 1_800_000) / 1000
+        let ev3: [[String: String]] = [["k": "goal", "s": "h", "p": maker3, "m": "21"]]
+        let ev4: [[String: String]] = [["k": "goal", "s": "a", "p": maker4a, "m": "12"],
+                                       ["k": "pen", "s": "h", "p": maker4h, "m": "40"]]
+        var live3: [String: Any] = ["score": "1-0", "st": 2, "stage": 12]
+        live3["dd"] = dd
+        live3["ev"] = ev3
+        var live4: [String: Any] = ["score": "1-1", "st": 2, "stage": 38]
+        live4["ev"] = ev4
+        liveFs[m3.id] = live3
+        liveFs[m4.id] = live4
 
         // voorspellingen: iedereen alles, behalve de proefspeler (de helft van ronde 9) en twee spelers in ronde 10
         var voorspellingen: [String: Voorspelling] = [:]
@@ -110,9 +132,11 @@ enum Proefdata {
                     let s = toeval("exact" + m.id + p) % 5 == 0 ? echt : u
                     v.scores[m.id] = "\(s.0)-\(s.1)"
                     if m.isWvdD {
-                        let h = selecties[slug(m.home)]?[3].namen ?? [], a = selecties[slug(m.away)]?[2].namen ?? []
-                        v.sc[m.id] = .init(h: s.0 > 0 ? h[toeval("h" + p) % max(1, h.count)] : "",
-                                           a: s.1 > 0 ? a[toeval("a" + p) % max(1, a.count)] : "")
+                        let h: [String] = selecties[slug(m.home)]?[3].namen ?? []
+                        let a: [String] = selecties[slug(m.away)]?[2].namen ?? []
+                        let mh: String = s.0 > 0 && !h.isEmpty ? h[toeval("h" + p) % h.count] : ""
+                        let ma: String = s.1 > 0 && !a.isEmpty ? a[toeval("a" + p) % a.count] : ""
+                        v.sc[m.id] = Voorspelling.Makers(h: mh, a: ma)
                     }
                 }
                 if !v.scores.isEmpty { voorspellingen[PouleData.sleutel(r, p)] = v }

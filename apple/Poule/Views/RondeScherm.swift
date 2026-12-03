@@ -426,8 +426,7 @@ private struct RondePunten: View {
         let telt = ms.contains { data.metLive(ronde, $0).0.result.isEmpty == false }
         if telt {
             let live = ms.contains { data.metLive(ronde, $0).1 }
-            let rij = data.spelers.map { ($0, data.rondePunten(ronde, $0)) }
-                .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.localizedStandardCompare($1.0) == .orderedAscending }
+            let rij: [(String, Int)] = rangschikking(ms)
             Kaart {
                 HStack {
                     Text("Punten deze ronde")
@@ -457,6 +456,16 @@ private struct RondePunten: View {
                 }
             }
         }
+    }
+
+    private func rangschikking(_ ms: [Wedstrijd]) -> [(String, Int)] {
+        var rij: [(String, Int)] = []
+        for p in data.spelers { rij.append((p, data.rondePunten(ronde, p))) }
+        rij.sort { (a: (String, Int), b: (String, Int)) -> Bool in
+            if a.1 != b.1 { return a.1 > b.1 }
+            return a.0.localizedStandardCompare(b.0) == .orderedAscending
+        }
+        return rij
     }
 
     private func plek(_ rij: [(String, Int)], _ i: Int) -> Int {

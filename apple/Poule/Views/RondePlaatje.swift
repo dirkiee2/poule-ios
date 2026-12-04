@@ -74,6 +74,7 @@ struct RondePlaatjeKaart: View {
                 Text(d.datum + (d.klaar ? "" : " · nog niet alle uitslagen bekend"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(mut)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             winnaar
             balken
@@ -87,11 +88,14 @@ struct RondePlaatjeKaart: View {
                         Text(PouleData.enLijst(g.namen))
                             .font(.system(size: 17, weight: .bold))
                             .foregroundStyle(goud)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text("\(g.score) bij \(g.wedstrijd)")
                             .font(.system(size: 12, weight: .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
                         Text("\(g.pts) punten: \(g.waarom)\(g.namen.count == 1 ? " · als enige" : "")")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(mut)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 if d.meerBeste > 0, let p = d.beste.first?.pts {
@@ -107,12 +111,14 @@ struct RondePlaatjeKaart: View {
                     Text(PouleData.enLijst(d.stijgers.map { data.naam($0.p) }))
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(groen)
+                        .fixedSize(horizontal: false, vertical: true)
                     let pl = "+\(d.stijging) \(d.stijging == 1 ? "plek" : "plekken")"
                     Text(d.stijgers.count == 1
                          ? "van plek \(d.stijgers[0].van) naar \(d.stijgers[0].naar) (\(pl))"
                          : "\(pl): " + d.stijgers.map { "\(data.naam($0.p)) \($0.van) → \($0.naar)" }.joined(separator: ", "))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(sub)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             VStack(alignment: .leading, spacing: 8) {

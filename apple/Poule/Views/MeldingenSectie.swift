@@ -21,6 +21,11 @@ struct MeldingenSectie: View {
     ]
 
     var body: some View {
+        meldingenSectie
+        LiveActivitySectie()
+    }
+
+    private var meldingenSectie: some View {
         Section {
             switch meldingen.status {
             case .notDetermined:
@@ -88,5 +93,25 @@ struct MeldingenSectie: View {
                 do { try await data.slaProfielOp(["notif": nieuw]) } catch { fout = "Opslaan lukte niet. Probeer het opnieuw." }
             }
         })
+    }
+}
+
+/// Instellingen → Live op je vergrendelscherm (Live Activity van de ronde). Alleen op dit toestel.
+private struct LiveActivitySectie: View {
+    @State private var aan = Buitenkant.liveAan
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $aan) {
+                Text("Live op je vergrendelscherm")
+                Text("Op een speeldag de tussenstanden en jouw voorlopige punten op het vergrendelscherm en in het Dynamic Island.")
+            }
+            .onChange(of: aan) { _, nieuw in
+                Buitenkant.liveAan = nieuw
+                if !nieuw { Task { await LiveActiviteit.shared.stopAlles() } }
+            }
+        } footer: {
+            Text("Voeg ook een widget toe: houd je beginscherm of vergrendelscherm ingedrukt en kies Poule.")
+        }
     }
 }

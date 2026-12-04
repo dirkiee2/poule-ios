@@ -23,6 +23,8 @@ final class Meldingen {
     private var speler: String?
     private var bewaard: String?
     private static let tokenSleutel = "pouleFcmToken"
+    /// Ingelogde deelnemer, ook bewaard voor als iOS de app op de achtergrond start (Live Activity).
+    static let spelerSleutel = "pouleMeldingSpeler"
 
     var aan: Bool { status == .authorized || status == .provisional || status == .ephemeral }
 
@@ -33,6 +35,7 @@ final class Meldingen {
     /// Na het inloggen: de eerste keer om toestemming vragen, daarna alleen aanmelden bij Apple.
     func ingelogd(_ p: String) async {
         speler = p
+        UserDefaults.standard.set(p, forKey: Self.spelerSleutel)
         await ververs()
         if Proef.aan { return }
         if status == .notDetermined && !UserDefaults.standard.bool(forKey: "pouleMeldingGevraagd") {
@@ -53,7 +56,10 @@ final class Meldingen {
     func nieuwToken(_ t: String?) {
         token = t
         if t != nil { registratieFout = nil }
-        Task { await bewaar() }
+        Task {
+            await bewaar()
+            await LiveActiviteit.shared.bewaar()
+        }
     }
 
     /// Dit toestel opslaan in `pushapp/<token>` (zelfde velden als de databaseregels toestaan).
@@ -79,8 +85,43 @@ final class Meldingen {
     /// Bij uitloggen: dit toestel afmelden, zodat de vorige deelnemer hier geen meldingen meer krijgt.
     func afmelden() async {
         defer { speler = nil; bewaard = nil }
+        UserDefaults.standard.removeObject(forKey: Self.spelerSleutel)
         guard !Proef.aan, Instellingen.heeftFirebase, let t = token else { return }
         try? await Self.weg(Firestore.firestore().collection("pushapp").document(t))
+        try? await Self.weg(Firestore.firestore().collection("liveact").document(t))
+    }
+
+    // MARK: - Knoppen in de melding
+
+    /// Soorten meldingen met knoppen. De server zet `aps.category` (`scripts/appbericht.mjs` in poule-app).
+    nonisolated static let categorieInvullen = "invullen"
+    nonisolated static let actieInvullen = "invullen"
+    nonisolated static let actieLater = "later"
+
+    nonisolated static func registreerKnoppen() {
+        let invullen = UNNotificationAction(identifier: actieInvullen, title: "Invullen",
+                                            options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "pencil"))
+        let later = UNNotificationAction(identifier: actieLater, title: "Herinner me over 1 uur",
+                                         options: [], icon: UNNotificationActionIcon(systemImageName: "clock"))
+        let cat = UNNotificationCategory(identifier: categorieInvullen, actions: [invullen, later], intentIdentifiers: [],
+                                         options: [])
+        UNUserNotificationCenter.current().setNotificationCategories([cat])
+    }
+
+    /// "Herinner me over 1 uur": dezelfde melding over een uur nog een keer, op dit toestel.
+    nonisolated static func later(_ c: UNNotificationContent) async {
+        let n = UNMutableNotificationContent()
+        n.title = c.title
+        n.body = c.body
+        n.sound = .default
+        n.userInfo = c.userInfo
+        n.categoryIdentifier = c.categoryIdentifier
+        n.threadIdentifier = c.threadIdentifier
+        n.interruptionLevel = .timeSensitive
+        let id = "later-" + (c.threadIdentifier.isEmpty ? UUID().uuidString : c.threadIdentifier)
+        let verzoek = UNNotificationRequest(identifier: id, content: n,
+                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false))
+        try? await UNUserNotificationCenter.current().add(verzoek)
     }
 
     /// Link uit een melding, bijv. `./?tab=thuis&tb=9`.
@@ -131,10 +172,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        Meldingen.registreerKnoppen()
         if Instellingen.heeftFirebase && !Proef.aan {
             if FirebaseApp.app() == nil { FirebaseApp.configure() }
             Messaging.messaging().delegate = self
         }
+        // Live Activity: sleutels opvangen, ook als iOS de app hiervoor op de achtergrond start
+        MainActor.assumeIsolated { LiveActiviteit.shared.begin() }
         return true
     }
 
@@ -158,7 +202,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                             didReceive response: UNNotificationResponse) async {
-        let link = response.notification.request.content.userInfo["url"] as? String
-        await MainActor.run { Meldingen.shared.open(link) }
+        let inhoud = response.notification.request.content
+        switch response.actionIdentifier {
+        case Meldingen.actieLater:
+            await Meldingen.later(inhoud)
+        case Meldingen.actieInvullen:
+            await MainActor.run { Meldingen.shared.open("./?tab=ronde") }
+        case UNNotificationDismissActionIdentifier:
+            break
+        default:
+            let link = inhoud.userInfo["url"] as? String
+            await MainActor.run { Meldingen.shared.open(link) }
+        }
     }
 }

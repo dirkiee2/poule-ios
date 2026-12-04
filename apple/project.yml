@@ -30,10 +30,13 @@ targets:
         excludes:
           - Info.plist
           - Poule.entitlements
+      # gedeeld met de widgets (momentopname, Live Activity, weergave van de widgets)
+      - path: Gedeeld
       # de puntentelling: letterlijke kopie van scripts/punten.mjs uit de webapp
       - path: ../kern/punten.mjs
         buildPhase: resources
     dependencies:
+      - target: PouleWidgets
       - package: Firebase
         product: FirebaseCore
       - package: Firebase
@@ -55,6 +58,30 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         SWIFT_STRICT_CONCURRENCY: complete
         ENABLE_TESTABILITY: YES
+  # Widgets (thuisscherm en vergrendelscherm) en de Live Activity van een ronde; zit in de app (PlugIns)
+  PouleWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PouleWidgets
+        excludes:
+          - Info.plist
+          - PouleWidgets.entitlements
+      - path: Gedeeld
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
+    settings:
+      base:
+        INFOPLIST_FILE: PouleWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: PouleWidgets/PouleWidgets.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: nl.tweededivisiepoule.app.widgets
+        PRODUCT_NAME: PouleWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_STRICT_CONCURRENCY: complete
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
   PouleTests:
     type: bundle.unit-test
     platform: iOS

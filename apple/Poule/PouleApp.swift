@@ -11,7 +11,14 @@ struct PouleApp: App {
         WindowGroup {
             StartScherm()
                 .environment(sessie)
-                .onOpenURL { url in _ = GIDSignIn.sharedInstance.handle(url) }
+                .onOpenURL { url in
+                    // widget of Live Activity: poule://ronde, poule://stand, poule://thuis
+                    if url.scheme == "poule" {
+                        Meldingen.shared.open("./?tab=" + (url.host() ?? "thuis"))
+                    } else {
+                        _ = GIDSignIn.sharedInstance.handle(url)
+                    }
+                }
         }
     }
 }
@@ -58,11 +65,22 @@ struct IngelogdScherm: View {
     }
 
     var body: some View {
-        AppShell(naam: naam, start: AppTab.bijOpenen())
+        Group {
+            if data.proef && UserDefaults.standard.bool(forKey: "pouleWidgets") {
+                WidgetVoorbeeld()
+            } else {
+                AppShell(naam: naam, start: AppTab.bijOpenen())
+            }
+        }
             .environment(data)
-            .onDisappear { data.stop() }
+            .onDisappear {
+                data.stop()
+                Buitenkant.shared.stop()
+            }
             .task { await Meldingen.shared.ingelogd(naam) }
             .onChange(of: fase, initial: true) { _, f in
+                // widgets en Live Activity bijhouden zolang de app open is; bij weggaan nog één keer bijwerken
+                if f == .active { Buitenkant.shared.volg(data) } else { Buitenkant.shared.controleer(data); Buitenkant.shared.stop() }
                 guard f == .active else { return }
                 // laatst actief (`gezien/<naam>`), alleen zichtbaar voor de beheerder
                 Task {

@@ -345,6 +345,7 @@ struct InstellingenScherm: View {
                                 sluit()
                                 Task {
                                     await Meldingen.shared.afmelden()
+                                    Buitenkant.shared.afmelden()
                                     sessie.uitloggen()
                                 }
                             }

@@ -252,6 +252,7 @@ struct InstellingenScherm: View {
         case "vraag": return [.vraag]
         case "extra": return [.extra]
         case "selecties": return [.selecties]
+        case "spelers": return [.spelers]
         default: return []
         }
     }()
@@ -269,6 +270,12 @@ struct InstellingenScherm: View {
                         }
                         NavigationLink(value: BeheerPlek.selecties) {
                             Label("Selecties", systemImage: "person.3")
+                        }
+                        NavigationLink(value: BeheerPlek.topscorers) {
+                            Label("Topscorers", systemImage: "soccerball")
+                        }
+                        NavigationLink(value: BeheerPlek.spelers) {
+                            Label("Spelers en accounts", systemImage: "person.crop.circle.badge.checkmark")
                         }
                         NavigationLink(value: BeheerPlek.meldingen) {
                             Label("Herinnering of testmelding sturen", systemImage: "bell.badge")
@@ -323,6 +330,8 @@ struct InstellingenScherm: View {
                 case .vraag: BeheerVraag()
                 case .extra: BeheerExtra()
                 case .selecties: BeheerSelecties()
+                case .spelers: BeheerSpelers()
+                case .topscorers: BeheerTopscorers()
                 }
             }
             .navigationTitle("Instellingen")

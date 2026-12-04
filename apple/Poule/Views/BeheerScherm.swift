@@ -399,4 +399,6 @@ enum BeheerPlek: Hashable {
     case vraag
     case extra
     case selecties
+    case spelers
+    case topscorers
 }

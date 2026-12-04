@@ -22,6 +22,8 @@ final class PouleData {
     private(set) var predStatus: [String: (filled: Set<String>, scOk: Set<String>)] = [:]
     private(set) var selecties: [String: [(groep: String, namen: [String])]] = [:]
     private(set) var bijnamen: [String: String] = [:]
+    /// Lievelingsclub per deelnemer (`profiles/<naam>.fav`).
+    private(set) var lievelingsclubs: [String: String] = [:]
     /// Eigen profiel (`profiles/<naam>`): bijnaam, lievelingsclub, startTab, …
     private(set) var mijnProfiel: [String: Any] = [:]
     private(set) var liveFs: [String: [String: Any]] = [:] { didSet { versie &+= 1 } }
@@ -166,6 +168,15 @@ final class PouleData {
             }
         }
         return beste ?? rondeNummers.last ?? 1
+    }
+
+    /// Wordt deze ronde nu gespeeld? Wedstrijd vandaag of in de laatste 4 uur begonnen (`playingNow`).
+    func wordtGespeeld(_ r: Int) -> Bool {
+        let nu = Tijd.nuMs(tik), vandaag = Tijd.dag(nu)
+        return wedstrijden(r).contains { m in
+            let k = Tijd.aftrap(m)
+            return k <= nu && (Tijd.dag(k) == vandaag || nu - k < 14_400_000)
+        }
     }
 
     /// Ronde waar het tabblad Ronde op opent (`startRound`): de open ronde, of de vorige als die nog bezig is.
@@ -546,12 +557,15 @@ final class PouleData {
             var o: [String: String] = [:]
             var mijn: [String: Any] = [:]
             var fo: [String: String] = [:]
+            var lc: [String: String] = [:]
             for d in s.documents {
                 o[d.documentID] = d.data()["nick"] as? String ?? ""
+                if let f = d.data()["fav"] as? String, !f.isEmpty { lc[d.documentID] = f }
                 if let f = d.data()["foto"] as? String, Self.geldigeFoto(f) { fo[d.documentID] = f }
                 if d.documentID == self.ik { mijn = d.data() }
             }
             self.bijnamen = o
+            if self.lievelingsclubs != lc { self.lievelingsclubs = lc }
             if self.fotos != fo { self.fotos = fo }
             self.mijnProfiel = mijn
             Weergave.shared.neem(profiel: mijn)

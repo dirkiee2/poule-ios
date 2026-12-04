@@ -129,8 +129,14 @@ private struct DeelnemerKop: View {
                     Text(data.naam(p))
                         .font(.title.weight(.bold))
                         .accessibilityAddTraits(.isHeader)
-                    if data.naam(p) != p {
-                        Text(p).font(.subheadline).foregroundStyle(.secondary)
+                    let fav = data.lievelingsclubs[p] ?? ""
+                    if data.naam(p) != p || !fav.isEmpty {
+                        HStack(spacing: 6) {
+                            if data.naam(p) != p { Text(p).foregroundStyle(.secondary) }
+                            if data.naam(p) != p && !fav.isEmpty { Text("·").foregroundStyle(.secondary) }
+                            if !fav.isEmpty { ClubKnop(club: fav, maat: 18).foregroundStyle(.secondary) }
+                        }
+                        .font(.subheadline)
                     } else if p == data.ik {
                         Text("Dat ben jij").font(.subheadline).foregroundStyle(.secondary)
                     }

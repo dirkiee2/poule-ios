@@ -65,6 +65,27 @@ struct RondeScherm: View {
                         veld = nil
                         gekozen = n
                     }, naarOpen: naarOntbrekend)
+                    let o = data.openRonde()
+                    if o > r && open.isEmpty && data.wordtGespeeld(r) {
+                        let k = data.wedstrijden(o).filter { !Tijd.opSlot($0, nu: data.tik) }.map(Tijd.aftrap).min()
+                        HStack(spacing: 10) {
+                            Text("Deze ronde wordt nu gespeeld. Ronde \(o) staat al open" + (k.map { ", eerste wedstrijd " + Tijd.datumKort(Tijd.dag($0)) } ?? "") + ".")
+                                .font(.subheadline)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Button("Ronde \(o) invullen") { gekozen = o }
+                                .font(.subheadline.weight(.semibold))
+                                .buttonStyle(.borderedProminent)
+                        }
+                        .padding(14)
+                        .background(Color.pouleZacht, in: .rect(cornerRadius: 16))
+                    }
+                    if ms.count > 1 && ms.allSatisfy(\.isWvdD) {
+                        (Text("Superronde! ").bold() + Text("Alle wedstrijden zijn deze ronde een Wedstrijd van de Dag: 12 punten voor een exacte uitslag en bij elke wedstrijd +4 per goede eerste doelpuntenmaker."))
+                            .font(.subheadline)
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.pouleZacht, in: .rect(cornerRadius: 16))
+                    }
                     if !open.isEmpty {
                         Text("Voorspellingen van anderen zie je pas na de aftrap.")
                             .font(.footnote)
@@ -102,27 +123,19 @@ struct RondeScherm: View {
                             }
                         }
                     }
-                    RondePunten(ronde: r)
-                    if data.rondeHeeftUitslag(r) {
-                        Button {
-                            plaatjeRonde = PlaatjeKeuze(r: r)
-                        } label: {
-                            Label("Rondeoverzicht delen", systemImage: "square.and.arrow.up")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-                    }
+                    // onderaan (`rondeTail`): punten, verloop, terugblik, rondeoverzicht, head-to-head
+                    if ms.contains(where: { Tijd.opSlot($0, nu: data.tik) }) { RondePunten(ronde: r) }
                     VerloopKaart(ronde: r)
-                    if ms.contains(where: { Tijd.opSlot($0, nu: data.tik) }) {
-                        Button {
-                            nav.openVergelijk(r, data.ik)
-                        } label: {
-                            Label("Vergelijk twee spelers", systemImage: "person.2")
-                                .frame(maxWidth: .infinity)
+                    if let t = data.tekst(PouleData.terugblikId(r)) {
+                        TekstKaart(soort: "Terugblik", r: r, tekst: t) {
+                            nav.tekst = ThuisScherm.TekstKeuze(id: PouleData.terugblikId(r), r: r, soort: "Terugblik")
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
+                    }
+                    if data.rondeHeeftUitslag(r) {
+                        actieKaart("Rondeoverzicht", knop: "Deel", vol: true) { plaatjeRonde = PlaatjeKeuze(r: r) }
+                    }
+                    if data.rondeNummers.contains(where: data.rondeHeeftUitslag) {
+                        actieKaart("Twee spelers vergelijken", knop: "Head-to-head", vol: false) { nav.openVergelijk(r, data.ik) }
                     }
                 }
             }
@@ -147,10 +160,14 @@ struct RondeScherm: View {
         .sheet(item: $plaatjeRonde) { k in
             RondePlaatjeVenster(r: k.r)
         }
+        .navigationDestination(for: RondeKeuze.self) { k in
+            DeelnemerRondeScherm(p: k.p, r: k.r)
+        }
         .onAppear { neemVerzoek() }
         .task(id: r) {
             data.volgSeizoen(PouleData.verslagId(r))
             data.volgSeizoen(PouleData.videoId(r))
+            data.volgSeizoen(PouleData.terugblikId(r))
         }
         .onChange(of: nav.rondeVerzoek) { neemVerzoek() }
         .onChange(of: veld) { oud, _ in
@@ -174,6 +191,24 @@ struct RondeScherm: View {
         guard rs.indices.contains(j) else { return }
         veld = nil
         gekozen = rs[j]
+    }
+
+    /// Kaart met een titel en één knop (`recapcta`): "Rondeoverzicht · Deel", "Twee spelers vergelijken · Head-to-head".
+    private func actieKaart(_ titel: String, knop: String, vol: Bool, _ actie: @escaping () -> Void) -> some View {
+        HStack {
+            Text(titel).font(.headline)
+            Spacer()
+            Button(knop, action: actie)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .foregroundStyle(vol ? Color.white : Color.primary)
+                .background(vol ? AnyShapeStyle(Color.poule) : AnyShapeStyle(Color.kaart), in: .capsule)
+                .overlay { Capsule().strokeBorder(vol ? Color.clear : Color.lijn, lineWidth: 1) }
+                .buttonStyle(.plain)
+        }
+        .padding(16)
+        .kaartStijl()
     }
 
     /// "x wedstrijden open ↓": naar het eerste lege vakje (`focusMissing`).
@@ -321,6 +356,28 @@ private struct RondeKop: View {
                 }
             }
             .padding(.top, 6)
+            // tijdens de ronde: Flashscore (`rc-live-row`)
+            let alleUitslagen = !ms.isEmpty && ms.allSatisfy { parseScore($0.result) != nil }
+            if opSlot && !alleUitslagen {
+                HStack(spacing: 10) {
+                    Link(destination: URL(string: "https://www.flashscore.nl/voetbal/nederland/tweede-divisie/")!) {
+                        Text("Live volgen op Flashscore ↗")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Color.kaart, in: .capsule)
+                            .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+                    }
+                    if ms.contains(where: { data.magTussenstand($0) }) {
+                        Text("Tussenstand bekend? Tik op het potloodje.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+            }
             if toonStatus && !open.isEmpty {
                 FlowRegels {
                     ForEach(data.klaarStatus(ronde), id: \.p) { x in
@@ -675,32 +732,38 @@ private struct RondePunten: View {
         if telt {
             let live = ms.contains { data.metLive(ronde, $0).1 }
             let rij: [(String, Int)] = rangschikking(ms)
+            let winnaars = data.rondeWinnaars(ronde)
             Kaart {
-                HStack {
-                    Text("Punten deze ronde")
-                        .font(.headline)
-                    Spacer()
-                    if live {
-                        Text("voorlopig")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                Text("Punten deze ronde")
+                    .font(.title3.weight(.bold))
+                if live {
+                    Text("Inclusief live standen (voorlopig)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
-                .padding(.bottom, 4)
                 ForEach(Array(rij.enumerated()), id: \.element.0) { i, x in
-                    HStack {
-                        Text("\(plek(rij, i)).")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 26, alignment: .leading)
-                        Text(x.0 == data.ik ? "Jij" : data.naam(x.0))
-                            .fontWeight(x.0 == data.ik ? .semibold : .regular)
-                        Spacer()
-                        Text("\(x.1)")
-                            .fontWeight(.semibold)
-                            .monospacedDigit()
+                    if i > 0 { Divider() }
+                    NavigationLink(value: RondeKeuze(p: x.0, r: ronde)) {
+                        HStack(spacing: 10) {
+                            Text("\(plek(rij, i))")
+                                .font(.headline.monospacedDigit())
+                                .frame(width: 26, alignment: .leading)
+                            Text(x.0 == data.ik ? "Jij" : data.naam(x.0))
+                                .fontWeight(x.0 == data.ik ? .semibold : .regular)
+                            if winnaars.contains(x.0) {
+                                Circle().fill(PuntenBol.goud).frame(width: 9, height: 9).accessibilityLabel("rondewinst")
+                            }
+                            Spacer()
+                            Text("\(x.1)")
+                                .font(.headline.monospacedDigit())
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 6)
+                        .background(x.0 == data.ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 10))
+                        .contentShape(.rect)
                     }
-                    .padding(.vertical, 3)
+                    .buttonStyle(.plain)
                 }
             }
         }

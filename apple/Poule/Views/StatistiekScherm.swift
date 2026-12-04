@@ -385,7 +385,11 @@ private struct ClubKaart: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(kleur)
                 .frame(width: 62, alignment: .leading)
-            Text(c?.club ?? "–").font(.subheadline).foregroundStyle(c == nil ? .secondary : .primary)
+            if let c {
+                ClubKnop(club: c.club, maat: 18).font(.subheadline)
+            } else {
+                Text("–").font(.subheadline).foregroundStyle(.secondary)
+            }
             Spacer()
             if let c {
                 Text(komma(c.gem)).font(.subheadline.monospacedDigit())

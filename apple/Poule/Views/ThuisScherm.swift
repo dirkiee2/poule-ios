@@ -553,7 +553,7 @@ extension ThuisInhaal {
 
 // MARK: - Teksten van Claude
 
-private struct TekstKaart: View {
+struct TekstKaart: View {
     let soort: String
     let r: Int
     let tekst: PouleData.Tekst

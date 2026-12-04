@@ -240,15 +240,16 @@ final class LiveActiviteit {
         let r = data.speeldag()
         for a in lopend where a.attributes.ronde != r || a.attributes.speler != data.naam(data.ik) {
             // andere ronde of andere deelnemer: afsluiten met de laatste stand
-            let staat = data.rondeLiveStaat(a.attributes.ronde)
-            Task { await a.end(ActivityContent(state: staat, staleDate: nil), dismissalPolicy: .after(.now.addingTimeInterval(3600))) }
+            let staat = data.rondeLiveStaat(a.attributes.ronde), id = a.id
+            Task { await Self.sluit(id, staat) }
         }
         guard let r else { return }
         let staat = data.rondeLiveStaat(r)
         if let a = lopend.first(where: { $0.attributes.ronde == r && $0.attributes.speler == data.naam(data.ik) }) {
             guard laatsteStaat[a.id] != staat else { return }
             laatsteStaat[a.id] = staat
-            Task { await a.update(ActivityContent(state: staat, staleDate: .now.addingTimeInterval(20 * 60))) }
+            let id = a.id
+            Task { await Self.werkBij(id, staat) }
         } else if Buitenkant.liveAan, !data.proef, ActivityAuthorizationInfo().areActivitiesEnabled,
                   UserDefaults.standard.string(forKey: "pouleLiveGestart") != "\(r)|\(Tijd.dag(Tijd.nuMs()))" {
             // één keer per speeldag; wie hem wegveegt, krijgt hem die dag niet opnieuw
@@ -262,7 +263,18 @@ final class LiveActiviteit {
         }
     }
 
-    func stopAlles() async {
+    /// De activiteit zelf mag niet van thread wisselen (Swift 6): alleen het id doorgeven en hem daar opnieuw opzoeken.
+    nonisolated private static func werkBij(_ id: String, _ staat: RondeLiveAttributes.ContentState) async {
+        guard let a = Activity<RondeLiveAttributes>.activities.first(where: { $0.id == id }) else { return }
+        await a.update(ActivityContent(state: staat, staleDate: .now.addingTimeInterval(20 * 60)))
+    }
+
+    nonisolated private static func sluit(_ id: String, _ staat: RondeLiveAttributes.ContentState) async {
+        guard let a = Activity<RondeLiveAttributes>.activities.first(where: { $0.id == id }) else { return }
+        await a.end(ActivityContent(state: staat, staleDate: nil), dismissalPolicy: .after(.now.addingTimeInterval(3600)))
+    }
+
+    nonisolated func stopAlles() async {
         for a in Activity<RondeLiveAttributes>.activities {
             await a.end(nil, dismissalPolicy: .immediate)
         }

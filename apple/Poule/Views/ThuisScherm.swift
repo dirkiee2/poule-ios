@@ -44,8 +44,9 @@ struct ThuisScherm: View {
             .padding(.vertical, 8)
         }
         .pouleAchtergrond()
-        .navigationTitle("Tweede Divisie Poule")
-        .toolbar(removing: .title)
+        // de grote titel staat zelf bovenaan de inhoud (met "Poule" in de accentkleur); geen tweede titel in de balk
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: data.rondeNummers) { volgTeksten() }
         .sheet(item: $leesTekst) { keuze in
             TekstScherm(keuze: keuze)

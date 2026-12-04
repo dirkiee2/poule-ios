@@ -31,6 +31,7 @@ extension PouleData {
             var id: String { n }
             let n: String
             let nr: String
+            var p = ""        // K, V, M of A (VI.nl)
         }
         let basis: [Speler]
         let bank: [Speler]
@@ -123,11 +124,73 @@ extension PouleData {
             (x as? [[String: Any]] ?? []).map { s in
                 let nr: String
                 if let n = s["nr"] as? NSNumber { nr = n.stringValue } else { nr = s["nr"] as? String ?? "" }
-                return Opstelling.Speler(n: s["n"] as? String ?? "", nr: nr)
+                return Opstelling.Speler(n: s["n"] as? String ?? "", nr: nr, p: s["p"] as? String ?? "")
             }
         }
         return Opstelling(basis: spelers(d["xi"]), bank: spelers(d["bank"]), formatie: d["f"] as? String ?? "")
     }
 
     private func num(_ x: Any?) -> Int? { (x as? NSNumber)?.intValue }
+
+    // MARK: - Statistieken van Flashscore (`statsView`, `season/stats-rXX`)
+
+    static func statsId(_ r: Int) -> String { "stats-r" + pad2(r) }
+
+    struct WedstrijdStat: Identifiable, Sendable {
+        let id: String
+        let label: String
+        let h: String
+        let a: String
+        let hv: Double
+        let av: Double
+    }
+
+    enum StatsStaat: Sendable {
+        case niet, geen, wacht(bezig: Bool)
+        case ok(groepen: [(titel: String, rijen: [WedstrijdStat])], live: Bool, fs: String, bijgewerkt: String)
+    }
+
+    private static let statLabels: [(String, [(String, String)])] = [
+        ("Wedstrijd", [("ballPossession", "Balbezit"), ("totalShots", "Doelpogingen"), ("shotsOnGoal", "Schoten op doel"),
+                       ("shotsOffGoal", "Schoten naast"), ("cornerKicks", "Hoekschoppen"), ("offsides", "Buitenspel")]),
+        ("Overtredingen en spelhervattingen", [("fouls", "Overtredingen"), ("yellowCards", "Gele kaarten"), ("redCards", "Rode kaarten"),
+                                              ("freeKicks", "Vrije trappen"), ("throwIns", "Ingooien")]),
+    ]
+
+    func wedstrijdStats(_ r: Int, _ m: Wedstrijd) -> StatsStaat {
+        let bezig = Tijd.nuMs(tik) < Tijd.aftrap(m) + 3 * 3_600_000
+        guard let x = (seizoen[Self.statsId(r)]?["m"] as? [String: Any])?[m.id] as? [String: Any] else { return .wacht(bezig: bezig) }
+        let staat = x["state"] as? String ?? ""
+        guard staat == "ok", let items = x["items"] as? [String: Any], !items.isEmpty else {
+            return staat == "niet gevonden" ? .niet : staat == "geen" ? .geen : .wacht(bezig: bezig)
+        }
+        func getal(_ v: Any?) -> Double {
+            if let n = v as? NSNumber { return n.doubleValue }
+            let t = String(describing: v ?? "").replacingOccurrences(of: ",", with: ".")
+            let pre = t.prefix { "0123456789.".contains($0) }
+            return Double(pre) ?? 0
+        }
+        func tekst(_ v: Any?) -> String {
+            if let n = v as? NSNumber { return n.stringValue }
+            return v as? String ?? ""
+        }
+        func stat(_ k: String, _ l: String) -> WedstrijdStat? {
+            guard let it = items[k] as? [String: Any] else { return nil }
+            return WedstrijdStat(id: k, label: l, h: tekst(it["h"]), a: tekst(it["a"]),
+                                 hv: getal(it["hv"] ?? it["h"]), av: getal(it["av"] ?? it["a"]))
+        }
+        var groepen: [(titel: String, rijen: [WedstrijdStat])] = Self.statLabels.map { g in (g.0, g.1.compactMap { stat($0.0, $0.1) }) }
+        let bekend = Set(Self.statLabels.flatMap { $0.1.map(\.0) })
+        let extra = items.keys.sorted().filter { !bekend.contains($0) }.compactMap { k -> WedstrijdStat? in
+            guard let l = (items[k] as? [String: Any])?["l"] as? String, !l.isEmpty else { return nil }
+            return stat(k, l)
+        }
+        if !extra.isEmpty { groepen.append(("Meer", extra)) }
+        var bij = ""
+        if !((x["done"] as? Bool) ?? false), let at = (x["at"] as? NSNumber)?.doubleValue {
+            bij = "Bijgewerkt om " + Tijd.klok(at) + "."
+        }
+        return .ok(groepen: groepen.filter { !$0.rijen.isEmpty }, live: (x["live"] as? Bool ?? false) && bezig,
+                   fs: x["fs"] as? String ?? "", bijgewerkt: bij)
+    }
 }

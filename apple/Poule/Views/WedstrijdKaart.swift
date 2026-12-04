@@ -20,8 +20,8 @@ struct WedstrijdKaart: View {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 10) {
                     if m.isWvdD { WvddTag() }
-                    ClubNaam(club: m.home, maat: 24)
-                    ClubNaam(club: m.away, maat: 24)
+                    ClubKnop(club: m.home, maat: 24)
+                    ClubKnop(club: m.away, maat: 24)
                 }
                 .font(.callout.weight(.medium))
                 Spacer(minLength: 4)

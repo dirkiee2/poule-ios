@@ -58,6 +58,7 @@ struct PrijzenVenster: View {
             .pouleAchtergrond()
             .navigationTitle(prijzen.soort == "eind" ? "Eindprijzen" : "Prijzen halverwege")
             .navigationBarTitleDisplayMode(.inline)
+            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sluiten", systemImage: "xmark") { sluit() }

@@ -177,6 +177,7 @@ struct GelukVenster: View {
             }
             .navigationTitle(speler == data.ik ? "Jouw gelukstreffers" : "Gelukstreffers van \(data.naam(speler))")
             .navigationBarTitleDisplayMode(.inline)
+            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sluiten", systemImage: "xmark") { sluit() }

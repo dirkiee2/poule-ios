@@ -81,6 +81,7 @@ struct DeelnemerVenster: View {
             .pouleAchtergrond()
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
+            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sluiten", systemImage: "xmark") { sluit() }
@@ -338,8 +339,8 @@ private struct VoltrefferRegel: View {
                 Text("Ronde \(v.r) · \(Tijd.datumKort(v.m.date))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                ClubNaam(club: v.m.home, maat: 18).font(.subheadline)
-                ClubNaam(club: v.m.away, maat: 18).font(.subheadline)
+                ClubKnop(club: v.m.home, maat: 18).font(.subheadline)
+                ClubKnop(club: v.m.away, maat: 18).font(.subheadline)
                 Text(v.goals >= 4 ? "Precies goed voorspeld · \(v.goals) doelpunten!" : "Precies goed voorspeld")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -458,8 +459,8 @@ private struct VoorspellingRegel: View {
                 Text(kop)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                ClubNaam(club: m.home, maat: 18).font(.subheadline)
-                ClubNaam(club: m.away, maat: 18).font(.subheadline)
+                ClubKnop(club: m.home, maat: 18).font(.subheadline)
+                ClubKnop(club: m.away, maat: 18).font(.subheadline)
                 Text(onder(ps, v, c))
                     .font(.caption)
                     .foregroundStyle(.secondary)

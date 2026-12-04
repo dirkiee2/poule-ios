@@ -54,6 +54,9 @@ shot 4b-topscorers light competitie -pouleCompetitie topscorers
 shot 4c-extra light competitie -pouleCompetitie extra
 shot 3c-deelnemer light stand -pouleDeelnemer "Speler 2"
 shot 2d-verslag light ronde -pouleRonde 8 -pouleVerslag 08-1
+shot 2h-opstelling light ronde -pouleRonde 8 -pouleVerslag 08-1 -pouleVerslagTab opstelling
+shot 2i-wedstrijdstats light ronde -pouleRonde 8 -pouleVerslag 08-1 -pouleVerslagTab statistieken
+shot 4e-speler light competitie -pouleCompetitie topscorers -pouleSpeler auto
 shot 2f-reacties light ronde -pouleRonde 8 -pouleReacties 08-1
 shot 2g-vergelijk light ronde -pouleVergelijk 8
 shot 3f-geluk light stand -pouleStandDeel weetjes -pouleGeluk "Speler 1"

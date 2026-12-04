@@ -226,10 +226,11 @@ enum Proefdata {
                 var xi: [[String: Any]] = []
                 var bank: [[String: Any]] = []
                 let aantallen = [1, 4, 3, 3]
+                let posities = ["K", "V", "M", "A"]
                 var nr = 1
                 for (g, n) in aantallen.enumerated() where g < sel.count {
                     for (j, naam) in sel[g].namen.enumerated() {
-                        if j < n { xi.append(["n": naam, "nr": nr]) } else { bank.append(["n": naam, "nr": nr + 11]) }
+                        if j < n { xi.append(["n": naam, "nr": nr, "p": posities[g]]) } else { bank.append(["n": naam, "nr": nr + 11, "p": posities[g]]) }
                         nr += 1
                     }
                 }
@@ -241,6 +242,28 @@ enum Proefdata {
             vs["ev"] = ev
             vs["lu"] = lu
             verslagen8[m.id] = vs
+        }
+        // statistieken van Flashscore voor ronde 8 (verzonnen, vast toeval per wedstrijd)
+        var statistieken8: [String: Any] = [:]
+        for m in r8 where parseScore(m.result) != nil {
+            let t = { (k: String, n: Int) in toeval(m.id + k) % n }
+            let bal = 35 + t("bal", 31)
+            func paar(_ h: Int, _ a: Int) -> [String: Any] { ["h": "\(h)", "a": "\(a)"] }
+            let items: [String: Any] = [
+                "ballPossession": ["h": "\(bal)%", "a": "\(100 - bal)%", "hv": bal, "av": 100 - bal],
+                "totalShots": paar(6 + t("sh", 12), 5 + t("sa", 12)),
+                "shotsOnGoal": paar(2 + t("oh", 6), 1 + t("oa", 6)),
+                "shotsOffGoal": paar(2 + t("nh", 6), 2 + t("na", 6)),
+                "cornerKicks": paar(1 + t("ch", 9), 1 + t("ca", 9)),
+                "offsides": paar(t("bh", 4), t("ba", 4)),
+                "fouls": paar(6 + t("fh", 10), 6 + t("fa", 10)),
+                "yellowCards": paar(t("yh", 4), t("ya", 4)),
+                "redCards": paar(0, t("ra", 5) == 0 ? 1 : 0),
+                "freeKicks": paar(8 + t("vh", 10), 8 + t("va", 10)),
+                "throwIns": paar(14 + t("ih", 12), 14 + t("ia", 12)),
+                "expectedGoals": ["h": "1.\(t("xh", 9))\(t("xh2", 9))", "a": "0.\(t("xa", 9))\(t("xa2", 9))", "l": "Verwachte doelpunten (xG)"],
+            ]
+            statistieken8[m.id] = ["state": "ok", "fs": "proef", "items": items, "done": true]
         }
         // controle met VI.nl: één verschil in de uitslag (voor Beheer)
         let c1 = r9[0]
@@ -276,6 +299,7 @@ enum Proefdata {
         var proefSeizoen: [String: [String: Any]] = [
             PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
             "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8],
+            PouleData.statsId(8): ["m": statistieken8],
             PouleData.nieuwsId: nieuws, PouleData.prijzenId("half"): pz,
             PouleData.controleId: controle,
         ]

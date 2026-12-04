@@ -239,3 +239,82 @@ final class ClubLogos {
         return beeld.pngData()
     }
 }
+
+// MARK: - Club, voetballer of deelnemer openen, vanuit elk scherm of venster
+
+/// Wat er gebeurt als je op een club, een voetballer of een deelnemer tikt (`data-club`, `data-sp`, `data-player`
+/// in de webapp). Elk venster zet zijn eigen versie (`vensterLaag()`), zodat een nieuw venster bovenop het
+/// huidige opent en "terug" weer bij het vorige uitkomt.
+struct VensterActies {
+    var club: (String) -> Void = { _ in }
+    var speler: (_ club: String, _ naam: String) -> Void = { _, _ in }
+    var deelnemer: ((String) -> Void)?
+}
+
+extension EnvironmentValues {
+    @Entry var vensters = VensterActies()
+}
+
+struct SpelerKeuze: Identifiable, Hashable {
+    let club: String
+    let naam: String
+    var id: String { club + "|" + naam }
+}
+
+private struct VensterLaag: ViewModifier {
+    let deelnemers: Bool
+    @Environment(\.vensters) private var boven
+    @State private var club: DeelnemerKeuze?
+    @State private var speler: SpelerKeuze?
+    @State private var deelnemer: DeelnemerKeuze?
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.vensters, VensterActies(
+                club: { club = DeelnemerKeuze(id: $0) },
+                speler: { speler = SpelerKeuze(club: $0, naam: $1) },
+                deelnemer: deelnemers ? { deelnemer = DeelnemerKeuze(id: $0) } : boven.deelnemer))
+            .sheet(item: $club) { k in ClubVenster(club: k.id) }
+            .sheet(item: $speler) { k in SpelerVenster(club: k.club, naam: k.naam) }
+            .sheet(item: $deelnemer) { k in DeelnemerVenster(p: k.id) }
+    }
+}
+
+extension View {
+    /// Vensters voor club, voetballer (en in vensters ook deelnemer) op dit niveau.
+    func vensterLaag(deelnemers: Bool = true) -> some View { modifier(VensterLaag(deelnemers: deelnemers)) }
+}
+
+/// Clubnaam met logo die het clubvenster opent (`.lnk[data-club]`). `knop: false` voor de club van het venster zelf.
+struct ClubKnop: View {
+    @Environment(\.vensters) private var vensters
+    @Environment(PouleData.self) private var data
+    let club: String
+    var maat: CGFloat = 22
+    var logoRechts = false
+    var knop = true
+
+    var body: some View {
+        if knop && data.clubs.contains(club) {
+            Button { vensters.club(club) } label: {
+                ClubNaam(club: club, maat: maat, logoRechts: logoRechts).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opent de club")
+        } else {
+            ClubNaam(club: club, maat: maat, logoRechts: logoRechts)
+        }
+    }
+}
+
+/// Knop die een venster opent met de acties van de plek waar hij staat (binnen de `vensterLaag` van het venster).
+struct VensterKnop<Label: View>: View {
+    @Environment(\.vensters) private var vensters
+    let actie: (VensterActies) -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        Button { actie(vensters) } label: { label }
+            .buttonStyle(.plain)
+    }
+}

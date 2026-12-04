@@ -91,9 +91,17 @@ struct NieuwsVenster: View {
                         .foregroundStyle(.secondary)
                     Text(bericht.kop).font(.title2.weight(.bold))
                     if !bericht.clubs.isEmpty {
-                        Text(bericht.clubs.joined(separator: " · "))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        // clubs als knopjes (`nw-club`): tik voor het clubvenster
+                        FlowRegels {
+                            ForEach(bericht.clubs, id: \.self) { c in
+                                ClubKnop(club: c, maat: 18)
+                                    .font(.subheadline.weight(.semibold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color.kaart, in: .capsule)
+                                    .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+                            }
+                        }
                     }
                     ForEach(Array(alinea(bericht.samenvatting).enumerated()), id: \.offset) { _, p in
                         Text(p).font(.body)
@@ -114,6 +122,7 @@ struct NieuwsVenster: View {
             }
             .navigationTitle("Nieuws")
             .navigationBarTitleDisplayMode(.inline)
+            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sluiten", systemImage: "xmark") { sluit() }
@@ -154,6 +163,7 @@ struct NieuwsLijst: View {
             }
             .navigationTitle("Nieuws")
             .navigationBarTitleDisplayMode(.inline)
+            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {

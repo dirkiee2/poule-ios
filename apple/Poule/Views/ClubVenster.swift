@@ -99,6 +99,7 @@ struct ClubVenster: View {
                                 Text("Topscorers").font(.title3.weight(.bold))
                                 ForEach(Array(tops.enumerated()), id: \.element.id) { i, t in
                                     if i > 0 { Divider() }
+                                    VensterKnop(actie: { $0.speler(club, t.naam) }) {
                                     HStack {
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(t.naam).font(.subheadline.weight(.semibold))
@@ -112,8 +113,11 @@ struct ClubVenster: View {
                                             Text("\(t.goals)").font(.title3.weight(.bold).monospacedDigit())
                                             Text(t.goals == 1 ? "goal" : "goals").font(.caption2).foregroundStyle(.secondary)
                                         }
+                                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                                     }
                                     .padding(.vertical, 4)
+                                    .contentShape(.rect)
+                                    }
                                     .accessibilityElement(children: .combine)
                                 }
                             }
@@ -144,6 +148,7 @@ struct ClubVenster: View {
             }
             .pouleAchtergrond()
             .navigationBarTitleDisplayMode(.inline)
+            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sluiten", systemImage: "xmark") { sluit() }
@@ -206,8 +211,8 @@ private struct UitslagRegel: View {
                     .foregroundStyle(.secondary)
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 6) {
-                        ClubNaam(club: m.home, maat: 20).fontWeight(m.home == club ? .bold : .regular)
-                        ClubNaam(club: m.away, maat: 20).fontWeight(m.away == club ? .bold : .regular)
+                        ClubKnop(club: m.home, maat: 20, knop: m.home != club).fontWeight(m.home == club ? .bold : .regular)
+                        ClubKnop(club: m.away, maat: 20, knop: m.away != club).fontWeight(m.away == club ? .bold : .regular)
                     }
                     .font(.subheadline)
                     Spacer(minLength: 4)
@@ -226,7 +231,7 @@ private struct UitslagRegel: View {
     }
 }
 
-private struct Uitkomst: View {
+struct Uitkomst: View {
     let voor: Int
     let tegen: Int
     var groot = false
@@ -252,51 +257,70 @@ private struct ProgrammaRegel: View {
     var body: some View {
         let thuis = m.home == club
         HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Ronde \(r) · " + (thuis ? "thuis" : "uit"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                ClubNaam(club: thuis ? m.away : m.home, maat: 18).font(.subheadline)
+                ClubKnop(club: m.home, maat: 20, knop: !thuis).fontWeight(thuis ? .bold : .regular)
+                ClubKnop(club: m.away, maat: 20, knop: thuis).fontWeight(thuis ? .regular : .bold)
             }
+            .font(.subheadline)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(Tijd.datumKort(m.date)).font(.subheadline.weight(.semibold))
+                Text(Tijd.datumKort(m.date)).font(.subheadline.weight(.bold))
                 Text(Tijd.klok(Tijd.aftrap(m))).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, 6)
     }
 }
 
 private struct SelectieKaart: View {
     @Environment(PouleData.self) private var data
+    @Environment(\.vensters) private var vensters
     let club: String
 
     var body: some View {
         let groepen = data.selecties[slug(club)] ?? []
-        Kaart {
-            if groepen.isEmpty {
-                Text("De selectie is nog niet bekend.").font(.subheadline).foregroundStyle(.secondary)
-            }
+        if groepen.isEmpty {
+            Text("Nog geen selectie ingeladen voor deze club.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 24)
+        } else {
             ForEach(Array(groepen.enumerated()), id: \.offset) { _, g in
-                Text(g.groep)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 6)
-                ForEach(g.namen, id: \.self) { n in
-                    HStack {
-                        Text(n).font(.subheadline)
-                        Spacer()
-                        let goals = data.topscorers.first { zelfdeNaam($0.naam, n) && $0.club == club }?.goals ?? 0
-                        if goals > 0 {
-                            Label("\(goals)", systemImage: "soccerball")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                Kaart {
+                    Text(g.groep).font(.title3.weight(.bold))
+                    ForEach(Array(g.namen.enumerated()), id: \.element) { i, n in
+                        if i > 0 { Divider() }
+                        let t = data.spelerSeizoen(club, n)
+                        Button { vensters.speler(club, n) } label: {
+                            HStack(spacing: 6) {
+                                Text(n).font(.subheadline.weight(.semibold))
+                                Spacer(minLength: 4)
+                                if t.goals > 0 { bit { Image(systemName: "soccerball"); Text("\(t.goals)") } }
+                                if t.assists > 0 { bit { Text("A").fontWeight(.heavy); Text("\(t.assists)") } }
+                                if t.geel > 0 { bit { Kaartje(kleur: .geelKaart, klein: true); Text("\(t.geel)") } }
+                                if t.rood > 0 { bit { Kaartje(kleur: .roodKaart, klein: true); Text("\(t.rood)") } }
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                            }
+                            .padding(.vertical, 5)
+                            .contentShape(.rect)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }
+            Text("Selectie volgens VI.nl.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func bit<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        HStack(spacing: 2) { c() }
+            .font(.caption.weight(.semibold).monospacedDigit())
+            .foregroundStyle(.secondary)
     }
 }

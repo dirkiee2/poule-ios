@@ -176,8 +176,8 @@ private struct ThuisLive: View {
         let status: String = statusTekst(l)
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 8) {
-                ClubNaam(club: m.home)
-                ClubNaam(club: m.away)
+                ClubKnop(club: m.home)
+                ClubKnop(club: m.away)
             }
             .font(.subheadline.weight(.medium))
             Spacer()
@@ -252,9 +252,9 @@ private struct ThuisVolgende: View {
                     Divider().padding(.vertical, 6)
                     WvddTag()
                     HStack(spacing: 8) {
-                        ClubNaam(club: wv.home)
+                        ClubKnop(club: wv.home)
                         Text("–")
-                        ClubNaam(club: wv.away, logoRechts: true)
+                        ClubKnop(club: wv.away, logoRechts: true)
                     }
                     .font(.subheadline.weight(.semibold))
                     Text("\(Tijd.datumKort(wv.date)) · \(wv.time.isEmpty ? Tijd.standaardAftrap : wv.time)")
@@ -629,6 +629,7 @@ struct TekstScherm: View {
             .pouleAchtergrond()
             .navigationTitle("\(keuze.soort) · ronde \(keuze.r)")
             .navigationBarTitleDisplayMode(.inline)
+            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Klaar") { sluit() }
@@ -647,18 +648,15 @@ struct TekstScherm: View {
         let stand = parseScore(m.result)
         return Kaart {
             HStack {
-                ClubNaam(club: m.home).font(.subheadline.weight(.semibold))
+                ClubKnop(club: m.home).font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(midden(m, stand))
                     .font(.subheadline.weight(.bold).monospacedDigit())
                 Spacer()
-                ClubNaam(club: m.away, logoRechts: true).font(.subheadline.weight(.semibold))
+                ClubKnop(club: m.away, logoRechts: true).font(.subheadline.weight(.semibold))
             }
             if m.isWvdD {
-                Label("Wedstrijd van de Dag", systemImage: "star.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
-                    .padding(.top, 4)
+                WvddTag().padding(.top, 4)
             }
             if let w {
                 Text(w.titel).font(.headline).padding(.top, 4)

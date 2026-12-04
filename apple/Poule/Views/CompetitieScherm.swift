@@ -149,7 +149,7 @@ private struct ClubKop: View {
 }
 
 private struct ClubRegel: View {
-    @Environment(Navigatie.self) private var nav
+    @Environment(\.vensters) private var vensters
     let rij: PouleData.ClubRij
     let verschil: Int
 
@@ -198,11 +198,11 @@ private struct ClubRegel: View {
             }
         }
         .contentShape(.rect)
-        .onTapGesture { nav.openClub(rij.club) }
+        .onTapGesture { vensters.club(rij.club) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(toegankelijk)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { nav.openClub(rij.club) }
+        .accessibilityAction { vensters.club(rij.club) }
     }
 
     private var saldoTekst: String {
@@ -329,6 +329,7 @@ private struct TopKop: View {
             Spacer()
             Text("Goals").frame(width: 44, alignment: .trailing)
             Text("Assists").frame(width: 50, alignment: .trailing)
+            Color.clear.frame(width: 10)
         }
         .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
@@ -338,6 +339,7 @@ private struct TopKop: View {
 
 private struct TopRegel: View {
     @Environment(PouleData.self) private var data
+    @Environment(\.vensters) private var vensters
     let rij: PouleData.Topscorer
     let door: [String]
 
@@ -357,9 +359,16 @@ private struct TopRegel: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 if !door.isEmpty {
-                    Text("Voorspeld door " + door.map { naam($0) }.joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(Color.poule)
+                    HStack(spacing: 5) {
+                        Text("Voorspeld door")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Color.poule)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Color.pouleZacht, in: .capsule)
+                        Text(door.map { naam($0) }.joined(separator: ", "))
+                            .font(.caption)
+                    }
                 }
             }
             Spacer(minLength: 4)
@@ -370,11 +379,16 @@ private struct TopRegel: View {
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 50, alignment: .trailing)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary).frame(width: 10)
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 4)
-        .background(mijn ? Color.poule.opacity(0.10) : .clear, in: .rect(cornerRadius: 8))
+        .background(mijn ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 8))
+        .contentShape(.rect)
+        .onTapGesture { vensters.speler(rij.club, rij.naam) }
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { vensters.speler(rij.club, rij.naam) }
         .accessibilityLabel("Plek \(rij.plek), \(rij.naam), \(rij.club), \(rij.goals) goals, \(rij.assists) assists")
     }
 
@@ -611,12 +625,11 @@ private struct EindstandRegel: View {
             Text("\(i + 1)")
                 .font(.title3.weight(.bold).monospacedDigit())
                 .frame(width: 28, alignment: .leading)
-            if !club.isEmpty { ClubLogo(club: club, maat: 22) }
-            Text(club.isEmpty ? "–" : club)
-                .font(.subheadline)
-                .foregroundStyle(club.isEmpty ? .secondary : .primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            if club.isEmpty {
+                Text("–").font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                ClubKnop(club: club, maat: 22).font(.subheadline)
+            }
             Spacer(minLength: 2)
             if !volgorde.isEmpty {
                 plekNu(q)
@@ -626,7 +639,6 @@ private struct EindstandRegel: View {
             }
         }
         .padding(.vertical, 6)
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

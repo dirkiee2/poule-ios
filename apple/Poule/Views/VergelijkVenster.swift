@@ -44,6 +44,7 @@ struct VergelijkVenster: View {
             .pouleAchtergrond()
             .navigationTitle("Ronde \(r)")
             .navigationBarTitleDisplayMode(.inline)
+            .vensterLaag()
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Vorige ronde", systemImage: "chevron.left") { stap(-1) }

@@ -56,6 +56,8 @@ final class Navigatie {
         // `-pouleVerslag 08-1`: ronde uit het begin van het wedstrijdnummer
         if let mid = UserDefaults.standard.string(forKey: "pouleVerslag"), let r = Int(mid.prefix(2)) { verslag = VerslagKeuze(r: r, mid: mid) }
         if let c = UserDefaults.standard.string(forKey: "pouleClub"), !c.isEmpty { club = DeelnemerKeuze(id: c) }
+        // `-pouleSpeler auto`: spelersvenster van de topscorer (schermafbeeldingen)
+        if UserDefaults.standard.string(forKey: "pouleSpeler") == "auto" { speler = SpelerKeuze(club: "", naam: "auto") }
         // `-pouleSeizoen half|eind`: seizoensoverzicht van de eerste speler (schermafbeeldingen, proefmodus)
         if let w = UserDefaults.standard.string(forKey: "pouleSeizoen"), !w.isEmpty {
             seizoen = SeizoenKeuze(p: Proef.spelers[0], soort: w, tot: UserDefaults.standard.integer(forKey: "pouleSeizoenTot"))
@@ -76,6 +78,9 @@ final class Navigatie {
     var club: DeelnemerKeuze?
 
     func openClub(_ c: String) { club = DeelnemerKeuze(id: c) }
+
+    /// Open spelersvenster (voetballer).
+    var speler: SpelerKeuze?
 
     /// Seizoensprijzen openen (vanuit een melding); id = "half" of "eind".
     var prijzen: DeelnemerKeuze?
@@ -172,6 +177,10 @@ struct AppShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .environment(\.vensters, VensterActies(
+            club: { nav.openClub($0) },
+            speler: { nav.speler = SpelerKeuze(club: $0, naam: $1) },
+            deelnemer: { nav.openDeelnemer($0) }))
         .onChange(of: nav.tab) { _, t in UserDefaults.standard.set(t.rawValue, forKey: "pouleLaatsteTab") }
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
@@ -184,6 +193,13 @@ struct AppShell: View {
         }
         .sheet(item: $nav.club) { k in
             ClubVenster(club: k.id)
+        }
+        .sheet(item: $nav.speler) { k in
+            if k.naam == "auto", let t = data.topscorers.first {
+                SpelerVenster(club: t.club, naam: t.naam)
+            } else {
+                SpelerVenster(club: k.club, naam: k.naam)
+            }
         }
         .sheet(item: $nav.vergelijk) { k in
             VergelijkVenster(keuze: k)

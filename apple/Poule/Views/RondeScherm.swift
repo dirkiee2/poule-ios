@@ -574,6 +574,8 @@ private struct OpenKaart: View {
 
 private struct InvulRij: View {
     @Environment(PouleData.self) private var data
+    @Environment(Navigatie.self) private var nav
+    @Environment(\.vensters) private var vensters
     let ronde: Int
     let wedstrijd: Wedstrijd
     var veld: FocusState<RondeScherm.Veld?>.Binding
@@ -598,6 +600,23 @@ private struct InvulRij: View {
             if m.isWvdD {
                 MakerKeuzes(ronde: ronde, wedstrijd: m, thuisGoals: Int(h), uitGoals: Int(a))
             }
+            // binnen 2 uur voor de aftrap: de opstelling (`vsBtn`)
+            if Tijd.aftrap(m) - Tijd.nuMs(data.tik) < 7_200_000, data.verslag(ronde, m)?.opstelling != nil {
+                Button { nav.openVerslag(ronde, m.id) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sportscourt")
+                        Text("Opstelling")
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 11)
+                    .background(Color.vlak, in: .rect(cornerRadius: 12))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
             HStack(spacing: 6) {
                 IngevuldStipjes(aantal: aantalIngevuld, totaal: data.spelers.count)
                 Text("\(aantalIngevuld) van \(data.spelers.count) ingevuld")
@@ -613,16 +632,23 @@ private struct InvulRij: View {
         }
     }
 
+    /// Club met logo; tik voor het clubvenster (`.team.lnk[data-club]`).
     private func ploeg(_ club: String) -> some View {
-        VStack(spacing: 6) {
-            ClubLogo(club: club, maat: 30)
-            Text(club)
-                .font(.subheadline.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+        Button { vensters.club(club) } label: {
+            VStack(spacing: 6) {
+                ClubLogo(club: club, maat: 30)
+                Text(club)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
         }
-        .frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
+        .accessibilityHint("Opent de club")
     }
 
     private var aantalIngevuld: Int {
@@ -661,60 +687,104 @@ private struct InvulRij: View {
     }
 }
 
-/// Eerste doelpuntenmaker per ploeg bij de Wedstrijd van de Dag (alleen als je die ploeg laat scoren).
+/// Eerste doelpuntenmaker per ploeg bij de Wedstrijd van de Dag (`pick` in de webapp): een keuzelijst met de
+/// selectie per linie (Keepers, Verdedigers, Middenvelders, Aanvallers), Eigen doelpunt en "Andere speler…".
 private struct MakerKeuzes: View {
     @Environment(PouleData.self) private var data
     let ronde: Int
     let wedstrijd: Wedstrijd
     let thuisGoals: Int?
     let uitGoals: Int?
+    @State private var anders: AndersKeuze?
+    @State private var andersNaam = ""
+
+    struct AndersKeuze: Identifiable { let club: String; let thuis: Bool; var id: String { club } }
 
     var body: some View {
         let k = data.makerKeuze(ronde, wedstrijd)
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Eerste doelpuntenmaker")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            keuze(club: wedstrijd.home, waarde: k.h, goals: thuisGoals) { data.zetMaker(ronde, wedstrijd, thuis: $0) }
-            keuze(club: wedstrijd.away, waarde: k.a, goals: uitGoals) { data.zetMaker(ronde, wedstrijd, uit: $0) }
+        VStack(alignment: .leading, spacing: 10) {
+            keuze(club: wedstrijd.home, thuis: true, waarde: k.h, goals: thuisGoals)
+            keuze(club: wedstrijd.away, thuis: false, waarde: k.a, goals: uitGoals)
+        }
+        .padding(12)
+        .background(Color.pouleZacht, in: .rect(cornerRadius: 14))
+        .alert("Andere speler", isPresented: Binding(get: { anders != nil }, set: { if !$0 { anders = nil } }), presenting: anders) { a in
+            TextField("Naam van de speler", text: $andersNaam)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+            Button("Annuleren", role: .cancel) { }
+            Button("Bewaar") {
+                let n = andersNaam.trimmingCharacters(in: .whitespaces)
+                if a.thuis { data.zetMaker(ronde, wedstrijd, thuis: n) } else { data.zetMaker(ronde, wedstrijd, uit: n) }
+            }
+        } message: { a in
+            Text("Staat de speler van \(a.club) er niet bij? Typ zijn naam.")
         }
     }
 
+    private func zet(_ thuis: Bool, _ n: String) {
+        if thuis { data.zetMaker(ronde, wedstrijd, thuis: n) } else { data.zetMaker(ronde, wedstrijd, uit: n) }
+    }
+
     @ViewBuilder
-    private func keuze(club: String, waarde: String, goals: Int?, zet: @escaping (String) -> Void) -> some View {
-        HStack {
-            Text(club)
-                .font(.subheadline)
-                .lineLimit(1)
-            Spacer()
+    private func keuze(club: String, thuis: Bool, waarde: String, goals: Int?) -> some View {
+        let groepen = data.selecties[slug(club)] ?? []
+        let ed = PouleKern.gedeeld.isEigenDoelpunt(waarde)
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Eerste doelpuntenmaker \(club)")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
             if goals == 0 {
-                Text("Scoort niet")
+                Text("\(club) scoort niet in jouw uitslag")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .padding(.vertical, 4)
             } else {
                 Menu {
-                    Picker(club, selection: Binding(get: { waarde }, set: zet)) {
-                        Text("Nog niet gekozen").tag("")
-                        ForEach(data.selecties[slug(club)] ?? [], id: \.groep) { groep in
-                            Section(groep.groep) {
-                                ForEach(groep.namen, id: \.self) { Text($0).tag($0) }
+                    Button("— kies speler —") { zet(thuis, "") }
+                    ForEach(groepen, id: \.groep) { g in
+                        Section(g.groep) {
+                            ForEach(g.namen, id: \.self) { n in
+                                Button { zet(thuis, n) } label: {
+                                    if zelfdeNaam(n, waarde) { Label(n, systemImage: "checkmark") } else { Text(n) }
+                                }
                             }
                         }
-                        Text("Eigen doelpunt").tag("Eigen doelpunt")
-                        if !waarde.isEmpty && !data.selectie(club).contains(waarde) && !PouleKern.gedeeld.isEigenDoelpunt(waarde) {
-                            Text(waarde).tag(waarde)
+                    }
+                    Section("Eigen doelpunt") {
+                        Button { zet(thuis, "Eigen doelpunt") } label: {
+                            if ed { Label("Eigen doelpunt", systemImage: "checkmark") } else { Text("Eigen doelpunt") }
+                        }
+                    }
+                    Section("Staat er niet bij?") {
+                        Button("Andere speler…") {
+                            let inLijst = groepen.contains { $0.namen.contains { zelfdeNaam($0, waarde) } }
+                            andersNaam = inLijst || ed ? "" : waarde
+                            anders = AndersKeuze(club: club, thuis: thuis)
                         }
                     }
                 } label: {
-                    HStack(spacing: 4) {
-                        Text(waarde.isEmpty ? "Kies speler" : (PouleKern.gedeeld.isEigenDoelpunt(waarde) ? "Eigen doelpunt" : waarde))
+                    HStack(spacing: 6) {
+                        Text(waarde.isEmpty ? "— kies speler —" : (ed ? "Eigen doelpunt" : waarde))
+                            .foregroundStyle(waarde.isEmpty ? (goals != nil ? Color.orange : Color.secondary) : Color.primary)
                             .lineLimit(1)
+                        Spacer()
                         Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption2)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
                     }
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(waarde.isEmpty && goals != nil ? Color.orange : Color.poule)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 11)
+                    .background(Color.kaart, in: .rect(cornerRadius: 10))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10)
+                            .strokeBorder(waarde.isEmpty && goals != nil ? Color.orange.opacity(0.6) : Color.poule.opacity(0.18), lineWidth: 1)
+                    }
+                    .contentShape(.rect)
                 }
+                .accessibilityLabel("Eerste doelpuntenmaker \(club)")
+                .accessibilityValue(waarde.isEmpty ? "nog niet gekozen" : waarde)
             }
         }
     }

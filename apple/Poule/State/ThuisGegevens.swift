@@ -3,6 +3,14 @@ import Foundation
 
 /// Hulp voor het tabblad Thuis, zoals `fillStatus`, `recapData`, `homeUntil`, `tbDoc` en `vbDoc` in de webapp.
 extension PouleData {
+    /// "2026/27", uit de datum van de eerste wedstrijd (seizoen loopt van juli tot juni).
+    var seizoenJaren: String? {
+        guard let r = rondeNummers.first, let d = wedstrijden(r).first?.date,
+              let jaar = Int(d.prefix(4)), let maand = Int(d.dropFirst(5).prefix(2)) else { return nil }
+        let begin = maand < 7 ? jaar - 1 : jaar
+        return "\(begin)/\(String(format: "%02d", (begin + 1) % 100))"
+    }
+
     struct KlaarStatus: Sendable {
         let p: String
         let n: Int          // aantal wedstrijden met een uitslag ingevuld

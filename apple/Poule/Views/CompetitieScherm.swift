@@ -51,27 +51,48 @@ private struct ClubStand: View {
         let rijen = data.competitieStand(live: metLive, soort: soort)
         let basis = metLive ? plekken(data.competitieStand(live: false, soort: soort)) : [:]
         VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                if let jaren = data.seizoenJaren { Bovenkop(tekst: "Tweede Divisie \(jaren)") }
+                Text(titel)
+                    .font(.title2.weight(.bold))
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 4)
             Picker("Soort stand", selection: $soort) {
                 Text("Totaal").tag(PouleData.StandSoort.totaal)
                 Text("Thuis").tag(PouleData.StandSoort.thuis)
                 Text("Uit").tag(PouleData.StandSoort.uit)
             }
             .pickerStyle(.segmented)
+            .fixedSize()
             if ietsLive {
-                Toggle("Live stand", isOn: $live)
+                Button {
+                    withAnimation(.snappy) { live.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Circle().fill(live ? Color.white : Color.red).frame(width: 7, height: 7)
+                        Text("Live stand").font(.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .foregroundStyle(live ? Color.white : Color.primary)
+                    .background(live ? Color.poule : Color.kaart, in: .capsule)
+                    .overlay { Capsule().strokeBorder(live ? Color.clear : Color.lijn, lineWidth: 1) }
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(live ? .isSelected : [])
+                .accessibilityHint("Wisselt tussen de stand met en zonder de wedstrijden die nu bezig zijn")
+            }
+            if metLive {
+                Text("Inclusief de live standen van de wedstrijden die nu bezig zijn.")
                     .font(.subheadline)
-                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .background(Color.pouleZacht, in: .rect(cornerRadius: 16))
             }
             Kaart {
-                Text(titel)
-                    .font(.headline)
-                if metLive {
-                    Text("Inclusief de live standen van de wedstrijden die nu bezig zijn.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
                 ClubKop()
-                    .padding(.top, 6)
                 ForEach(rijen) { x in
                     let oud: Int = basis[x.club] ?? x.pos
                     ClubRegel(rij: x, verschil: metLive ? oud - x.pos : 0)
@@ -371,10 +392,15 @@ private struct ExtraVoorspellingen: View {
         let definitief = data.heeftEindstand
         let volgorde = data.extraVergelijkVolgorde()
         VStack(alignment: .leading, spacing: 12) {
-            Text(uitleg(definitief: definitief, vergelijk: !volgorde.isEmpty))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Extra voorspellingen")
+                    .font(.title2.weight(.bold))
+                Text(uitleg(definitief: definitief, vergelijk: !volgorde.isEmpty))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 4)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(data.spelers, id: \.self) { p in
@@ -396,13 +422,18 @@ private struct ExtraVoorspellingen: View {
     @ViewBuilder
     private func spelerKnop(_ p: String, gekozen isGekozen: Bool) -> some View {
         let label = p == data.ik ? "Jij" : data.naam(p)
-        if isGekozen {
-            Button(label) { gekozen = p }
-                .buttonStyle(.borderedProminent)
-        } else {
-            Button(label) { gekozen = p }
-                .buttonStyle(.bordered)
+        Button { gekozen = p } label: {
+            Text(label)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .foregroundStyle(isGekozen ? Color.white : Color.primary)
+                .background(isGekozen ? Color.poule : Color.kaart, in: .capsule)
+                .overlay { Capsule().strokeBorder(isGekozen ? Color.clear : Color.lijn, lineWidth: 1) }
+                .contentShape(.capsule)
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isGekozen ? .isSelected : [])
     }
 
     private func uitleg(definitief: Bool, vergelijk: Bool) -> String {
@@ -424,20 +455,21 @@ private struct ExtraPunten: View {
     let goud: Bool
 
     var body: some View {
+        // gekleurd blokje met de punten (`ex-pts` in de webapp)
         VStack(spacing: 0) {
             Text("\(punten)")
-                .font(.title2.weight(.bold).monospacedDigit())
-                .foregroundStyle(kleur)
-            Text(onder)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .font(.title.weight(.bold).monospacedDigit())
+            Text(onder.uppercased())
+                .font(.caption2.weight(.semibold))
         }
-        .frame(minWidth: 44)
+        .foregroundStyle(punten > 0 ? (goud ? Color(red: 0.23, green: 0.16, blue: 0) : Color.white) : Color.secondary)
+        .frame(minWidth: 58, minHeight: 58)
+        .background(achter, in: .rect(cornerRadius: 12))
     }
 
-    private var kleur: Color {
-        if goud { return PuntenBol.goud }
-        return punten > 0 ? Color.poule : Color.secondary
+    private var achter: Color {
+        if punten <= 0 { return Color.vlak }
+        return goud ? PuntenBol.goud : Color.poule
     }
 }
 
@@ -454,15 +486,13 @@ private struct ExtraTopscorer: View {
         Kaart {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Topscorer")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                    Bovenkop(tekst: "Topscorer")
                     if t.isEmpty {
                         Text("Nog niet ingevuld")
-                            .font(.headline)
+                            .font(.title3.weight(.bold))
                             .foregroundStyle(.secondary)
                     } else {
-                        Text(t).font(.headline)
+                        Text(t).font(.title3.weight(.bold))
                     }
                     let sub = onderschrift(t, gevonden)
                     if !sub.isEmpty {
@@ -515,8 +545,8 @@ private struct ExtraEindstand: View {
         Kaart {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(p == data.ik ? "Jouw eindstand" : "Eindstand van \(data.naam(p))")
-                        .font(.headline)
+                    Text(p == data.ik ? "Eindstand van jou" : "Eindstand van \(data.naam(p))")
+                        .font(.title3.weight(.bold))
                     Text(regels(vergelijk))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -530,6 +560,7 @@ private struct ExtraEindstand: View {
                 EindstandKop(vergelijk: vergelijk, definitief: definitief)
                     .padding(.top, 6)
                 ForEach(0..<max(18, voorspeld.count), id: \.self) { i in
+                    if i > 0 { Divider() }
                     EindstandRegel(i: i, voorspeld: voorspeld, volgorde: volgorde)
                 }
             } else {
@@ -553,7 +584,7 @@ private struct EindstandKop: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("#").frame(width: 22, alignment: .leading)
+            Text("#").frame(width: 28, alignment: .leading)
             Text("Voorspelling")
             Spacer()
             if vergelijk {
@@ -578,9 +609,9 @@ private struct EindstandRegel: View {
         let pts: Int? = PouleData.regelPunten(voorspeld, volgorde, i)
         HStack(spacing: 6) {
             Text("\(i + 1)")
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .frame(width: 22, alignment: .leading)
-            if !club.isEmpty { ClubLogo(club: club, maat: 20) }
+                .font(.title3.weight(.bold).monospacedDigit())
+                .frame(width: 28, alignment: .leading)
+            if !club.isEmpty { ClubLogo(club: club, maat: 22) }
             Text(club.isEmpty ? "–" : club)
                 .font(.subheadline)
                 .foregroundStyle(club.isEmpty ? .secondary : .primary)
@@ -594,7 +625,7 @@ private struct EindstandRegel: View {
                     .frame(width: 34, alignment: .trailing)
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
 

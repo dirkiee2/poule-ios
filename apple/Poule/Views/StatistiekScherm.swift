@@ -18,15 +18,16 @@ struct StatistiekenDeel: View {
             let volgorde = data.stand(tot: 99, extras: false).map(\.p)
             let gekozen = aan.isEmpty ? Set([data.spelers.contains(data.ik) ? data.ik : (volgorde.first ?? "")]) : aan
             Kaart {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(modus == .plek ? "Positie per ronde" : "Punten per ronde").font(.headline)
-                    Spacer()
-                }
+                Bovenkop(tekst: "Verloop")
+                Text(modus == .plek ? "Positie per ronde" : "Punten per ronde")
+                    .font(.title2.weight(.bold))
                 Picker("Grafiek", selection: $modus) {
                     Text("Positie").tag(GrafiekModus.plek)
                     Text("Punten").tag(GrafiekModus.punten)
                 }
                 .pickerStyle(.segmented)
+                .fixedSize()
+                .padding(.vertical, 4)
                 SpelerKeuzes(volgorde: volgorde, gekozen: gekozen) { p in
                     var s = gekozen
                     if s.contains(p) { if s.count > 1 { s.remove(p) } } else { s.insert(p) }
@@ -35,7 +36,7 @@ struct StatistiekenDeel: View {
                 VerloopGrafiek(modus: modus, gekozen: gekozen, volgorde: volgorde)
             }
             Kaart {
-                Text("Per speler").font(.headline)
+                Text("Per speler").font(.title3.weight(.bold))
                 Text("Alleen bevestigde uitslagen.").font(.caption).foregroundStyle(.secondary)
                 SpelerTabel(st: st, volgorde: volgorde)
             }
@@ -62,13 +63,16 @@ private struct SpelerKeuzes: View {
                 ForEach(volgorde, id: \.self) { p in
                     let on = gekozen.contains(p)
                     Button { wissel(p) } label: {
-                        HStack(spacing: 5) {
-                            Circle().fill(spelerKleur(p, data.spelers)).frame(width: 8, height: 8)
-                            Text(p == data.ik ? "Jij" : data.naam(p)).font(.caption.weight(on ? .semibold : .regular))
+                        HStack(spacing: 6) {
+                            Circle().fill(spelerKleur(p, data.spelers).opacity(on ? 1 : 0.35)).frame(width: 9, height: 9)
+                            Text(p == data.ik ? "Jij" : data.naam(p))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(on ? Color.primary : Color.secondary)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(on ? Color.poule.opacity(0.15) : Color.vlak, in: .capsule)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7)
+                        .background(Color.kaart, in: .capsule)
+                        .overlay { Capsule().strokeBorder(on ? Color.primary : Color.lijn, lineWidth: on ? 1.5 : 1) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -96,11 +100,20 @@ private struct VerloopGrafiek: View {
             // eerst de uitgezette spelers (grijs), dan de gekozen erbovenop
             let lijst = punten.sorted { a, b in (gekozen.contains(a.p) ? 1 : 0) < (gekozen.contains(b.p) ? 1 : 0) }
             Chart(lijst) { x in
-                LineMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)))
-                    .foregroundStyle(by: .value("Speler", x.p))
-                    .lineStyle(StrokeStyle(lineWidth: gekozen.contains(x.p) ? 3 : 1.2))
-                    .opacity(gekozen.contains(x.p) ? 1 : 0.25)
-                    .interpolationMethod(.linear)
+                if gekozen.contains(x.p) {
+                    LineMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)),
+                             series: .value("Speler", x.p))
+                        .foregroundStyle(by: .value("Speler", x.p))
+                        .lineStyle(StrokeStyle(lineWidth: 2.5))
+                        .interpolationMethod(.linear)
+                } else {
+                    // de anderen grijs op de achtergrond, zoals in de webapp
+                    LineMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)),
+                             series: .value("Speler", x.p))
+                        .foregroundStyle(Color.gray.opacity(0.3))
+                        .lineStyle(StrokeStyle(lineWidth: 1))
+                        .interpolationMethod(.linear)
+                }
                 if gekozen.contains(x.p) {
                     PointMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)))
                         .foregroundStyle(by: .value("Speler", x.p))
@@ -204,13 +217,14 @@ struct WeetjesDeel: View {
             Kaart { Text("Nog geen uitslagen, dus nog geen weetjes.").foregroundStyle(.secondary) }
         } else {
             let volgorde = data.stand(tot: 99, extras: false).map(\.p)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                ForEach(feiten(st)) { f in
-                    WeetjeKaart(w: f)
-                }
-            }
+            Text("Weetjes")
+                .font(.title3.weight(.bold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+            raster(feiten(st))
             GroepKaart(st: st)
             WedstrijdenKaart(st: st)
+            raster(data.extraWeetjes())
             GelukKaart(volgorde: volgorde)
                 .task(id: data.rondeNummers) {
                     for r in data.rondeNummers where data.wedstrijden(r).contains(where: { parseScore($0.result) != nil }) {
@@ -240,8 +254,15 @@ struct WeetjesDeel: View {
         if tt.1 > 0 { uit.append(.init(titel: "Toto-koning", p: tt.0, tekst: "\(Int((tt.1 * 100).rounded()))% juiste uitkomst")) }
         if so.1 > 0 { uit.append(.init(titel: "Eigen koers", p: so.0, tekst: "\(Int(so.1))× als enige de juiste uitkomst")) }
         if wv.1 > 0 { uit.append(.init(titel: "WvdD-expert", p: wv.0, tekst: "\(Int(wv.1)) punten uit Wedstrijden van de Dag")) }
-        uit += data.extraWeetjes()
         return uit
+    }
+
+    private func raster(_ lijst: [PouleData.Weetje]) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            ForEach(lijst) { f in
+                WeetjeKaart(w: f)
+            }
+        }
     }
 }
 
@@ -255,18 +276,20 @@ private struct WeetjeKaart: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(w.titel.uppercased())
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Color.poule)
-                Text(w.p == data.ik ? "Jij" : data.naam(w.p))
-                    .font(.headline)
-                Text(w.tekst)
-                    .font(.caption)
+                    .tracking(0.6)
                     .foregroundStyle(.secondary)
+                Text(w.p == data.ik ? "Jij" : data.naam(w.p))
+                    .font(.title2.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(w.tekst)
+                    .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-            .padding(12)
-            .kaartStijl(hoek: 16)
+            .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
+            .padding(16)
+            .kaartStijl()
         }
         .buttonStyle(.plain)
     }

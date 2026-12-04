@@ -13,6 +13,8 @@ struct RondeScherm: View {
         return n > 0 ? n : nil
     }()
     @State private var uitgeklapt: Set<String> = []
+    /// "Alles uitklappen" (`S.rcAll`).
+    @State private var allesOpen = false
     /// `-pouleRondePlaatje 8` opent het rondeoverzicht (schermafbeeldingen).
     @State private var plaatjeRonde: PlaatjeKeuze? = {
         let n = UserDefaults.standard.integer(forKey: "pouleRondePlaatje")
@@ -59,15 +61,41 @@ struct RondeScherm: View {
                     ContentUnavailableView("Geen wedstrijden", systemImage: "calendar",
                                            description: Text("In deze ronde staan nog geen wedstrijden."))
                 } else {
-                    RondeKop(ronde: r, open: open.filter { !Tijd.uitgesteld($0) })
-                    PuntenLegenda(live: data.rondeHeeftLive(r), wvdd: ms.contains(where: \.isWvdD))
+                    RondeKop(ronde: r, open: open.filter { !Tijd.uitgesteld($0) }, stap: stap, kies: { n in
+                        veld = nil
+                        gekozen = n
+                    }, naarOpen: naarOntbrekend)
+                    if !open.isEmpty {
+                        Text("Voorspellingen van anderen zie je pas na de aftrap.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 4)
+                    }
+                    let gespeeld = ms.filter { Tijd.opSlot($0, nu: data.tik) && parseScore($0.result) != nil }.count
+                    if gespeeld > 1 {
+                        HStack {
+                            Text(allesOpen ? "\(gespeeld) gespeelde wedstrijden" : "\(gespeeld) gespeelde wedstrijden zijn ingeklapt")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button(allesOpen ? "Alles inklappen" : "Alles uitklappen") {
+                                withAnimation(.snappy) {
+                                    allesOpen.toggle()
+                                    uitgeklapt = []
+                                }
+                            }
+                            .font(.footnote.weight(.semibold))
+                        }
+                        .padding(.horizontal, 4)
+                    }
                     ForEach(blokken(r, ms)) { blok in
                         switch blok {
                         case .open(let aftrap, let groep):
                             OpenKaart(ronde: r, aftrap: aftrap, wedstrijden: groep, veld: $veld, volgende: volgende)
                         case .dicht(let m):
                             WedstrijdKaart(ronde: r, wedstrijd: m,
-                                           ingeklapt: parseScore(m.result) != nil && !uitgeklapt.contains(m.id)) {
+                                           ingeklapt: parseScore(m.result) != nil && !allesOpen && !uitgeklapt.contains(m.id)) {
                                 withAnimation(.snappy) {
                                     if uitgeklapt.contains(m.id) { uitgeklapt.remove(m.id) } else { uitgeklapt.insert(m.id) }
                                 }
@@ -103,23 +131,8 @@ struct RondeScherm: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .pouleAchtergrond()
-        .navigationTitle("Ronde \(r)")
-        .toolbarTitleMenu {
-            ForEach(data.rondeNummers.reversed(), id: \.self) { n in
-                Button {
-                    gekozen = n
-                } label: {
-                    if n == r { Label("Ronde \(n)", systemImage: "checkmark") } else { Text("Ronde \(n)") }
-                }
-            }
-        }
+        .navigationTitle("Ronde")
         .toolbar {
-            ToolbarItemGroup(placement: .topBarLeading) {
-                Button("Vorige ronde", systemImage: "chevron.left") { stap(-1) }
-                    .disabled(data.rondeNummers.first.map { r <= $0 } ?? true)
-                Button("Volgende ronde", systemImage: "chevron.right") { stap(1) }
-                    .disabled(data.rondeNummers.last.map { r >= $0 } ?? true)
-            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Klaar") { veld = nil }
@@ -161,6 +174,15 @@ struct RondeScherm: View {
         guard rs.indices.contains(j) else { return }
         veld = nil
         gekozen = rs[j]
+    }
+
+    /// "x wedstrijden open ↓": naar het eerste lege vakje (`focusMissing`).
+    private func naarOntbrekend() {
+        for m in data.wedstrijden(ronde) where !Tijd.opSlot(m, nu: data.tik) {
+            let (h, a) = data.vakjes(ronde, m)
+            if h.isEmpty { veld = Veld(mid: m.id, uit: false); return }
+            if a.isEmpty { veld = Veld(mid: m.id, uit: true); return }
+        }
     }
 
     /// Open wedstrijden met dezelfde aftrap komen samen in één kaart; de rest krijgt elk een eigen kaart.
@@ -206,44 +228,197 @@ private struct RondeKop: View {
     @Environment(PouleData.self) private var data
     let ronde: Int
     let open: [Wedstrijd]
+    let stap: (Int) -> Void
+    let kies: (Int) -> Void
+    let naarOpen: () -> Void
+    @State private var toonStatus = false
+    @State private var toonUitleg = false
 
     var body: some View {
         let ms = data.wedstrijden(ronde)
+        let rs = data.rondeNummers
+        let opSlot = ms.contains { Tijd.opSlot($0, nu: data.tik) }
         Kaart {
-            if let eerste = open.map(Tijd.aftrap).min() {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Volgende aftrap")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Text(Tijd.nogTekst(eerste - Tijd.nuMs(data.tik)))
-                            .font(.title2.weight(.bold))
-                            .foregroundStyle(kleurAftelling(eerste))
+            // rondekiezer (`roundNav`): pijltjes en een keuzelijst onder de titel
+            HStack {
+                pijl("chevron.left", "Vorige ronde", uit: rs.first.map { ronde <= $0 } ?? true) { stap(-1) }
+                Spacer(minLength: 4)
+                VStack(spacing: 1) {
+                    Text("SPEELRONDE")
+                        .font(.caption2.weight(.semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(.secondary)
+                    Menu {
+                        ForEach(rs.reversed(), id: \.self) { n in
+                            Button {
+                                kies(n)
+                            } label: {
+                                if n == ronde { Label("Ronde \(n)", systemImage: "checkmark") } else { Text("Ronde \(n)") }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("Ronde \(ronde)")
+                                .font(.title2.weight(.bold))
+                            Image(systemName: "chevron.down")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .foregroundStyle(.primary)
                     }
-                    Spacer()
-                    Pilletje(tekst: stand.tekst, kleur: stand.kleur)
+                    .accessibilityLabel("Ronde \(ronde), kies een andere ronde")
+                    Text(datums(ms))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
-                ProgressView(value: Double(stand.klaar), total: Double(max(1, stand.totaal)))
-                    .tint(stand.kleur)
-            } else {
-                let mijn = data.rondePunten(ronde, data.ik)
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(ms.allSatisfy { parseScore($0.result) != nil || Tijd.uitgesteld($0) } ? "Ronde gespeeld" : "Ronde bezig")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Text("\(mijn) punten")
-                            .font(.title2.weight(.bold))
+                Spacer(minLength: 4)
+                pijl("chevron.right", "Volgende ronde", uit: rs.last.map { ronde >= $0 } ?? true) { stap(1) }
+            }
+            .padding(.bottom, 6)
+            if let eerste = open.map(Tijd.aftrap).min() {
+                aftelling(eerste, laatste: open.map(Tijd.aftrap).max() ?? eerste, opSlot: opSlot)
+            }
+            HStack(spacing: 8) {
+                if !open.isEmpty {
+                    let st = data.klaarStatus(ronde)
+                    let n = st.filter(\.klaar).count
+                    Button {
+                        withAnimation(.snappy) { toonStatus.toggle() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            IngevuldStipjes(aantal: n, totaal: st.count)
+                            (Text("\(n) van \(st.count)").fontWeight(.bold) + Text(" klaar"))
+                                .font(.subheadline)
+                            Spacer(minLength: 2)
+                            Image(systemName: toonStatus ? "chevron.up" : "chevron.right")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .background(Color.kaart, in: .capsule)
+                        .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+                        .contentShape(.capsule)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(n) van \(st.count) klaar")
+                    .accessibilityHint("Toont wie er al klaar is")
+                } else {
+                    Text(ms.allSatisfy { parseScore($0.result) != nil || Tijd.uitgesteld($0) } ? "Deze ronde is gespeeld" : "Alle wedstrijden zijn begonnen")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                     Spacer()
-                    if let eerste = ms.first, let laatste = ms.last {
-                        Text(eerste.date == laatste.date ? Tijd.datumKort(eerste.date) : "\(Tijd.datumKort(eerste.date)) – \(Tijd.datumKort(laatste.date))")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
+                }
+                if !opSlot {
+                    Button("Uitleg punten") { toonUitleg = true }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .background(Color.kaart, in: .capsule)
+                        .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+                        .buttonStyle(.plain)
                 }
             }
+            .padding(.top, 6)
+            if toonStatus && !open.isEmpty {
+                FlowRegels {
+                    ForEach(data.klaarStatus(ronde), id: \.p) { x in
+                        let kleur: Color = x.klaar ? .green : x.n > 0 ? .orange : .gray
+                        Text((x.klaar ? "✓ " : "") + data.naam(x.p) + (x.klaar ? "" : " \(x.n)/\(x.totaal)\(x.makersOntbreken ? " · makers" : "")"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(x.klaar || x.n > 0 ? kleur : Color.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(kleur.opacity(0.12), in: .capsule)
+                    }
+                }
+                .padding(.top, 4)
+            }
+            if opSlot {
+                Divider().padding(.vertical, 6)
+                PuntenLegenda(live: data.rondeHeeftLive(ronde), wvdd: ms.contains(where: \.isWvdD))
+            }
         }
+        .sheet(isPresented: $toonUitleg) {
+            PuntenUitlegVenster()
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    private func pijl(_ icoon: String, _ label: String, uit: Bool, _ actie: @escaping () -> Void) -> some View {
+        Button(action: actie) {
+            Image(systemName: icoon)
+                .font(.subheadline.weight(.semibold))
+                .frame(width: 40, height: 40)
+                .background(Color.kaart, in: .circle)
+                .overlay { Circle().strokeBorder(Color.lijn, lineWidth: 1) }
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(uit ? Color.secondary.opacity(0.4) : Color.primary)
+        .disabled(uit)
+        .accessibilityLabel(label)
+    }
+
+    private func datums(_ ms: [Wedstrijd]) -> String {
+        guard let a = ms.first, let b = ms.last else { return "" }
+        return a.date == b.date ? Tijd.datumKort(a.date) : "\(Tijd.datumKort(a.date)) – \(Tijd.datumKort(b.date))"
+    }
+
+    /// Aftelling (`deadline`): grijs, oranje binnen een dag, rood binnen drie uur; niet meer als alles is ingevuld.
+    private func aftelling(_ eerste: Double, laatste: Double, opSlot: Bool) -> some View {
+        let over = eerste - Tijd.nuMs(data.tik)
+        let klaar = stand.kleur == .green
+        let kleur: Color? = klaar ? nil : over < 3 * 3600e3 ? .red : over < 24 * 3600e3 ? .orange : nil
+        let tekst = Tijd.nogTekst(over)
+        return HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "timer")
+                .font(.title3)
+                .foregroundStyle(kleur ?? .primary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(tekst.prefix(1).uppercased() + tekst.dropFirst())
+                    .font(.headline)
+                    .foregroundStyle(kleur ?? .primary)
+                Text("\(opSlot ? "Volgende wedstrijd sluit" : "Eerste wedstrijd sluit") \(Self.moment(eerste))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if laatste > eerste {
+                    Text("Laatste wedstrijd sluit \(Self.moment(laatste))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if klaar {
+                    Label(stand.tekst, systemImage: "checkmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.green)
+                        .padding(.top, 6)
+                } else {
+                    Button {
+                        naarOpen()
+                    } label: {
+                        Text("\(stand.tekst) ↓")
+                            .font(.footnote.weight(.semibold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background((kleur ?? .gray).opacity(0.16), in: .capsule)
+                            .overlay { Capsule().strokeBorder((kleur ?? .gray).opacity(0.3), lineWidth: 1) }
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(kleur ?? .primary)
+                    .padding(.top, 6)
+                    .accessibilityHint("Gaat naar het eerste lege vakje")
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background((kleur ?? .gray).opacity(kleur == nil ? 0.09 : 0.13), in: .rect(cornerRadius: 14))
+    }
+
+    /// "za 5 dec · 14:30".
+    static func moment(_ ms: Double) -> String {
+        "\(Tijd.datumKort(Tijd.dag(ms))) · \(Tijd.klok(ms))"
     }
 
     /// Wat ontbreekt er nog (`fillPill`): open wedstrijden, dan doelpuntenmakers, dan "Alles ingevuld".
@@ -262,14 +437,6 @@ private struct RondeKop: View {
         if leeg > 0 { return (leeg == 1 ? "1 wedstrijd open" : "\(leeg) wedstrijden open", .orange, klaar, open.count) }
         if makers > 0 { return (makers == 1 ? "1 doelpuntenmaker ontbreekt" : "\(makers) doelpuntenmakers ontbreken", .orange, klaar, open.count) }
         return ("Alles ingevuld", .green, klaar, open.count)
-    }
-
-    private func kleurAftelling(_ aftrap: Double) -> Color {
-        guard stand.kleur != .green else { return .primary }
-        let over = aftrap - Tijd.nuMs(data.tik)
-        if over < 3600e3 { return .red }
-        if over < 24 * 3600e3 { return .orange }
-        return .primary
     }
 }
 
@@ -427,10 +594,10 @@ private struct InvulRij: View {
             .multilineTextAlignment(.center)
             .font(.title3.weight(.semibold).monospacedDigit())
             .frame(width: 46, height: 44)
-            .background(Color.vlak, in: .rect(cornerRadius: 10))
+            .background(Color.kaart, in: .rect(cornerRadius: 10))
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(veld.wrappedValue == v ? Color.poule : .clear, lineWidth: 2)
+                    .strokeBorder(veld.wrappedValue == v ? Color.poule : Color.poule.opacity(0.18), lineWidth: veld.wrappedValue == v ? 2 : 1)
             }
             .focused(veld, equals: v)
             .accessibilityLabel("Doelpunten \(ploeg)")

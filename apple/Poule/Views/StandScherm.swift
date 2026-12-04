@@ -62,6 +62,8 @@ struct StandScherm: View {
                 Text("Officieel").tag(Modus.officieel)
             }
             .pickerStyle(.segmented)
+            .fixedSize()
+            .frame(maxWidth: .infinity)
         }
         if toonLive {
             LiveStandKaart(bezig: bezig, laatste: laatste)

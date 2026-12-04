@@ -6,10 +6,10 @@ struct ClubVenster: View {
     @Environment(PouleData.self) private var data
     @Environment(\.dismiss) private var sluit
     let club: String
-    @State private var deel: Deel = .uitslagen
+    @State private var deel: Deel = .overzicht
     @State private var verslag: VerslagKeuze?
 
-    enum Deel: Hashable { case uitslagen, programma, selectie }
+    enum Deel: Hashable { case overzicht, uitslagen, programma, selectie }
 
     var body: some View {
         let rij = data.competitieStand(live: false).first { $0.club == club }
@@ -19,39 +19,125 @@ struct ClubVenster: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    VStack(spacing: 8) {
-                        ClubLogo(club: club, maat: 64)
-                        Text(club).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+                    VStack(alignment: .leading, spacing: 10) {
+                        if let rij { Bovenkop(tekst: "Tweede Divisie · \(rij.pos)e plaats") }
+                        HStack(spacing: 10) {
+                            ClubLogo(club: club, maat: 34)
+                            Text(club)
+                                .font(.title.weight(.bold))
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.7)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        if let rij {
+                            HStack(spacing: 10) {
+                                Tegel(waarde: "\(rij.pos)e", onder: "positie")
+                                Tegel(waarde: "\(rij.pts)", onder: "punten")
+                                Tegel(waarde: rij.saldo > 0 ? "+\(rij.saldo)" : "\(rij.saldo)", onder: "doelsaldo")
+                            }
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 4)
-                    if let rij { ClubKopje(rij: rij) }
                     Picker("Onderdeel", selection: $deel) {
+                        Text("Overzicht").tag(Deel.overzicht)
                         Text("Uitslagen").tag(Deel.uitslagen)
                         Text("Programma").tag(Deel.programma)
                         Text("Selectie").tag(Deel.selectie)
                     }
                     .pickerStyle(.segmented)
                     switch deel {
+                    case .overzicht:
+                        Kaart {
+                            Text("Vorm").font(.title3.weight(.bold))
+                            let vorm = Array(gespeeld.suffix(5))
+                            if vorm.isEmpty {
+                                leeg("Nog geen uitslagen.")
+                            } else {
+                                HStack(spacing: 8) {
+                                    ForEach(vorm, id: \.m.id) { x in
+                                        let sc = parseScore(x.m.result) ?? (0, 0)
+                                        let thuis = x.m.home == club
+                                        VStack(spacing: 4) {
+                                            Uitkomst(voor: thuis ? sc.0 : sc.1, tegen: thuis ? sc.1 : sc.0, groot: true)
+                                            Text("R\(x.r)").font(.caption2).foregroundStyle(.secondary)
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                    }
+                                }
+                            }
+                            if let rij {
+                                Text("\(rij.gs) gespeeld · \(rij.w) gewonnen · \(rij.g) gelijk · \(rij.v) verloren · \(rij.dv) voor, \(rij.dt) tegen")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.top, 4)
+                            }
+                        }
+                        Kaart {
+                            Text("Laatste uitslagen").font(.title3.weight(.bold))
+                            if gespeeld.isEmpty { leeg("Nog geen uitslagen.") }
+                            let laatste = Array(gespeeld.reversed().prefix(3))
+                            ForEach(Array(laatste.enumerated()), id: \.element.m.id) { i, x in
+                                if i > 0 { Divider() }
+                                UitslagRegel(club: club, r: x.r, m: x.m) { verslag = VerslagKeuze(r: x.r, mid: x.m.id) }
+                            }
+                            if gespeeld.count > 3 { meer("Alle uitslagen") { deel = .uitslagen } }
+                        }
+                        Kaart {
+                            Text("Komende wedstrijden").font(.title3.weight(.bold))
+                            if komend.isEmpty { leeg("Geen wedstrijden meer.") }
+                            let eerst = Array(komend.prefix(3))
+                            ForEach(Array(eerst.enumerated()), id: \.element.m.id) { i, x in
+                                if i > 0 { Divider() }
+                                ProgrammaRegel(club: club, r: x.r, m: x.m)
+                            }
+                            if komend.count > 3 { meer("Heel het programma") { deel = .programma } }
+                        }
+                        let tops = Array(data.topscorers.filter { $0.club == club }.prefix(3))
+                        if !tops.isEmpty {
+                            Kaart {
+                                Text("Topscorers").font(.title3.weight(.bold))
+                                ForEach(Array(tops.enumerated()), id: \.element.id) { i, t in
+                                    if i > 0 { Divider() }
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(t.naam).font(.subheadline.weight(.semibold))
+                                            if t.assists > 0 {
+                                                Text("\(t.assists) \(t.assists == 1 ? "assist" : "assists")")
+                                                    .font(.caption).foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        Spacer()
+                                        VStack(spacing: 0) {
+                                            Text("\(t.goals)").font(.title3.weight(.bold).monospacedDigit())
+                                            Text(t.goals == 1 ? "goal" : "goals").font(.caption2).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    .padding(.vertical, 4)
+                                    .accessibilityElement(children: .combine)
+                                }
+                            }
+                        }
+                        ClubNieuws(club: club)
                     case .uitslagen:
                         Kaart {
                             if gespeeld.isEmpty { leeg("Nog geen uitslagen.") }
                             ForEach(Array(gespeeld.reversed().enumerated()), id: \.element.m.id) { i, x in
+                                if i > 0 { Divider() }
                                 UitslagRegel(club: club, r: x.r, m: x.m) { verslag = VerslagKeuze(r: x.r, mid: x.m.id) }
-                                if i < gespeeld.count - 1 { Divider() }
                             }
                         }
                     case .programma:
                         Kaart {
                             if komend.isEmpty { leeg("Geen wedstrijden meer in het programma.") }
                             ForEach(Array(komend.enumerated()), id: \.element.m.id) { i, x in
+                                if i > 0 { Divider() }
                                 ProgrammaRegel(club: club, r: x.r, m: x.m)
-                                if i < komend.count - 1 { Divider() }
                             }
                         }
                     case .selectie:
                         SelectieKaart(club: club)
                     }
-                    ClubNieuws(club: club)
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 20)
@@ -76,6 +162,19 @@ struct ClubVenster: View {
     private func leeg(_ t: String) -> some View {
         Text(t).font(.subheadline).foregroundStyle(.secondary)
     }
+
+    private func meer(_ t: String, _ actie: @escaping () -> Void) -> some View {
+        Button(action: { withAnimation(.snappy) { actie() } }) {
+            Text(t)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Color.kaart, in: .capsule)
+                .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 6)
+    }
 }
 
 extension PouleData {
@@ -86,29 +185,6 @@ extension PouleData {
             for m in wedstrijden(r) where m.home == club || m.away == club { uit.append((r, m)) }
         }
         return uit.sorted { Tijd.aftrap($0.m) < Tijd.aftrap($1.m) }
-    }
-}
-
-private struct ClubKopje: View {
-    let rij: PouleData.ClubRij
-
-    var body: some View {
-        HStack(spacing: 0) {
-            cijfer("\(rij.pos)e", "plek")
-            cijfer("\(rij.pts)", "punten")
-            cijfer("\(rij.w)-\(rij.g)-\(rij.v)", "W-G-V")
-            cijfer("\(rij.dv)-\(rij.dt)", "doelpunten")
-        }
-        .padding(.vertical, 6)
-    }
-
-    private func cijfer(_ waarde: String, _ onder: String) -> some View {
-        VStack(spacing: 2) {
-            Text(waarde).font(.title3.weight(.bold).monospacedDigit())
-            Text(onder).font(.caption).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -124,19 +200,25 @@ private struct UitslagRegel: View {
         let voor = thuis ? s.0 : s.1
         let tegen = thuis ? s.1 : s.0
         Button(action: open) {
-            HStack(spacing: 10) {
-                Uitkomst(voor: voor, tegen: tegen)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Ronde \(r) · " + Tijd.datumKort(m.date) + " · " + (thuis ? "thuis" : "uit"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    ClubNaam(club: thuis ? m.away : m.home, maat: 18).font(.subheadline)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Ronde \(r) · " + Tijd.datumKort(m.date) + " · " + (thuis ? "thuis" : "uit"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ClubNaam(club: m.home, maat: 20).fontWeight(m.home == club ? .bold : .regular)
+                        ClubNaam(club: m.away, maat: 20).fontWeight(m.away == club ? .bold : .regular)
+                    }
+                    .font(.subheadline)
+                    Spacer(minLength: 4)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("\(s.0)–\(s.1)").font(.title2.weight(.bold).monospacedDigit())
+                        Uitkomst(voor: voor, tegen: tegen)
+                    }
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                 }
-                Spacer()
-                Text("\(s.0)-\(s.1)").font(.headline.monospacedDigit())
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 6)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -147,15 +229,17 @@ private struct UitslagRegel: View {
 private struct Uitkomst: View {
     let voor: Int
     let tegen: Int
+    var groot = false
 
     var body: some View {
         let letter = voor > tegen ? "W" : (voor < tegen ? "V" : "G")
         let kleur: Color = voor > tegen ? .green : (voor < tegen ? .red : Color(.systemGray))
         Text(letter)
-            .font(.caption.weight(.bold))
             .foregroundStyle(.white)
-            .frame(width: 24, height: 24)
-            .background(kleur, in: .rect(cornerRadius: 6))
+            .font(groot ? .headline : .caption.weight(.bold))
+            .frame(width: groot ? nil : 20, height: groot ? 40 : 20)
+            .frame(maxWidth: groot ? .infinity : nil)
+            .background(kleur, in: .rect(cornerRadius: groot ? 10 : 5))
             .accessibilityLabel(voor > tegen ? "Winst" : (voor < tegen ? "Verlies" : "Gelijk"))
     }
 }

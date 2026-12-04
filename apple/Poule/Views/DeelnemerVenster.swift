@@ -20,38 +20,48 @@ struct DeelnemerVenster: View {
                         Button {
                             nav.vergelijkVanuitDeelnemer(data.startRonde(), data.ik, p)
                         } label: {
-                            Label("Vergelijk met mij", systemImage: "person.2")
+                            Text("Vergelijk met mij")
+                                .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .foregroundStyle(.white)
+                                .background(Color.poule, in: .capsule)
+                                .contentShape(.capsule)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.plain)
                     }
                     if let a = data.seizoenBeschikbaar() {
                         Button {
                             nav.seizoenVanuitDeelnemer(SeizoenKeuze(p: p, soort: a.soort, tot: a.tot))
                         } label: {
                             Label(p == data.ik ? "Jouw seizoen" : "Seizoen van \(data.naam(p))", systemImage: "sparkles")
+                                .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(Color.kaart, in: .capsule)
+                                .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+                                .contentShape(.capsule)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.plain)
                     }
                     Kaart {
-                        Text(vormTitel(st)).font(.headline)
+                        Text(vormTitel(st)).font(.title3.weight(.bold))
                         VormRij(p: p, rondes: Array(st.rondes.filter(\.iets).suffix(5)))
                     }
                     Kaart {
-                        Text("Beste en slechtste ronde").font(.headline)
+                        Text("Beste en slechtste ronde").font(.title3.weight(.bold))
                         BesteSlechtste(p: p, beste: st.beste, slechtste: st.slechtste)
                     }
                     Kaart {
-                        Text("Verdeling van de voorspellingen").font(.headline)
+                        Text("Verdeling van de voorspellingen").font(.title3.weight(.bold))
                         Verdeling(soorten: st.soorten)
                     }
                     Kaart {
-                        Text("Typische voorspelling").font(.headline)
+                        Text("Typische voorspelling").font(.title3.weight(.bold))
                         Typisch(st: st)
                     }
                     Kaart {
-                        Text("Mooiste voltreffer").font(.headline)
+                        Text("Mooiste voltreffer").font(.title3.weight(.bold))
                         if let v = st.voltreffer {
                             VoltrefferRegel(v: v)
                         } else {
@@ -61,7 +71,7 @@ struct DeelnemerVenster: View {
                         }
                     }
                     Kaart {
-                        Text("Alle rondes").font(.headline)
+                        Text("Alle rondes").font(.title3.weight(.bold))
                         AlleRondes(p: p, rondes: st.rondes.reversed())
                     }
                 }
@@ -69,7 +79,7 @@ struct DeelnemerVenster: View {
                 .padding(.bottom, 20)
             }
             .pouleAchtergrond()
-            .navigationTitle(p == data.ik ? "\(data.naam(p)) (jij)" : data.naam(p))
+            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -102,40 +112,61 @@ private struct DeelnemerKop: View {
     @State private var fotoOpen = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            if data.fotoBeeld(p) != nil {
-                Button { fotoOpen = true } label: { Letter(speler: p, maat: 72) }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Profielfoto van \(data.naam(p)) groter bekijken")
-                    .sheet(isPresented: $fotoOpen) { FotoVenster(speler: p) }
-            } else {
-                Letter(speler: p, maat: 64)
+        VStack(alignment: .leading, spacing: 12) {
+            if let rij { Bovenkop(tekst: "Stand · \(rij.rank)e plaats") }
+            HStack(spacing: 14) {
+                if data.fotoBeeld(p) != nil {
+                    Button { fotoOpen = true } label: { Letter(speler: p, maat: 64) }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Profielfoto van \(data.naam(p)) groter bekijken")
+                        .sheet(isPresented: $fotoOpen) { FotoVenster(speler: p) }
+                } else {
+                    Letter(speler: p, maat: 64)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(data.naam(p))
+                        .font(.title.weight(.bold))
+                        .accessibilityAddTraits(.isHeader)
+                    if data.naam(p) != p {
+                        Text(p).font(.subheadline).foregroundStyle(.secondary)
+                    } else if p == data.ik {
+                        Text("Dat ben jij").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
             }
-            if data.naam(p) != p {
-                Text(p).font(.subheadline).foregroundStyle(.secondary)
-            }
-            if let rij {
-                Text("\(rij.rank)e plaats in de stand")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            HStack(spacing: 0) {
-                cijfer("\(rij?.pts ?? 0)", "punten")
-                cijfer("\(exact)", exact == 1 ? "exacte uitslag" : "exacte uitslagen")
-                cijfer("\(rij?.medals ?? 0)", rij?.medals == 1 ? "ronde gewonnen" : "rondes gewonnen")
+            HStack(spacing: 10) {
+                Tegel(waarde: "\(rij?.pts ?? 0)", onder: "punten")
+                Tegel(waarde: "\(exact)", onder: exact == 1 ? "exacte uitslag" : "exacte uitslagen")
+                Tegel(waarde: "\(rij?.medals ?? 0)", onder: rij?.medals == 1 ? "medaille" : "medailles")
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
     }
+}
 
-    private func cijfer(_ waarde: String, _ onder: String) -> some View {
+/// Wit tegeltje met een groot getal (`ts-stats` in de webapp).
+struct Tegel: View {
+    let waarde: String
+    let onder: String
+
+    var body: some View {
         VStack(spacing: 2) {
-            Text(waarde).font(.title2.weight(.bold).monospacedDigit())
-            Text(onder).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(waarde)
+                .font(.title2.weight(.bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(onder)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, minHeight: 64)
+        .padding(.vertical, 6)
+        .kaartStijl(hoek: 16)
         .accessibilityElement(children: .combine)
     }
 }
@@ -158,6 +189,7 @@ private struct VormRij: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(achtergrond(x), in: .rect(cornerRadius: 12))
+                        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(x.medaille ? Color.clear : Color.lijn, lineWidth: 1) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ronde \(x.r): \(x.pts) punten" + (x.medaille ? ", rondewinst" : ""))
@@ -167,7 +199,7 @@ private struct VormRij: View {
     }
 
     private func achtergrond(_ x: PouleData.DeelnemerRonde) -> Color {
-        x.medaille ? PuntenBol.goud.opacity(0.35) : Color.vlak
+        x.medaille ? PuntenBol.goud.opacity(0.55) : Color.kaart
     }
 }
 
@@ -179,9 +211,9 @@ private struct BesteSlechtste: View {
     var body: some View {
         if let beste {
             HStack(spacing: 10) {
-                blok("Beste ronde", beste, Color.green.opacity(0.15))
+                blok("Beste ronde", beste, Color.green)
                 if let slechtste, slechtste.r != beste.r {
-                    blok("Slechtste ronde", slechtste, Color.vlak)
+                    blok("Slechtste ronde", slechtste, Color.primary)
                 }
             }
         } else {
@@ -195,12 +227,13 @@ private struct BesteSlechtste: View {
         NavigationLink(value: RondeKeuze(p: p, r: x.r)) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titel).font(.caption).foregroundStyle(.secondary)
-                Text("\(x.pts)").font(.title2.weight(.bold).monospacedDigit())
+                Text("\(x.pts)").font(.largeTitle.weight(.bold).monospacedDigit()).foregroundStyle(kleur)
                 Text("ronde \(x.r)").font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(kleur, in: .rect(cornerRadius: 12))
+            .background(Color.kaart, in: .rect(cornerRadius: 14))
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.lijn, lineWidth: 1) }
         }
         .buttonStyle(.plain)
     }

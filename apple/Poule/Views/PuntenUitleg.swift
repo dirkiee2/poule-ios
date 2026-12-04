@@ -52,7 +52,7 @@ struct PuntenLegenda: View {
 }
 
 /// Regels naast elkaar die netjes doorlopen op een nieuwe regel.
-private struct FlowRegels: Layout {
+struct FlowRegels: Layout {
     var ruimte: CGFloat = 10
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

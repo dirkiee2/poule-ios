@@ -19,6 +19,7 @@ struct WedstrijdKaart: View {
         Kaart {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 10) {
+                    if m.isWvdD { WvddTag() }
                     ClubNaam(club: m.home, maat: 24)
                     ClubNaam(club: m.away, maat: 24)
                 }
@@ -33,9 +34,6 @@ struct WedstrijdKaart: View {
                 }
             }
             .padding(.bottom, 2)
-            if m.isWvdD {
-                WvddTag()
-            }
             if m.isWvdD, stand != nil, !(metLive.scorerHome.isEmpty && metLive.scorerAway.isEmpty) {
                 Label(makersTekst(metLive), systemImage: "soccerball")
                     .font(.caption)
@@ -72,24 +70,22 @@ struct WedstrijdKaart: View {
                 .padding(.top, 4)
             }
             if ingeklapt {
-                SpelerRij(ronde: ronde, wedstrijd: m, speler: data.ik, live: isLive)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.pouleZacht, in: .rect(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.poule.opacity(0.35), lineWidth: 1) }
-                    .padding(.top, 4)
+                // ingeklapt (`rc-folded`): alleen jouw voorspelling en punten, tik voor de rest
                 Button(action: wissel) {
-                    HStack {
+                    HStack(spacing: 8) {
+                        JijPil(ronde: ronde, wedstrijd: m)
+                        Spacer(minLength: 4)
                         Text("Alle voorspellingen")
-                        Spacer()
+                            .font(.subheadline.weight(.semibold))
                         Image(systemName: "chevron.down")
+                            .font(.caption.weight(.bold))
                     }
-                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.poule)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.poule)
-                .padding(.top, 4)
+                .padding(.top, 2)
+                .accessibilityLabel("Alle voorspellingen tonen")
             } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     ForEach([data.ik] + anderen(isLive), id: \.self) { p in
@@ -112,7 +108,7 @@ struct WedstrijdKaart: View {
                     .padding(.top, 4)
                 }
             }
-            if Tijd.begonnen(m, nu: data.tik) {
+            if Tijd.begonnen(m, nu: data.tik) && !ingeklapt {
                 ReactieBalk(ronde: ronde, wedstrijd: m)
             }
         }
@@ -153,9 +149,7 @@ private struct StatusLabel: View {
             .tracking(0.5)
             .foregroundStyle(.red)
         } else if parseScore(m.result) != nil {
-            Text("Afgelopen · \(Tijd.datumKort(m.date))")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+            EmptyView()
         } else if Tijd.uitgesteld(m) {
             Pilletje(tekst: m.status == "gestaakt" ? "Gestaakt" : "Uitgesteld", kleur: .orange)
         } else if live?.status == "klaar" {
@@ -171,6 +165,30 @@ private struct StatusLabel: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// "Jij 1-0 (7)" in een gekleurd pilletje (`pc me` in een ingeklapte kaart).
+private struct JijPil: View {
+    @Environment(PouleData.self) private var data
+    let ronde: Int
+    let wedstrijd: Wedstrijd
+
+    var body: some View {
+        let s = parseScore(data.voorspelling(ronde, data.ik)?.scores[wedstrijd.id])
+        HStack(spacing: 8) {
+            Text("Jij").font(.subheadline)
+            Text(s.map { "\($0.0)-\($0.1)" } ?? "–")
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(s == nil ? Color.secondary : Color.primary)
+            PuntenBol(uitkomst: data.punten(ronde, wedstrijd, data.ik), klein: true)
+        }
+        .foregroundStyle(.primary)
+        .padding(.leading, 10)
+        .padding(.trailing, 4)
+        .padding(.vertical, 4)
+        .background(Color.pouleZacht, in: .rect(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.poule.opacity(0.35), lineWidth: 1) }
     }
 }
 
@@ -228,66 +246,6 @@ private struct SpelerVak: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Toont de resultaten van deze deelnemer")
-    }
-}
-
-/// Eén regel: naam, voorspelling, doelpuntenmakers (WvdD) en punten.
-private struct SpelerRij: View {
-    @Environment(PouleData.self) private var data
-    @Environment(Navigatie.self) private var nav
-    let ronde: Int
-    let wedstrijd: Wedstrijd
-    let speler: String
-    let live: Bool
-
-    var body: some View {
-        let ik = speler == data.ik
-        let v = data.voorspelling(ronde, speler)
-        let score = parseScore(v?.scores[wedstrijd.id])
-        let u = data.punten(ronde, wedstrijd, speler)
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Button(ik ? "Jij" : data.naam(speler)) { nav.openDeelnemer(speler) }
-                        .buttonStyle(.plain)
-                        .font(.subheadline.weight(ik ? .semibold : .regular))
-                        .lineLimit(1)
-                        .accessibilityHint("Toont de resultaten van deze deelnemer")
-                    ReactieMini(ronde: ronde, mid: wedstrijd.id, naar: speler)
-                }
-                if ik, let u, score != nil {
-                    Text(live ? "voorlopig · \(u.cat)" : u.perfect ? "Exact!" : u.cat)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(score.map { "\($0.0)-\($0.1)" } ?? (v == nil && data.ingevuld(ronde, speler, wedstrijd.id) ? "…" : "–"))
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(score == nil ? Color.secondary : Color.primary)
-                if wedstrijd.isWvdD, let v, score != nil {
-                    let k = v.makers(wedstrijd)
-                    if !(k.h.isEmpty && k.a.isEmpty) {
-                        makers(k, u)
-                    }
-                }
-            }
-            PuntenBol(uitkomst: u, live: live)
-        }
-        .padding(.vertical, ik ? 2 : 3)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func makers(_ k: Voorspelling.Makers, _ u: PouleKern.Uitkomst?) -> some View {
-        let n: (String) -> String = { $0.isEmpty ? "–" : (PouleKern.gedeeld.isEigenDoelpunt($0) ? "Eigen doelpunt" : $0) }
-        return HStack(spacing: 3) {
-            Text(n(k.h)).foregroundStyle(u?.hitH == true ? Color.green : Color.secondary)
-            Text("/").foregroundStyle(.secondary)
-            Text(n(k.a)).foregroundStyle(u?.hitA == true ? Color.green : Color.secondary)
-        }
-        .font(.caption)
-        .lineLimit(1)
     }
 }
 

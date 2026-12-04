@@ -20,7 +20,7 @@ struct ThuisScherm: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    if let seizoen = seizoenTekst { Bovenkop(tekst: seizoen) }
+                    if let jaren = data.seizoenJaren { Bovenkop(tekst: "Seizoen \(jaren)") }
                     (Text("Tweede Divisie ") + Text("Poule").foregroundStyle(Color.poule))
                         .font(.largeTitle.weight(.bold))
                         .accessibilityAddTraits(.isHeader)
@@ -51,14 +51,6 @@ struct ThuisScherm: View {
         .sheet(item: $leesTekst) { keuze in
             TekstScherm(keuze: keuze)
         }
-    }
-
-    /// "Seizoen 2026/27", uit de datum van de eerste wedstrijd.
-    private var seizoenTekst: String? {
-        guard let r = data.rondeNummers.first, let d = data.wedstrijden(r).first?.date,
-              let jaar = Int(d.prefix(4)), let maand = Int(d.dropFirst(5).prefix(2)) else { return nil }
-        let begin = maand < 7 ? jaar - 1 : jaar
-        return "Seizoen \(begin)/\(String(format: "%02d", (begin + 1) % 100))"
     }
 
     // MARK: - Volgorde

@@ -46,7 +46,8 @@ struct WedstrijdKaart: View {
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity)
             }
-            if data.heeftVerslag(ronde, m) {
+            // ingeklapt toont de webapp geen verslagknop; die komt terug bij uitklappen
+            if data.heeftVerslag(ronde, m) && !ingeklapt {
                 Button {
                     nav.openVerslag(ronde, m.id)
                 } label: {

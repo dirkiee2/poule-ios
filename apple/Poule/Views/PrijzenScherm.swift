@@ -55,7 +55,7 @@ struct PrijzenVenster: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .pouleAchtergrond()
             .navigationTitle(prijzen.soort == "eind" ? "Eindprijzen" : "Prijzen halverwege")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -84,7 +84,7 @@ struct PrijzenVenster: View {
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Color(.tertiarySystemFill), in: .capsule)
+                        .background(Color.vlak, in: .capsule)
                 }
             }
             if !z.tekst.isEmpty { Text(z.tekst).font(.subheadline) }

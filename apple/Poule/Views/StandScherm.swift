@@ -49,7 +49,7 @@ struct StandScherm: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
         }
-        .background(Color(.systemGroupedBackground))
+        .pouleAchtergrond()
         .navigationTitle("Stand")
         .animation(.snappy, value: modus)
     }
@@ -244,13 +244,13 @@ private struct StandRegel: View {
         let ik = rij.p == data.ik
         HStack(spacing: 6) {
             Text("\(rij.rank)")
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(.title3.weight(.bold).monospacedDigit())
                 .frame(width: Maat.plek, alignment: .leading)
             VerschilLabel(verschil: verschil, tonen: toonVerschil)
                 .frame(width: Maat.verschil, alignment: .leading)
             Letter(speler: rij.p)
-            Text(ik ? "\(data.naam(rij.p)) (jij)" : data.naam(rij.p))
-                .font(.subheadline.weight(ik ? .semibold : .regular))
+            Text(data.naam(rij.p))
+                .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
             if rij.medals > 0 {
                 Medaille(aantal: rij.medals)
@@ -263,7 +263,7 @@ private struct StandRegel: View {
                     .frame(width: Maat.kolom, alignment: .trailing)
             }
             Text("\(rij.pts)")
-                .font(.subheadline.weight(.bold).monospacedDigit())
+                .font(.title3.weight(.bold).monospacedDigit())
                 .frame(width: Maat.totaal, alignment: .trailing)
                 .contentTransition(.numericText())
             Image(systemName: "chevron.right")
@@ -272,7 +272,7 @@ private struct StandRegel: View {
         }
         .padding(.vertical, 7)
         .padding(.horizontal, 6)
-        .background(ik ? Color.poule.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
+        .background(ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 10))
         .contentShape(.rect)
         .onTapGesture { nav.openDeelnemer(rij.p) }
         .accessibilityElement(children: .ignore)
@@ -322,21 +322,14 @@ struct Letter: View {
             } else {
                 Text(String(data.naam(speler).prefix(1)).uppercased())
                     .font(.system(size: maat * 0.46, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.poule)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(kleur)
+                    .background(Color.vlak)
             }
         }
         .frame(width: maat, height: maat)
         .clipShape(.circle)
         .accessibilityHidden(true)
-    }
-
-    private var kleur: Color {
-        let kleuren: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .indigo, .brown]
-        var h: Int = 0
-        for u in data.naam(speler).unicodeScalars { h = (h &* 31 &+ Int(u.value)) & 0xffff }
-        return kleuren[h % kleuren.count]
     }
 }
 

@@ -68,7 +68,7 @@ struct DeelnemerVenster: View {
                 .padding(.horizontal)
                 .padding(.bottom, 20)
             }
-            .background(Color(.systemGroupedBackground))
+            .pouleAchtergrond()
             .navigationTitle(p == data.ik ? "\(data.naam(p)) (jij)" : data.naam(p))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -167,7 +167,7 @@ private struct VormRij: View {
     }
 
     private func achtergrond(_ x: PouleData.DeelnemerRonde) -> Color {
-        x.medaille ? PuntenBol.goud.opacity(0.35) : Color(.tertiarySystemFill)
+        x.medaille ? PuntenBol.goud.opacity(0.35) : Color.vlak
     }
 }
 
@@ -181,7 +181,7 @@ private struct BesteSlechtste: View {
             HStack(spacing: 10) {
                 blok("Beste ronde", beste, Color.green.opacity(0.15))
                 if let slechtste, slechtste.r != beste.r {
-                    blok("Slechtste ronde", slechtste, Color(.tertiarySystemFill))
+                    blok("Slechtste ronde", slechtste, Color.vlak)
                 }
             }
         } else {
@@ -305,8 +305,8 @@ private struct VoltrefferRegel: View {
                 Text("Ronde \(v.r) · \(Tijd.datumKort(v.m.date))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text(v.m.home).font(.subheadline)
-                Text(v.m.away).font(.subheadline)
+                ClubNaam(club: v.m.home, maat: 18).font(.subheadline)
+                ClubNaam(club: v.m.away, maat: 18).font(.subheadline)
                 Text(v.goals >= 4 ? "Precies goed voorspeld · \(v.goals) doelpunten!" : "Precies goed voorspeld")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -403,7 +403,7 @@ struct DeelnemerRondeScherm: View {
             .padding(.horizontal)
             .padding(.bottom, 20)
         }
-        .background(Color(.systemGroupedBackground))
+        .pouleAchtergrond()
         .navigationTitle("\(data.naam(p)) · ronde \(r)")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -425,8 +425,8 @@ private struct VoorspellingRegel: View {
                 Text(kop)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text(m.home).font(.subheadline)
-                Text(m.away).font(.subheadline)
+                ClubNaam(club: m.home, maat: 18).font(.subheadline)
+                ClubNaam(club: m.away, maat: 18).font(.subheadline)
                 Text(onder(ps, v, c))
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -38,7 +38,8 @@ Lokaal kan alleen de Liquid Glass-controle draaien:
 | `State/Klassement.swift` | Stand, rondewinnaars, rondes die bezig zijn (punten uit `punten.mjs`). |
 | `State/ThuisGegevens.swift`, `CompetitieGegevens.swift`, `DeelnemerGegevens.swift`, `VerslagGegevens.swift`, `StatistiekGegevens.swift` | Rekenwerk per scherm (namen van de webapp-functies staan erbij). |
 | `State/Proefdata.swift` | Verzonnen gegevens voor `-pouleProef YES` (tests en schermafbeeldingen). |
-| `Views/AppShell.swift` | Tabbalk, `Navigatie` (tabblad, vensters van deelnemer/verslag/club). |
+| `Views/AppShell.swift` | Tabbalk, `Navigatie` (tabblad, vensters van deelnemer/verslag/club). Rechtsboven jouw letter/foto met tandwieltje (`EigenKnop`) naar Instellingen. |
+| `Views/Stijl.swift` | Vormgeving zoals de webapp ("rustig en strak"): `pouleAchtergrond()` (achtergrond met gloed in de accentkleur, `applyLook`), `kaartStijl()` (dekkende kaart, dunne rand, zachte schaduw), kleuren `Color.kaart`/`lijn`/`vlak`/`pouleZacht`, `LiveLabel`, `WvddTag`, `ClubNaam` en `ClubLogo`. Clublogo's staan **niet** in deze (openbare) repository: `ClubLogos` haalt ze bij gebruik op van de webapp zelf (`https://<projectID>.web.app/logos/<slug>.png`, projectID uit GoogleService-Info), verkleint ze tot 120 px en bewaart ze in Caches; zonder logo een rondje met beginletters (`initials`). Glas blijft alleen voor balken en knoppen erboven. Tests `StijlTests`. |
 | `Views/ThuisScherm.swift`, `RondeScherm.swift`, `StandScherm.swift` (+ `StatistiekScherm.swift`), `CompetitieScherm.swift` | De vier tabbladen. |
 | `Views/DeelnemerVenster.swift`, `VerslagVenster.swift`, `ClubVenster.swift` | Vensters (systeemvellen). |
 | `State/ReactieGegevens.swift`, `Views/ReactieVenster.swift` | Reacties bij begonnen wedstrijden (`reacties/08_<naam>`: emoji's `e`, opmerkingen `c`), balk onder `WedstrijdKaart`. `-pouleReacties 08-1` opent het venster. |

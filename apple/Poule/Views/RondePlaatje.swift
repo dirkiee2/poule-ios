@@ -24,7 +24,7 @@ struct RondePlaatjeVenster: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .pouleAchtergrond()
             .navigationTitle("Rondeoverzicht")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

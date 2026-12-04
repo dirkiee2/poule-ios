@@ -78,7 +78,7 @@ struct VerloopKaart: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(op ? Color.poule.opacity(0.16) : Color(.tertiarySystemFill), in: .capsule)
+            .background(op ? Color.poule.opacity(0.16) : Color.vlak, in: .capsule)
             .opacity(op ? 1 : 0.6)
         }
         .buttonStyle(.plain)

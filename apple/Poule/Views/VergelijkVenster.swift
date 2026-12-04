@@ -41,7 +41,7 @@ struct VergelijkVenster: View {
                 .padding(.horizontal)
                 .padding(.bottom, 20)
             }
-            .background(Color(.systemGroupedBackground))
+            .pouleAchtergrond()
             .navigationTitle("Ronde \(r)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -224,7 +224,7 @@ private struct SeizoenVergelijk: View {
                                 }
                                 .frame(minWidth: 40)
                                 .padding(.vertical, 6)
-                                .background(x.r == huidig ? Color.poule.opacity(0.15) : Color(.tertiarySystemFill),
+                                .background(x.r == huidig ? Color.poule.opacity(0.15) : Color.vlak,
                                             in: .rect(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)

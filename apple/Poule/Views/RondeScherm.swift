@@ -102,7 +102,7 @@ struct RondeScherm: View {
             .padding(.vertical, 8)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color(.systemGroupedBackground))
+        .pouleAchtergrond()
         .navigationTitle("Ronde \(r)")
         .toolbarTitleMenu {
             ForEach(data.rondeNummers.reversed(), id: \.self) { n in
@@ -273,6 +273,23 @@ private struct RondeKop: View {
     }
 }
 
+/// Rijtje stipjes: groen per deelnemer die al heeft ingevuld (`.dots` in de webapp).
+struct IngevuldStipjes: View {
+    let aantal: Int
+    let totaal: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<max(totaal, 0), id: \.self) { i in
+                Circle()
+                    .fill(i < aantal ? Color.green : Color.vlak)
+                    .frame(width: 6, height: 6)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct Pilletje: View {
     let tekst: String
     let kleur: Color
@@ -298,19 +315,28 @@ private struct OpenKaart: View {
     let volgende: (RondeScherm.Veld) -> Void
 
     var body: some View {
-        Kaart {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(kop)
-                    .font(.subheadline.weight(.semibold))
+                Bovenkop(tekst: kop)
                 Spacer()
                 Text(Tijd.nogTekst(aftrap - Tijd.nuMs(data.tik)))
-                    .font(.subheadline)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .padding(.bottom, 4)
-            ForEach(Array(wedstrijden.enumerated()), id: \.element.id) { i, m in
-                if i > 0 { Divider().padding(.vertical, 6) }
-                InvulRij(ronde: ronde, wedstrijd: m, veld: veld, volgende: volgende)
+            .padding(.horizontal, 6)
+            Kaart {
+                ForEach(Array(wedstrijden.enumerated()), id: \.element.id) { i, m in
+                    if i > 0 && !m.isWvdD && !wedstrijden[i - 1].isWvdD { Divider().padding(.vertical, 6) }
+                    if m.isWvdD {
+                        InvulRij(ronde: ronde, wedstrijd: m, veld: veld, volgende: volgende)
+                            .padding(12)
+                            .background(Color.pouleZacht, in: .rect(cornerRadius: 16))
+                            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.poule.opacity(0.6), lineWidth: 1) }
+                            .padding(.vertical, 4)
+                    } else {
+                        InvulRij(ronde: ronde, wedstrijd: m, veld: veld, volgende: volgende)
+                    }
+                }
             }
         }
     }
@@ -334,41 +360,45 @@ private struct InvulRij: View {
         let (h, a) = data.vakjes(ronde, m)
         VStack(alignment: .leading, spacing: 10) {
             if m.isWvdD {
-                Label("Wedstrijd van de Dag", systemImage: "star.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
+                WvddTag().frame(maxWidth: .infinity)
             }
-            HStack(spacing: 8) {
-                Text(m.home)
-                    .font(.subheadline.weight(.medium))
-                    .multilineTextAlignment(.trailing)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                scoreVeld(h, uit: false)
-                Text("–").foregroundStyle(.secondary)
-                scoreVeld(a, uit: true)
-                Text(m.away)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .top, spacing: 8) {
+                ploeg(m.home)
+                HStack(spacing: 6) {
+                    scoreVeld(h, uit: false)
+                    Text("–").foregroundStyle(.secondary)
+                    scoreVeld(a, uit: true)
+                }
+                ploeg(m.away)
             }
             if m.isWvdD {
                 MakerKeuzes(ronde: ronde, wedstrijd: m, thuisGoals: Int(h), uitGoals: Int(a))
             }
             HStack(spacing: 6) {
-                if opgeslagen(h, a) {
-                    Label("Opgeslagen", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                        .labelStyle(.titleAndIcon)
-                }
-                Spacer()
+                IngevuldStipjes(aantal: aantalIngevuld, totaal: data.spelers.count)
                 Text("\(aantalIngevuld) van \(data.spelers.count) ingevuld")
                     .foregroundStyle(.secondary)
+                if opgeslagen(h, a) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .accessibilityLabel("Opgeslagen")
+                }
             }
             .font(.caption)
+            .frame(maxWidth: .infinity)
         }
+    }
+
+    private func ploeg(_ club: String) -> some View {
+        VStack(spacing: 6) {
+            ClubLogo(club: club, maat: 30)
+            Text(club)
+                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var aantalIngevuld: Int {
@@ -397,7 +427,7 @@ private struct InvulRij: View {
             .multilineTextAlignment(.center)
             .font(.title3.weight(.semibold).monospacedDigit())
             .frame(width: 46, height: 44)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10))
+            .background(Color.vlak, in: .rect(cornerRadius: 10))
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(veld.wrappedValue == v ? Color.poule : .clear, lineWidth: 2)

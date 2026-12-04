@@ -13,17 +13,19 @@ final class Weergave {
         let naam: String
         let licht: UInt32
         let donker: UInt32
+        /// Tint (0–360) voor de gloed in de achtergrond (`h` in `ACCENTS`).
+        var h: Double = 211
     }
 
     /// Zelfde kleuren als `ACCENTS` in de webapp (licht- en donkerversie).
     static let accenten: [Accent] = [
-        Accent(id: "blauw", naam: "Blauw", licht: 0x0A66E0, donker: 0x5AA9FF),
-        Accent(id: "groen", naam: "Groen", licht: 0x12804A, donker: 0x3DD68C),
-        Accent(id: "turquoise", naam: "Turquoise", licht: 0x0B7F87, donker: 0x3DD6DE),
-        Accent(id: "paars", naam: "Paars", licht: 0x6A45DB, donker: 0xA58BFF),
-        Accent(id: "roze", naam: "Roze", licht: 0xC42A78, donker: 0xFF7EB8),
-        Accent(id: "rood", naam: "Rood", licht: 0xC8202F, donker: 0xFF6B78),
-        Accent(id: "oranje", naam: "Oranje", licht: 0xC2500C, donker: 0xFF8A4C),
+        Accent(id: "blauw", naam: "Blauw", licht: 0x0A66E0, donker: 0x5AA9FF, h: 211),
+        Accent(id: "groen", naam: "Groen", licht: 0x12804A, donker: 0x3DD68C, h: 145),
+        Accent(id: "turquoise", naam: "Turquoise", licht: 0x0B7F87, donker: 0x3DD6DE, h: 184),
+        Accent(id: "paars", naam: "Paars", licht: 0x6A45DB, donker: 0xA58BFF, h: 258),
+        Accent(id: "roze", naam: "Roze", licht: 0xC42A78, donker: 0xFF7EB8, h: 330),
+        Accent(id: "rood", naam: "Rood", licht: 0xC8202F, donker: 0xFF6B78, h: 356),
+        Accent(id: "oranje", naam: "Oranje", licht: 0xC2500C, donker: 0xFF8A4C, h: 24),
     ]
 
     static let themas: [(String, String)] = [("auto", "Automatisch"), ("light", "Licht"), ("dark", "Donker")]
@@ -45,6 +47,8 @@ final class Weergave {
     }
 
     var kleur: Color { Self.kleur(accent) }
+
+    var tint: Double { (Self.accenten.first { $0.id == accent } ?? Self.accenten[0]).h }
 
     static func kleur(_ id: String) -> Color {
         let a = accenten.first { $0.id == id } ?? accenten[0]

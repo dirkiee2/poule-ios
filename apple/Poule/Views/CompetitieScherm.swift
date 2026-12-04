@@ -32,7 +32,7 @@ struct CompetitieScherm: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
         }
-        .background(Color(.systemGroupedBackground))
+        .pouleAchtergrond()
         .navigationTitle("Competitie")
         .task { data.volgSeizoen("topscorers") }
     }
@@ -104,10 +104,10 @@ private struct ClubStand: View {
 }
 
 private enum ClubMaat {
-    static let plek: CGFloat = 22
+    static let plek: CGFloat = 26
     static let getal: CGFloat = 28
     static let saldo: CGFloat = 34
-    static let vorm: CGFloat = 58
+    static let pijl: CGFloat = 8
 }
 
 private struct ClubKop: View {
@@ -119,7 +119,7 @@ private struct ClubKop: View {
             Text("GS").frame(width: ClubMaat.getal, alignment: .trailing)
             Text("DS").frame(width: ClubMaat.saldo, alignment: .trailing)
             Text("Ptn").frame(width: ClubMaat.getal, alignment: .trailing)
-            Text("Vorm").frame(width: ClubMaat.vorm, alignment: .trailing)
+            Color.clear.frame(width: ClubMaat.pijl, height: 1)
         }
         .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
@@ -135,36 +135,47 @@ private struct ClubRegel: View {
     var body: some View {
         HStack(spacing: 6) {
             Text("\(rij.pos)")
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(.title3.weight(.bold).monospacedDigit())
                 .frame(width: ClubMaat.plek, alignment: .leading)
-            HStack(spacing: 4) {
-                Text(rij.club)
-                    .font(.subheadline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                if rij.live { LiveStip() }
+            ClubLogo(club: rij.club, maat: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(rij.club)
+                        .font(.subheadline)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                    if rij.live { LivePil() }
+                }
                 if verschil > 0 {
-                    Text("▲\(verschil)").font(.caption2).foregroundStyle(.green)
+                    Text("▲\(verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.green)
                 } else if verschil < 0 {
-                    Text("▼\(-verschil)").font(.caption2).foregroundStyle(.red)
+                    Text("▼\(-verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.red)
                 }
             }
             Spacer(minLength: 2)
             Text("\(rij.gs)")
                 .frame(width: ClubMaat.getal, alignment: .trailing)
-                .foregroundStyle(.secondary)
             Text(saldoTekst)
+                .font(.caption.monospacedDigit())
                 .frame(width: ClubMaat.saldo, alignment: .trailing)
                 .foregroundStyle(.secondary)
             Text("\(rij.pts)")
-                .fontWeight(.bold)
+                .font(.title3.weight(.bold).monospacedDigit())
                 .frame(width: ClubMaat.getal, alignment: .trailing)
-            VormBolletjes(vorm: Array(rij.vorm.suffix(5)))
-                .frame(width: ClubMaat.vorm, alignment: .trailing)
+            Image(systemName: "chevron.right")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.tertiary)
+                .frame(width: ClubMaat.pijl)
         }
         .font(.subheadline.monospacedDigit())
-        .padding(.vertical, 5)
-        .background(rij.pos == 1 ? Color.poule.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
+        .padding(.vertical, 7)
+        .padding(.horizontal, 6)
+        .background(rij.pos == 1 ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 8))
+        .overlay(alignment: .leading) {
+            if rij.live {
+                RoundedRectangle(cornerRadius: 1.5).fill(Color.red.opacity(0.75)).frame(width: 3).padding(.vertical, 2)
+            }
+        }
         .contentShape(.rect)
         .onTapGesture { nav.openClub(rij.club) }
         .accessibilityElement(children: .ignore)
@@ -185,36 +196,17 @@ private struct ClubRegel: View {
     }
 }
 
-private struct LiveStip: View {
+/// Klein rood "LIVE"-label achter een club die nu speelt.
+private struct LivePil: View {
     var body: some View {
-        Circle()
-            .fill(.red)
-            .frame(width: 6, height: 6)
+        Text("LIVE")
+            .font(.system(size: 9, weight: .bold))
+            .tracking(0.4)
+            .foregroundStyle(.red)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(Color.red.opacity(0.12), in: .capsule)
             .accessibilityHidden(true)
-    }
-}
-
-/// Laatste vijf uitslagen: groen winst, grijs gelijk, rood verlies.
-private struct VormBolletjes: View {
-    let vorm: [Character]
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(Array(vorm.enumerated()), id: \.offset) { _, f in
-                Circle()
-                    .fill(kleur(f))
-                    .frame(width: 8, height: 8)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func kleur(_ f: Character) -> Color {
-        switch f {
-        case "W": .green
-        case "V": .red
-        default: Color(.systemGray3)
-        }
     }
 }
 
@@ -337,9 +329,12 @@ private struct TopRegel: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(rij.naam)
                     .font(.subheadline.weight(.semibold))
-                Text(rij.club)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 5) {
+                    ClubLogo(club: rij.club, maat: 16)
+                    Text(rij.club)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 if !door.isEmpty {
                     Text("Voorspeld door " + door.map { naam($0) }.joined(separator: ", "))
                         .font(.caption)
@@ -585,6 +580,7 @@ private struct EindstandRegel: View {
             Text("\(i + 1)")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .frame(width: 22, alignment: .leading)
+            if !club.isEmpty { ClubLogo(club: club, maat: 20) }
             Text(club.isEmpty ? "–" : club)
                 .font(.subheadline)
                 .foregroundStyle(club.isEmpty ? .secondary : .primary)

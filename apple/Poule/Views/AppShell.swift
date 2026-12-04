@@ -159,9 +159,12 @@ struct AppShell: View {
                         inhoud(item)
                             .toolbar {
                                 ToolbarItem(placement: .topBarTrailing) {
-                                    Button("Instellingen", systemImage: "gearshape") {
+                                    Button {
                                         toonInstellingen = true
+                                    } label: {
+                                        EigenKnop(speler: data.ik)
                                     }
+                                    .accessibilityLabel("Instellingen")
                                 }
                             }
                     }
@@ -221,6 +224,23 @@ extension AppShell {
     }
 }
 
+/// Knop naar Instellingen: jouw letter of foto met een tandwieltje (`setbtn.avatar` in de webapp).
+private struct EigenKnop: View {
+    let speler: String
+
+    var body: some View {
+        Letter(speler: speler, maat: 30)
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .padding(1.5)
+                    .background(Color.kaart, in: .circle)
+                    .offset(x: 3, y: 3)
+            }
+    }
+}
+
 /// Effen kaart in de inhoudslaag (bewust geen glas).
 struct Kaart<Inhoud: View>: View {
     @ViewBuilder var inhoud: Inhoud
@@ -231,7 +251,7 @@ struct Kaart<Inhoud: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+        .kaartStijl()
     }
 }
 

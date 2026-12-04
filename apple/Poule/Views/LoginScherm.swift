@@ -33,7 +33,7 @@ struct LoginScherm: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color(.systemGroupedBackground))
+            .pouleAchtergrond()
             .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -109,7 +109,7 @@ struct LoginScherm: View {
                     .padding()
             }
         }
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .kaartStijl(hoek: 16)
     }
 
     @ViewBuilder

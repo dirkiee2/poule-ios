@@ -247,7 +247,7 @@ struct BeheerClaude: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.systemGroupedBackground))
+                .pouleAchtergrond()
         }
         .task {
             if data.inzicht == nil { await data.laadInzicht() }

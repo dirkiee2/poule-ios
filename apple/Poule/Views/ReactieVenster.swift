@@ -188,7 +188,7 @@ private struct VoorspellingReactie: View {
                             Text(e)
                                 .font(.title3)
                                 .frame(width: 40, height: 34)
-                                .background(mijn == e ? Color.poule.opacity(0.22) : Color(.tertiarySystemFill),
+                                .background(mijn == e ? Color.poule.opacity(0.22) : Color.vlak,
                                             in: .rect(cornerRadius: 10))
                         }
                         .buttonStyle(.plain)

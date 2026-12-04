@@ -110,7 +110,7 @@ struct GelukKaart: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 14))
+            .background(Color.vlak, in: .rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
     }

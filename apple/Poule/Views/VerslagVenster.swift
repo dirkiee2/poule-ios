@@ -23,7 +23,7 @@ struct VerslagVenster: View {
                     ContentUnavailableView("Wedstrijd niet gevonden", systemImage: "questionmark.circle")
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .pouleAchtergrond()
             .navigationTitle("Wedstrijdverslag")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -85,17 +85,23 @@ private struct VerslagKop: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(alignment: .center, spacing: 8) {
-                Text(m.home)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                VStack(spacing: 6) {
+                    ClubLogo(club: m.home, maat: 40)
+                    Text(m.home)
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
                 Text(s.map { "\($0.0) – \($0.1)" } ?? "– : –")
                     .font(.largeTitle.weight(.bold).monospacedDigit())
                     .fixedSize()
-                Text(m.away)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                VStack(spacing: 6) {
+                    ClubLogo(club: m.away, maat: 40)
+                    Text(m.away)
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
             }
             let st = statusTekst
             if !st.isEmpty {
@@ -353,7 +359,7 @@ private struct OpstellingKaart: View {
     var body: some View {
         Kaart {
             HStack {
-                Text(club).font(.headline)
+                ClubNaam(club: club, maat: 22).font(.headline)
                 Spacer()
                 if !o.formatie.isEmpty {
                     Text(o.formatie.map(String.init).joined(separator: "-"))

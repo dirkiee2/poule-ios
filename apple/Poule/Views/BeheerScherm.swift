@@ -169,7 +169,7 @@ private struct BeheerWedstrijdSectie: View {
             .multilineTextAlignment(.center)
             .font(.title3.weight(.semibold).monospacedDigit())
             .frame(width: 44, height: 40)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10))
+            .background(Color.vlak, in: .rect(cornerRadius: 10))
             .onChange(of: v.wrappedValue) { _, n in
                 let f = String(n.filter(\.isNumber).prefix(2))
                 if f != n { v.wrappedValue = f }

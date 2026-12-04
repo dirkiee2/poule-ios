@@ -19,10 +19,17 @@ struct ThuisScherm: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("\(Tijd.groet(data.tik)), \(data.naam(naam))")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let seizoen = seizoenTekst { Bovenkop(tekst: seizoen) }
+                    (Text("Tweede Divisie ") + Text("Poule").foregroundStyle(Color.poule))
+                        .font(.largeTitle.weight(.bold))
+                        .accessibilityAddTraits(.isHeader)
+                    (Text("\(Tijd.groet(data.tik)), ") + Text(data.naam(naam)).fontWeight(.semibold).foregroundStyle(.primary))
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 4)
+                }
+                .padding(.horizontal, 4)
                 if !data.geladen {
                     ProgressView("Laden…")
                         .frame(maxWidth: .infinity)
@@ -36,12 +43,21 @@ struct ThuisScherm: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
         }
-        .background(Color(.systemGroupedBackground))
+        .pouleAchtergrond()
         .navigationTitle("Tweede Divisie Poule")
+        .toolbar(removing: .title)
         .task(id: data.rondeNummers) { volgTeksten() }
         .sheet(item: $leesTekst) { keuze in
             TekstScherm(keuze: keuze)
         }
+    }
+
+    /// "Seizoen 2026/27", uit de datum van de eerste wedstrijd.
+    private var seizoenTekst: String? {
+        guard let r = data.rondeNummers.first, let d = data.wedstrijden(r).first?.date,
+              let jaar = Int(d.prefix(4)), let maand = Int(d.dropFirst(5).prefix(2)) else { return nil }
+        let begin = maand < 7 ? jaar - 1 : jaar
+        return "Seizoen \(begin)/\(String(format: "%02d", (begin + 1) % 100))"
     }
 
     // MARK: - Volgorde
@@ -129,7 +145,7 @@ struct Bovenkop: View {
         Text(tekst.uppercased())
             .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
-            .kerning(0.4)
+            .kerning(0.8)
     }
 }
 
@@ -166,11 +182,11 @@ private struct ThuisLive: View {
         let stand = parseScore(l?.score)
         let status: String = statusTekst(l)
         return HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(m.home).lineLimit(1)
-                Text(m.away).lineLimit(1)
+            VStack(alignment: .leading, spacing: 8) {
+                ClubNaam(club: m.home)
+                ClubNaam(club: m.away)
             }
-            .font(.subheadline)
+            .font(.subheadline.weight(.medium))
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(stand.map { "\($0.0)–\($0.1)" } ?? "–")
@@ -194,20 +210,6 @@ extension ThuisLive {
         if l.status == "rust" { return "rust" }
         if l.status == "klaar" { return "afgelopen" }
         return ""
-    }
-}
-
-struct LiveLabel: View {
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(.white).frame(width: 6, height: 6)
-            Text("LIVE")
-        }
-        .font(.caption.weight(.bold))
-        .foregroundStyle(.white)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(.red, in: .capsule)
     }
 }
 
@@ -255,11 +257,13 @@ private struct ThuisVolgende: View {
                 }
                 if let wv = open.first(where: \.isWvdD) {
                     Divider().padding(.vertical, 6)
-                    Label("Wedstrijd van de Dag", systemImage: "star.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.orange)
-                    Text("\(wv.home) – \(wv.away)")
-                        .font(.subheadline.weight(.medium))
+                    WvddTag()
+                    HStack(spacing: 8) {
+                        ClubNaam(club: wv.home)
+                        Text("–")
+                        ClubNaam(club: wv.away, logoRechts: true)
+                    }
+                    .font(.subheadline.weight(.semibold))
                     Text("\(Tijd.datumKort(wv.date)) · \(wv.time.isEmpty ? Tijd.standaardAftrap : wv.time)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -269,7 +273,7 @@ private struct ThuisVolgende: View {
                     HStack(spacing: 3) {
                         ForEach(st, id: \.p) { x in
                             Circle()
-                                .fill(x.klaar ? Color.green : Color(.tertiarySystemFill))
+                                .fill(x.klaar ? Color.green : Color.vlak)
                                 .frame(width: 8, height: 8)
                         }
                     }
@@ -396,7 +400,9 @@ private struct ThuisStand: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .frame(minWidth: 52)
+            .foregroundStyle(Color.poule)
+            .frame(minWidth: 60, minHeight: 64)
+            .background(Color.pouleZacht, in: .rect(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(mijn.pts) punten")
                     .font(.headline)
@@ -627,7 +633,7 @@ struct TekstScherm: View {
                     .padding()
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .pouleAchtergrond()
             .navigationTitle("\(keuze.soort) · ronde \(keuze.r)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -648,12 +654,12 @@ struct TekstScherm: View {
         let stand = parseScore(m.result)
         return Kaart {
             HStack {
-                Text(m.home).font(.subheadline.weight(.semibold))
+                ClubNaam(club: m.home).font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(midden(m, stand))
                     .font(.subheadline.weight(.bold).monospacedDigit())
                 Spacer()
-                Text(m.away).font(.subheadline.weight(.semibold))
+                ClubNaam(club: m.away, logoRechts: true).font(.subheadline.weight(.semibold))
             }
             if m.isWvdD {
                 Label("Wedstrijd van de Dag", systemImage: "star.fill")

@@ -68,7 +68,7 @@ private struct SpelerKeuzes: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(on ? Color.poule.opacity(0.15) : Color(.tertiarySystemFill), in: .capsule)
+                        .background(on ? Color.poule.opacity(0.15) : Color.vlak, in: .capsule)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -266,7 +266,7 @@ private struct WeetjeKaart: View {
             }
             .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
             .padding(12)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+            .kaartStijl(hoek: 16)
         }
         .buttonStyle(.plain)
     }

@@ -19,6 +19,11 @@ struct ClubVenster: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    VStack(spacing: 8) {
+                        ClubLogo(club: club, maat: 64)
+                        Text(club).font(.title2.weight(.bold)).multilineTextAlignment(.center)
+                    }
+                    .padding(.top, 4)
                     if let rij { ClubKopje(rij: rij) }
                     Picker("Onderdeel", selection: $deel) {
                         Text("Uitslagen").tag(Deel.uitslagen)
@@ -51,8 +56,7 @@ struct ClubVenster: View {
                 .padding(.horizontal)
                 .padding(.bottom, 20)
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle(club)
+            .pouleAchtergrond()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -126,7 +130,7 @@ private struct UitslagRegel: View {
                     Text("Ronde \(r) · " + Tijd.datumKort(m.date) + " · " + (thuis ? "thuis" : "uit"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(thuis ? m.away : m.home).font(.subheadline)
+                    ClubNaam(club: thuis ? m.away : m.home, maat: 18).font(.subheadline)
                 }
                 Spacer()
                 Text("\(s.0)-\(s.1)").font(.headline.monospacedDigit())
@@ -168,7 +172,7 @@ private struct ProgrammaRegel: View {
                 Text("Ronde \(r) · " + (thuis ? "thuis" : "uit"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text(thuis ? m.away : m.home).font(.subheadline)
+                ClubNaam(club: thuis ? m.away : m.home, maat: 18).font(.subheadline)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {

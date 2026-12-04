@@ -66,7 +66,7 @@ struct IngelogdScherm: View {
 
     var body: some View {
         Group {
-            if data.proef && UserDefaults.standard.bool(forKey: "pouleWidgets") {
+            if data.proef && !(UserDefaults.standard.string(forKey: "pouleWidgets") ?? "").isEmpty {
                 WidgetVoorbeeld()
             } else {
                 AppShell(naam: naam, start: AppTab.bijOpenen())

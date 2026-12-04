@@ -49,11 +49,12 @@ struct RondeWidgetWeergave: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .systemMedium:
-            HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
                 kop(accent)
                 Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 6) {
+                HStack(alignment: .bottom, spacing: 16) {
                     voortgang(accent)
+                    Spacer(minLength: 0)
                     klaarRegel
                 }
             }
@@ -209,6 +210,7 @@ struct LiveWidgetWeergave: View {
             case .systemMedium:
                 VStack(alignment: .leading, spacing: 8) {
                     kopRegel(w, accent)
+                    Spacer(minLength: 0)
                     HStack(alignment: .center, spacing: 10) {
                         Text(w.h).font(.subheadline.weight(.semibold)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                         Text(w.standTekst)

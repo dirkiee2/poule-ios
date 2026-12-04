@@ -6,11 +6,14 @@ import WidgetKit
 /// fotograferen; zo zie je toch of ze kloppen.
 struct WidgetVoorbeeld: View {
     @Environment(PouleData.self) private var data
+    /// `-pouleWidgets vergrendel`: alleen het vergrendelscherm en de Live Activity (past dan op één scherm)
+    private var alleenVergrendel: Bool { UserDefaults.standard.string(forKey: "pouleWidgets") == "vergrendel" }
 
     var body: some View {
         let m = data.widgetMoment()
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if !alleenVergrendel {
                 Text("Widgets").font(.title.weight(.bold))
                 HStack(spacing: 14) {
                     vak(170, 170) { RondeWidgetWeergave(m: m, familie: .systemSmall) }
@@ -22,6 +25,7 @@ struct WidgetVoorbeeld: View {
                     Spacer(minLength: 0)
                 }
                 vak(354, 170) { RondeWidgetWeergave(m: m, familie: .systemMedium) }
+                }
                 Text("Vergrendelscherm").font(.headline)
                 HStack(spacing: 10) {
                     slot(72, 72) { RondeWidgetWeergave(m: m, familie: .accessoryCircular) }

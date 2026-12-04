@@ -73,6 +73,7 @@ shot 2e-verslag-live light ronde -pouleVerslag 09-4
 shot 5-instellingen light thuis -pouleInstellingen YES
 shot 5b-widgets light thuis -pouleWidgets YES
 shot 5c-widgets-donker dark thuis -pouleWidgets YES
+shot 5d-vergrendelscherm light thuis -pouleWidgets vergrendel
 shot 6-thuis-donker dark thuis
 shot 7-ronde-donker dark ronde
 shot 8-inloggen light thuis -pouleScherm login

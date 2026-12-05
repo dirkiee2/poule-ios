@@ -98,8 +98,7 @@ struct NieuwsVenster: View {
                                     .font(.subheadline.weight(.semibold))
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(Color.kaart, in: .capsule)
-                                    .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+                                    .background(Color.vlak, in: .capsule)
                             }
                         }
                     }

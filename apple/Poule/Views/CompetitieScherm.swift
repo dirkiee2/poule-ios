@@ -8,10 +8,14 @@ struct CompetitieScherm: View {
     @State private var weergave: Weergave = Weergave(rawValue: UserDefaults.standard.string(forKey: "pouleCompetitie") ?? "") ?? .clubs
 
     enum Weergave: String, Hashable { case clubs, topscorers, extra }
+    @State private var zoek = ""
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                if !zoek.trimmingCharacters(in: .whitespaces).isEmpty {
+                    ZoekResultaten(zoek: zoek)
+                } else {
                 Picker("Onderdeel", selection: $weergave) {
                     Text("Clubs").tag(Weergave.clubs)
                     Text("Topscorers").tag(Weergave.topscorers)
@@ -28,13 +32,74 @@ struct CompetitieScherm: View {
                     case .extra: ExtraVoorspellingen()
                     }
                 }
+                }
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
         }
         .pouleAchtergrond()
         .navigationTitle("Competitie")
+        .searchable(text: $zoek, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Club of speler")
         .task { data.volgSeizoen("topscorers") }
+    }
+}
+
+// MARK: - Zoeken
+
+/// Clubs en spelers (uit de selecties) die bij de zoekterm passen. Tik = pagina van de club of speler.
+private struct ZoekResultaten: View {
+    @Environment(PouleData.self) private var data
+    @Environment(\.vensters) private var vensters
+    let zoek: String
+
+    var body: some View {
+        let z = zoek.trimmingCharacters(in: .whitespaces).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        let past: (String) -> Bool = { $0.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current).contains(z) }
+        let clubs = data.clubs.filter(past)
+        let spelers = data.clubs.flatMap { c in data.selectie(c).filter(past).map { (club: c, naam: $0) } }.prefix(40)
+        if clubs.isEmpty && spelers.isEmpty {
+            ContentUnavailableView.search(text: zoek)
+        } else {
+            if !clubs.isEmpty {
+                Kaart {
+                    Text("Clubs").font(.headline)
+                    ForEach(Array(clubs.enumerated()), id: \.element) { i, c in
+                        if i > 0 { Divider() }
+                        rij { vensters.club(c) } label: { ClubNaam(club: c, maat: 26) }
+                    }
+                }
+            }
+            if !spelers.isEmpty {
+                Kaart {
+                    Text("Spelers").font(.headline)
+                    ForEach(Array(spelers.enumerated()), id: \.offset) { i, s in
+                        if i > 0 { Divider() }
+                        rij { vensters.speler(s.club, s.naam) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(s.naam)
+                                HStack(spacing: 5) {
+                                    ClubLogo(club: s.club, maat: 14)
+                                    Text(s.club).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func rij<L: View>(_ actie: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
+        Button(action: actie) {
+            HStack {
+                label()
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .padding(.vertical, 6)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 

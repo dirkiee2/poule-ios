@@ -362,8 +362,7 @@ private struct RondeKop: View {
                             .foregroundStyle(.primary)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
-                            .background(Color.kaart, in: .capsule)
-                            .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+                            .background(Color.vlak, in: .capsule)
                     }
                     if ms.contains(where: { data.magTussenstand($0) }) {
                         Text("Tussenstand bekend? Tik op het potloodje.")
@@ -670,11 +669,13 @@ private struct InvulRij: View {
             .multilineTextAlignment(.center)
             .font(.title3.weight(.semibold).monospacedDigit())
             .frame(width: 46, height: 44)
-            .background(Color.kaart, in: .rect(cornerRadius: 10))
+            .background(Color.vlak, in: .rect(cornerRadius: 12))
             .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(veld.wrappedValue == v ? Color.poule : Color.poule.opacity(0.18), lineWidth: veld.wrappedValue == v ? 2 : 1)
+                if veld.wrappedValue == v {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(Color.poule, lineWidth: 2)
+                }
             }
+            .sensoryFeedback(.selection, trigger: waarde)
             .focused(veld, equals: v)
             .accessibilityLabel("Doelpunten \(ploeg)")
     }

@@ -282,6 +282,12 @@ private struct StandRegel: View {
         .accessibilityLabel(toegankelijk)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { vensters.deelnemer?(rij.p) }
+        .contextMenu {
+            Button("Bekijk \(ik ? "jezelf" : data.naam(rij.p))", systemImage: "person.crop.circle") { vensters.deelnemer?(rij.p) }
+            if !ik {
+                Button("Vergelijk met mij", systemImage: "person.2") { nav.openVergelijk(data.startRonde(), data.ik, rij.p) }
+            }
+        }
     }
 
     private var toegankelijk: String {

@@ -246,6 +246,12 @@ private struct SpelerVak: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button("Bekijk \(ik ? "jezelf" : data.naam(speler))", systemImage: "person.crop.circle") { vensters.deelnemer?(speler) }
+            if !ik {
+                Button("Vergelijk met mij", systemImage: "person.2") { nav.openVergelijk(ronde, data.ik, speler) }
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityHint("Toont de resultaten van deze deelnemer")
     }

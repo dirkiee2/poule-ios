@@ -267,7 +267,6 @@ private struct Scheiding: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
             .background(Color.vlak, in: .capsule)
-            .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
             .frame(maxWidth: .infinity)
             .padding(.top, 10)
             .padding(.bottom, 6)
@@ -304,7 +303,6 @@ private struct GebeurtenisRegel: View {
                     .padding(.vertical, 3)
                     .frame(minWidth: 44)
                     .background(Color.vlak, in: .capsule)
-                    .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
                 if let stand {
                     Text(stand)
                         .font(.footnote.weight(.heavy).monospacedDigit())
@@ -775,7 +773,6 @@ private struct BankBadge<Inhoud: View>: View {
             .padding(.horizontal, 6)
             .frame(height: 18)
             .background(Color.vlak, in: .capsule)
-            .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
     }
 }
 

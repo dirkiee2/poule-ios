@@ -197,6 +197,5 @@ private struct SpelerWedstrijdRegel: View {
             .padding(.horizontal, 7)
             .frame(height: 20)
             .background(Color.vlak, in: .capsule)
-            .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
     }
 }

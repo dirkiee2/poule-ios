@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 /// Venster van één deelnemer (`playerModal` in de webapp): plek, punten, vorm, beste en slechtste ronde,
@@ -229,7 +230,6 @@ private struct BesteSlechtste: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
             .background(Color.kaart, in: .rect(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.lijn, lineWidth: 1) }
         }
         .buttonStyle(.plain)
     }
@@ -244,18 +244,19 @@ private struct Verdeling: View {
         if totaal == 0 {
             Text("Nog geen uitslagen.").font(.subheadline).foregroundStyle(.secondary)
         } else {
-            GeometryReader { geo in
-                HStack(spacing: 2) {
-                    ForEach(lijst, id: \.self) { k in
-                        let n = soorten[k] ?? 0
-                        let breedte: CGFloat = geo.size.width * CGFloat(n) / CGFloat(totaal)
-                        kleur(k)
-                            .frame(width: max(breedte - 2, 2))
-                    }
+            Chart(lijst, id: \.self) { k in
+                SectorMark(angle: .value("Aantal", soorten[k] ?? 0), innerRadius: .ratio(0.62), angularInset: 1.5)
+                    .cornerRadius(4)
+                    .foregroundStyle(kleur(k))
+            }
+            .chartBackground { _ in
+                VStack(spacing: 0) {
+                    Text("\(totaal)").font(.title2.weight(.bold).monospacedDigit())
+                    Text("voorspellingen").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            .frame(height: 14)
-            .clipShape(.capsule)
+            .frame(height: 170)
+            .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(lijst, id: \.self) { k in

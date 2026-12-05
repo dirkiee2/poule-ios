@@ -19,17 +19,6 @@ struct ThuisScherm: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let jaren = data.seizoenJaren { Bovenkop(tekst: "Seizoen \(jaren)") }
-                    (Text("Tweede Divisie ") + Text("Poule").foregroundStyle(Color.poule))
-                        .font(.largeTitle.weight(.bold))
-                        .accessibilityAddTraits(.isHeader)
-                    (Text("\(Tijd.groet(data.tik)), ") + Text(data.naam(naam)).fontWeight(.semibold).foregroundStyle(.primary))
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 4)
-                }
-                .padding(.horizontal, 4)
                 if !data.geladen {
                     ProgressView("Laden…")
                         .frame(maxWidth: .infinity)
@@ -44,9 +33,9 @@ struct ThuisScherm: View {
             .padding(.vertical, 8)
         }
         .pouleAchtergrond()
-        // de grote titel staat zelf bovenaan de inhoud (met "Poule" in de accentkleur); geen tweede titel in de balk
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        // grote systeemtitel met een groet; eronder de naam van de poule en het seizoen
+        .navigationTitle("\(Tijd.groet(data.tik)), \(data.naam(naam))")
+        .navigationSubtitle("Tweede Divisie Poule" + (data.seizoenJaren.map { " · \($0)" } ?? ""))
         .task(id: data.rondeNummers) { volgTeksten() }
         .sheet(item: $leesTekst) { keuze in
             TekstScherm(keuze: keuze)

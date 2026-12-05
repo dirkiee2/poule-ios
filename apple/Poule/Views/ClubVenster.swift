@@ -146,8 +146,7 @@ struct ClubVenster: View {
                 .padding(.bottom, 20)
             }
             .pouleAchtergrond()
-            .navigationTitle(club)
-            .navigationBarTitleDisplayMode(.inline)
+            .scrollTitel(club)
             .sheet(item: $verslag) { k in
                 VerslagVenster(r: k.r, mid: k.mid)
             }

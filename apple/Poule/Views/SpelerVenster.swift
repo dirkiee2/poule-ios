@@ -92,8 +92,7 @@ struct SpelerVenster: View {
                 .padding(.bottom, 20)
             }
             .pouleAchtergrond()
-            .navigationTitle(naam)
-            .navigationBarTitleDisplayMode(.inline)
+            .scrollTitel(naam)
         }
         .task {
             for r in data.rondeNummers where data.rondeHeeftUitslag(r) { data.volgSeizoen(PouleData.verslagId(r)) }

@@ -49,6 +49,34 @@ extension View {
     }
 }
 
+/// Titel in de balk die pas verschijnt als de grote kop van de pagina weggescrold is (zoals in de App Store),
+/// zodat de naam niet twee keer bovenaan staat.
+private struct ScrollTitel: ViewModifier {
+    let titel: String
+    @State private var toon = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { g in
+                g.contentOffset.y + g.contentInsets.top > 70
+            } action: { _, nieuw in
+                withAnimation(.easeInOut(duration: 0.2)) { toon = nieuw }
+            }
+            .navigationTitle(titel)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(titel).font(.headline).lineLimit(1).opacity(toon ? 1 : 0)
+                }
+            }
+    }
+}
+
+extension View {
+    /// Paginatitel die pas in de balk komt na het wegscrollen van de grote kop.
+    func scrollTitel(_ titel: String) -> some View { modifier(ScrollTitel(titel: titel)) }
+}
+
 /// "● LIVE" in rood, zoals in de webapp.
 struct LiveLabel: View {
     var body: some View {

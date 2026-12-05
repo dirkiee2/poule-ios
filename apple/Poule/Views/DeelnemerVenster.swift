@@ -75,8 +75,7 @@ struct DeelnemerVenster: View {
                 .padding(.bottom, 20)
             }
             .pouleAchtergrond()
-            .navigationTitle(data.naam(p))
-            .navigationBarTitleDisplayMode(.inline)
+            .scrollTitel(data.naam(p))
             .navigationDestination(for: RondeKeuze.self) { k in
                 DeelnemerRondeScherm(p: k.p, r: k.r)
             }

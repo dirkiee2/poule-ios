@@ -151,7 +151,7 @@ struct PuntenUitlegVenster: View {
     ]
 
     var body: some View {
-        NavigationStack {
+        PouleStapel {
             List {
                 Section {
                     ForEach(wedstrijd, id: \.0) { r in

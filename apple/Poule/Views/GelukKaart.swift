@@ -147,7 +147,7 @@ struct GelukVenster: View {
         let nul = q.items.count - raak.count
         let plus = raak.filter { $0.netto > 0 }.reduce(0) { $0 + $1.netto }
         let pech = raak.filter { $0.netto < 0 }.reduce(0) { $0 + $1.netto }
-        NavigationStack {
+        PouleStapel {
             List {
                 Section {
                     HStack {
@@ -177,7 +177,6 @@ struct GelukVenster: View {
             }
             .navigationTitle(speler == data.ik ? "Jouw gelukstreffers" : "Gelukstreffers van \(data.naam(speler))")
             .navigationBarTitleDisplayMode(.inline)
-            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sluiten", systemImage: "xmark") { sluit() }

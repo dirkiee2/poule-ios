@@ -15,7 +15,7 @@ struct TussenstandVenster: View {
 
     var body: some View {
         let m = wedstrijd
-        NavigationStack {
+        PouleStapel {
             Form {
                 Section {
                     HStack(spacing: 12) {

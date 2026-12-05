@@ -198,14 +198,17 @@ struct RondeScherm: View {
         HStack {
             Text(titel).font(.headline)
             Spacer()
-            Button(knop, action: actie)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .foregroundStyle(vol ? Color.white : Color.primary)
-                .background(vol ? AnyShapeStyle(Color.poule) : AnyShapeStyle(Color.kaart), in: .capsule)
-                .overlay { Capsule().strokeBorder(vol ? Color.clear : Color.lijn, lineWidth: 1) }
-                .buttonStyle(.plain)
+            if vol {
+                Button(knop, action: actie)
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+            } else {
+                Button(knop, action: actie)
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+            }
         }
         .padding(16)
         .kaartStijl()
@@ -329,13 +332,10 @@ private struct RondeKop: View {
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background(Color.kaart, in: .capsule)
-                        .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
-                        .contentShape(.capsule)
+                        .foregroundStyle(.primary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     .accessibilityLabel("\(n) van \(st.count) klaar")
                     .accessibilityHint("Toont wie er al klaar is")
                 } else {
@@ -347,12 +347,8 @@ private struct RondeKop: View {
                 if !opSlot {
                     Button("Uitleg punten") { toonUitleg = true }
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background(Color.kaart, in: .capsule)
-                        .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
                 }
             }
             .padding(.top, 6)
@@ -407,13 +403,11 @@ private struct RondeKop: View {
         Button(action: actie) {
             Image(systemName: icoon)
                 .font(.subheadline.weight(.semibold))
-                .frame(width: 40, height: 40)
-                .background(Color.kaart, in: .circle)
-                .overlay { Circle().strokeBorder(Color.lijn, lineWidth: 1) }
-                .contentShape(.circle)
+                .frame(width: 28, height: 28)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(uit ? Color.secondary.opacity(0.4) : Color.primary)
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+        .tint(.primary)
         .disabled(uit)
         .accessibilityLabel(label)
     }
@@ -610,12 +604,11 @@ private struct InvulRij: View {
                         Image(systemName: "chevron.right").font(.caption)
                     }
                     .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 11)
-                    .background(Color.vlak, in: .rect(cornerRadius: 12))
-                    .contentShape(.rect)
+                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.roundedRectangle(radius: 12))
+                .tint(.primary)
             }
             HStack(spacing: 6) {
                 IngevuldStipjes(aantal: aantalIngevuld, totaal: data.spelers.count)
@@ -881,6 +874,14 @@ private struct OpslagBalk: View {
             }
         }
         .animation(.snappy, value: tekst)
+        // korte trilling als het is opgeslagen, of als het mislukt
+        .sensoryFeedback(trigger: tekst) { _, _ in
+            switch data.opslag {
+            case .opgeslagen: .success
+            case .fout: .error
+            default: nil
+            }
+        }
         .accessibilityElement(children: .contain)
     }
 

@@ -16,7 +16,7 @@ struct VerslagVenster: View {
 
     var body: some View {
         let m = data.wedstrijden(r).first { $0.id == mid }
-        NavigationStack {
+        PouleStapel {
             ScrollView {
                 if let m {
                     inhoud(m)
@@ -33,7 +33,6 @@ struct VerslagVenster: View {
                     Button("Sluiten", systemImage: "xmark") { sluit() }
                 }
             }
-            .vensterLaag()
         }
         .task {
             data.volgSeizoen(PouleData.verslagId(r))

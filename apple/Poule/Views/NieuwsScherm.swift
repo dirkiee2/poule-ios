@@ -83,7 +83,7 @@ struct NieuwsVenster: View {
     let bericht: PouleData.NieuwsBericht
 
     var body: some View {
-        NavigationStack {
+        PouleStapel {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("\(bericht.bron) · \(Tijd.wanneer(bericht.at))")
@@ -122,7 +122,6 @@ struct NieuwsVenster: View {
             }
             .navigationTitle("Nieuws")
             .navigationBarTitleDisplayMode(.inline)
-            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sluiten", systemImage: "xmark") { sluit() }
@@ -148,7 +147,7 @@ struct NieuwsLijst: View {
         let fav = data.mijnProfiel["fav"] as? String ?? ""
         let clubs = Array(Set(alle.flatMap(\.clubs))).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         let rijen = filter.isEmpty ? alle : data.nieuws(club: filter)
-        NavigationStack {
+        PouleStapel {
             List {
                 Section {
                     ForEach(rijen) { x in
@@ -163,7 +162,6 @@ struct NieuwsLijst: View {
             }
             .navigationTitle("Nieuws")
             .navigationBarTitleDisplayMode(.inline)
-            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {

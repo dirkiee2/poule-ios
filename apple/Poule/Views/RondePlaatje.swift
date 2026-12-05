@@ -9,7 +9,7 @@ struct RondePlaatjeVenster: View {
     @State private var plaatje: Image?
 
     var body: some View {
-        NavigationStack {
+        PouleStapel {
             ScrollView {
                 VStack(spacing: 16) {
                     if let plaatje {

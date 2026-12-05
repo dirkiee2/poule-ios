@@ -594,7 +594,7 @@ struct TekstScherm: View {
     let keuze: ThuisScherm.TekstKeuze
 
     var body: some View {
-        NavigationStack {
+        PouleStapel {
             ScrollView {
                 if let t = data.tekst(keuze.id) {
                     VStack(alignment: .leading, spacing: 14) {
@@ -629,7 +629,6 @@ struct TekstScherm: View {
             .pouleAchtergrond()
             .navigationTitle("\(keuze.soort) · ronde \(keuze.r)")
             .navigationBarTitleDisplayMode(.inline)
-            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Klaar") { sluit() }

@@ -4,7 +4,6 @@ import SwiftUI
 /// (`clubModal` in de webapp, eenvoudige versie). Systeemvel; de inhoud is effen.
 struct ClubVenster: View {
     @Environment(PouleData.self) private var data
-    @Environment(\.dismiss) private var sluit
     let club: String
     @State private var deel: Deel = .overzicht
     @State private var verslag: VerslagKeuze?
@@ -16,7 +15,7 @@ struct ClubVenster: View {
         let wedstrijden = data.clubWedstrijden(club)
         let gespeeld = wedstrijden.filter { parseScore($0.m.result) != nil }
         let komend = wedstrijden.filter { parseScore($0.m.result) == nil }
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 10) {
@@ -147,13 +146,8 @@ struct ClubVenster: View {
                 .padding(.bottom, 20)
             }
             .pouleAchtergrond()
+            .navigationTitle(club)
             .navigationBarTitleDisplayMode(.inline)
-            .vensterLaag()
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Sluiten", systemImage: "xmark") { sluit() }
-                }
-            }
             .sheet(item: $verslag) { k in
                 VerslagVenster(r: k.r, mid: k.mid)
             }
@@ -170,14 +164,10 @@ struct ClubVenster: View {
 
     private func meer(_ t: String, _ actie: @escaping () -> Void) -> some View {
         Button(action: { withAnimation(.snappy) { actie() } }) {
-            Text(t)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(Color.kaart, in: .capsule)
-                .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
+            Text(t).font(.subheadline.weight(.semibold))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
         .padding(.top, 6)
     }
 }

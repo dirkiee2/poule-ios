@@ -38,7 +38,7 @@ struct PrijzenVenster: View {
     let prijzen: PouleData.Prijzen
 
     var body: some View {
-        NavigationStack {
+        PouleStapel {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(prijzen.titel).font(.title2.weight(.bold))
@@ -58,7 +58,6 @@ struct PrijzenVenster: View {
             .pouleAchtergrond()
             .navigationTitle(prijzen.soort == "eind" ? "Eindprijzen" : "Prijzen halverwege")
             .navigationBarTitleDisplayMode(.inline)
-            .vensterLaag()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Sluiten", systemImage: "xmark") { sluit() }

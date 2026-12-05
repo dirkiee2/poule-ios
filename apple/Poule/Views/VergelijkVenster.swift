@@ -25,7 +25,7 @@ struct VergelijkVenster: View {
     var body: some View {
         let tegen = (b.flatMap { $0 != a ? $0 : nil }) ?? data.standaardTegenstander(a)
         let seizoen = data.vergelijkSeizoen(a, tegen)
-        NavigationStack {
+        PouleStapel {
             ScrollView {
                 VStack(spacing: 14) {
                     Kaart {
@@ -44,7 +44,6 @@ struct VergelijkVenster: View {
             .pouleAchtergrond()
             .navigationTitle("Ronde \(r)")
             .navigationBarTitleDisplayMode(.inline)
-            .vensterLaag()
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Vorige ronde", systemImage: "chevron.left") { stap(-1) }

@@ -5,7 +5,6 @@ import SwiftUI
 /// Systeemvel; de inhoud is effen.
 struct SpelerVenster: View {
     @Environment(PouleData.self) private var data
-    @Environment(\.dismiss) private var sluit
     let club: String
     let naam: String
 
@@ -19,7 +18,7 @@ struct SpelerVenster: View {
         let assists = max(seizoen.assists, top?.assists ?? 0)
         let nr = seizoen.rijen.reversed().first { !($0.st?.nr ?? "").isEmpty }?.st?.nr ?? ""
         let tips = data.voorspeldDoor(naam)
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 10) {
@@ -93,13 +92,8 @@ struct SpelerVenster: View {
                 .padding(.bottom, 20)
             }
             .pouleAchtergrond()
+            .navigationTitle(naam)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Sluiten", systemImage: "xmark") { sluit() }
-                }
-            }
-            .vensterLaag()
         }
         .task {
             for r in data.rondeNummers where data.rondeHeeftUitslag(r) { data.volgSeizoen(PouleData.verslagId(r)) }

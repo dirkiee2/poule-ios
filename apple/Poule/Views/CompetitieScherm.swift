@@ -66,22 +66,14 @@ private struct ClubStand: View {
             .pickerStyle(.segmented)
             .fixedSize()
             if ietsLive {
-                Button {
-                    withAnimation(.snappy) { live.toggle() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Circle().fill(live ? Color.white : Color.red).frame(width: 7, height: 7)
-                        Text("Live stand").font(.subheadline.weight(.semibold))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
-                    .foregroundStyle(live ? Color.white : Color.primary)
-                    .background(live ? Color.poule : Color.kaart, in: .capsule)
-                    .overlay { Capsule().strokeBorder(live ? Color.clear : Color.lijn, lineWidth: 1) }
-                    .contentShape(.capsule)
+                Toggle(isOn: $live.animation(.snappy)) {
+                    Label("Live stand", systemImage: "dot.radiowaves.left.and.right")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(live ? .isSelected : [])
+                .toggleStyle(.button)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
                 .accessibilityHint("Wisselt tussen de stand met en zonder de wedstrijden die nu bezig zijn")
             }
             if metLive {
@@ -436,18 +428,11 @@ private struct ExtraVoorspellingen: View {
     @ViewBuilder
     private func spelerKnop(_ p: String, gekozen isGekozen: Bool) -> some View {
         let label = p == data.ik ? "Jij" : data.naam(p)
-        Button { gekozen = p } label: {
-            Text(label)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .foregroundStyle(isGekozen ? Color.white : Color.primary)
-                .background(isGekozen ? Color.poule : Color.kaart, in: .capsule)
-                .overlay { Capsule().strokeBorder(isGekozen ? Color.clear : Color.lijn, lineWidth: 1) }
-                .contentShape(.capsule)
+        Toggle(isOn: Binding(get: { isGekozen }, set: { _ in gekozen = p })) {
+            Text(label).font(.subheadline.weight(.semibold))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isGekozen ? .isSelected : [])
+        .toggleStyle(.button)
+        .buttonBorderShape(.capsule)
     }
 
     private func uitleg(definitief: Bool, vergelijk: Bool) -> String {

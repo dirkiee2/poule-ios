@@ -80,7 +80,7 @@ struct ReactieVenster: View {
         let stand = parseScore(metLive.result)
         let cs = data.opmerkingen(ronde, wedstrijd.id)
         let eigen = data.reacties[ronde]?[data.ik]?.c[wedstrijd.id]?.t ?? ""
-        NavigationStack {
+        PouleStapel {
             List {
                 Section {
                     if cs.isEmpty {

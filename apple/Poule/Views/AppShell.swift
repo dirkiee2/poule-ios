@@ -92,6 +92,7 @@ final class Navigatie {
 
     /// Vanuit het venster van een deelnemer: dat venster sluiten en daarna het vergelijk-venster openen.
     func vergelijkVanuitDeelnemer(_ r: Int, _ ik: String, _ p: String) {
+        guard deelnemer != nil else { vergelijk = VergelijkKeuze(r: r, a: ik, b: p); return }
         deelnemer = nil
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
@@ -104,6 +105,7 @@ final class Navigatie {
 
     /// Vanuit het venster van een deelnemer: dat venster sluiten en daarna het seizoensoverzicht openen.
     func seizoenVanuitDeelnemer(_ k: SeizoenKeuze) {
+        guard deelnemer != nil else { seizoen = k; return }
         deelnemer = nil
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
@@ -160,7 +162,7 @@ struct AppShell: View {
         TabView(selection: $nav.tab) {
             ForEach(AppTab.allCases, id: \.self) { item in
                 Tab(item.titel, systemImage: item.icoon, value: item) {
-                    NavigationStack {
+                    PouleStapel {
                         inhoud(item)
                             .toolbar {
                                 ToolbarItem(placement: .topBarTrailing) {
@@ -177,28 +179,26 @@ struct AppShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .environment(\.vensters, VensterActies(
-            club: { nav.openClub($0) },
-            speler: { nav.speler = SpelerKeuze(club: $0, naam: $1) },
-            deelnemer: { nav.openDeelnemer($0) }))
         .onChange(of: nav.tab) { _, t in UserDefaults.standard.set(t.rawValue, forKey: "pouleLaatsteTab") }
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
         }
         .sheet(item: $nav.deelnemer) { k in
-            DeelnemerVenster(p: k.id)
+            LosVenster { DeelnemerVenster(p: k.id) }
         }
         .sheet(item: $nav.verslag) { k in
             VerslagVenster(r: k.r, mid: k.mid)
         }
         .sheet(item: $nav.club) { k in
-            ClubVenster(club: k.id)
+            LosVenster { ClubVenster(club: k.id) }
         }
         .sheet(item: $nav.speler) { k in
-            if k.naam == "auto", let t = data.topscorers.first {
-                SpelerVenster(club: t.club, naam: t.naam)
-            } else {
-                SpelerVenster(club: k.club, naam: k.naam)
+            LosVenster {
+                if k.naam == "auto", let t = data.topscorers.first {
+                    SpelerVenster(club: t.club, naam: t.naam)
+                } else {
+                    SpelerVenster(club: k.club, naam: k.naam)
+                }
             }
         }
         .sheet(item: $nav.vergelijk) { k in

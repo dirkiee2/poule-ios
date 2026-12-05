@@ -237,6 +237,7 @@ private struct StandKop: View {
 private struct StandRegel: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
+    @Environment(\.vensters) private var vensters
     let rij: PouleData.StandRij
     let verschil: Int
     let toonVerschil: Bool
@@ -276,11 +277,11 @@ private struct StandRegel: View {
         .padding(.horizontal, 6)
         .background(ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 10))
         .contentShape(.rect)
-        .onTapGesture { nav.openDeelnemer(rij.p) }
+        .onTapGesture { vensters.deelnemer?(rij.p) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(toegankelijk)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { nav.openDeelnemer(rij.p) }
+        .accessibilityAction { vensters.deelnemer?(rij.p) }
     }
 
     private var toegankelijk: String {
@@ -343,7 +344,7 @@ struct FotoVenster: View {
     @State private var groot: UIImage?
 
     var body: some View {
-        NavigationStack {
+        PouleStapel {
             VStack {
                 if let img = groot ?? data.fotoBeeld(speler) {
                     Image(uiImage: img)

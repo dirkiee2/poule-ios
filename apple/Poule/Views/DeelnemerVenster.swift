@@ -5,14 +5,13 @@ import SwiftUI
 /// Het venster is een systeemvel (krijgt zelf het glas); de inhoud is effen.
 struct DeelnemerVenster: View {
     @Environment(PouleData.self) private var data
-    @Environment(\.dismiss) private var sluit
     @Environment(Navigatie.self) private var nav
     let p: String
 
     var body: some View {
         let st = data.deelnemerStats(p)
         let rij = data.standVan(p)
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(spacing: 14) {
                     DeelnemerKop(p: p, rij: rij, exact: st.exact)
@@ -20,15 +19,13 @@ struct DeelnemerVenster: View {
                         Button {
                             nav.vergelijkVanuitDeelnemer(data.startRonde(), data.ik, p)
                         } label: {
-                            Text("Vergelijk met mij")
+                            Label("Vergelijk met mij", systemImage: "person.2")
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 11)
-                                .foregroundStyle(.white)
-                                .background(Color.poule, in: .capsule)
-                                .contentShape(.capsule)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.large)
                     }
                     if let a = data.seizoenBeschikbaar() {
                         Button {
@@ -37,12 +34,10 @@ struct DeelnemerVenster: View {
                             Label(p == data.ik ? "Jouw seizoen" : "Seizoen van \(data.naam(p))", systemImage: "sparkles")
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 11)
-                                .background(Color.kaart, in: .capsule)
-                                .overlay { Capsule().strokeBorder(Color.lijn, lineWidth: 1) }
-                                .contentShape(.capsule)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.large)
                     }
                     Kaart {
                         Text(vormTitel(st)).font(.title3.weight(.bold))
@@ -79,14 +74,8 @@ struct DeelnemerVenster: View {
                 .padding(.bottom, 20)
             }
             .pouleAchtergrond()
-            .navigationTitle("")
+            .navigationTitle(data.naam(p))
             .navigationBarTitleDisplayMode(.inline)
-            .vensterLaag()
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Sluiten", systemImage: "xmark") { sluit() }
-                }
-            }
             .navigationDestination(for: RondeKeuze.self) { k in
                 DeelnemerRondeScherm(p: k.p, r: k.r)
             }

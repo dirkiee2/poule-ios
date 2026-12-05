@@ -62,20 +62,16 @@ private struct SpelerKeuzes: View {
             HStack(spacing: 6) {
                 ForEach(volgorde, id: \.self) { p in
                     let on = gekozen.contains(p)
-                    Button { wissel(p) } label: {
+                    Toggle(isOn: Binding(get: { on }, set: { _ in wissel(p) })) {
                         HStack(spacing: 6) {
-                            Circle().fill(spelerKleur(p, data.spelers).opacity(on ? 1 : 0.35)).frame(width: 9, height: 9)
+                            Circle().fill(spelerKleur(p, data.spelers)).frame(width: 9, height: 9)
                             Text(p == data.ik ? "Jij" : data.naam(p))
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(on ? Color.primary : Color.secondary)
                         }
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
-                        .background(Color.kaart, in: .capsule)
-                        .overlay { Capsule().strokeBorder(on ? Color.primary : Color.lijn, lineWidth: on ? 1.5 : 1) }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .toggleStyle(.button)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
                 }
             }
         }
@@ -269,10 +265,11 @@ struct WeetjesDeel: View {
 private struct WeetjeKaart: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
+    @Environment(\.vensters) private var vensters
     let w: PouleData.Weetje
 
     var body: some View {
-        Button { nav.openDeelnemer(w.p) } label: {
+        Button { vensters.deelnemer?(w.p) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(w.titel.uppercased())
                     .font(.caption2.weight(.semibold))

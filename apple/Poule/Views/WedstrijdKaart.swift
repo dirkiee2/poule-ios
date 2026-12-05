@@ -197,6 +197,7 @@ private struct JijPil: View {
 private struct SpelerVak: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
+    @Environment(\.vensters) private var vensters
     let ronde: Int
     let wedstrijd: Wedstrijd
     let speler: String
@@ -207,7 +208,7 @@ private struct SpelerVak: View {
         let v = data.voorspelling(ronde, speler)
         let score = parseScore(v?.scores[wedstrijd.id])
         let u = data.punten(ronde, wedstrijd, speler)
-        Button { nav.openDeelnemer(speler) } label: {
+        Button { vensters.deelnemer?(speler) } label: {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(ik ? "Jij" : data.naam(speler))

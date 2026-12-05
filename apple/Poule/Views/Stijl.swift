@@ -7,15 +7,12 @@ import UIKit
 // rand en een zachte schaduw. Glas blijft voor wat erboven zweeft (balken, tabbalk, knoppen in de balk).
 
 extension Color {
-    /// Kaart (`--card`): wit, in donker #141B2B.
-    static let kaart = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0x14 / 255, green: 0x1B / 255, blue: 0x2B / 255, alpha: 1) : .white })
-    /// Dunne rand (`--line`).
-    static let lijn = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(white: 1, alpha: 0.08) : UIColor(red: 17 / 255, green: 34 / 255, blue: 68 / 255, alpha: 0.08) })
-    /// Rustig vlak binnen een kaart (`--surface2`), voor rijen, vakjes en chips.
-    static let vlak = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(white: 1, alpha: 0.055) : UIColor(red: 17 / 255, green: 34 / 255, blue: 68 / 255, alpha: 0.045) })
+    /// Kaart: zoals een groep in Instellingen (systeemkleur, licht en donker vanzelf goed).
+    static let kaart = Color(UIColor.secondarySystemGroupedBackground)
+    /// Dunne scheidingslijn.
+    static let lijn = Color(UIColor.separator)
+    /// Rustig vlak binnen een kaart, voor rijen, vakjes en chips.
+    static let vlak = Color(UIColor.tertiarySystemFill)
     /// Zachte accentkleur (`--accent-soft`): achtergrond van je eigen rij.
     @MainActor static var pouleZacht: Color { Color.poule.opacity(0.11) }
 
@@ -31,27 +28,12 @@ extension Color {
     }
 }
 
-/// Achtergrond van elk scherm (`--bg` + `--bg-blobs` uit `applyLook`): staat stil, de inhoud scrolt eroverheen.
+/// Achtergrond van elk scherm: de gegroepeerde systeemachtergrond (zoals Instellingen en Fitness).
 struct PouleAchtergrond: View {
-    @Environment(\.colorScheme) private var schema
-
     var body: some View {
-        let h = Weergave.shared.tint
-        let donker = schema == .dark
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                (donker ? Color.hsl(h + 12, 0.30, 0.06) : Color.hsl(h + 7, 0.25, 0.96))
-                EllipticalGradient(colors: [donker ? .hsl(h + 9, 0.9, 0.45, 0.3) : .hsl(h, 1, 0.9), .clear],
-                                   center: .topLeading, startRadiusFraction: 0, endRadiusFraction: 0.72)
-                    .frame(width: geo.size.width * 0.85, height: geo.size.height * 0.44)
-                EllipticalGradient(colors: [donker ? .hsl(h + 44, 0.8, 0.58, 0.16) : .hsl(h + 35, 0.9, 0.94), .clear],
-                                   center: .topTrailing, startRadiusFraction: 0, endRadiusFraction: 0.70)
-                    .frame(width: geo.size.width * 0.6, height: geo.size.height * 0.34)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        Color(UIColor.systemGroupedBackground)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
@@ -61,27 +43,9 @@ extension View {
         background { PouleAchtergrond() }
     }
 
-    /// Kaartvorm (`.card` in de webapp): dekkend, dunne rand, zachte schaduw. Inhoudslaag, dus geen glas.
-    func kaartStijl(hoek: CGFloat = 20) -> some View {
-        background {
-            RoundedRectangle(cornerRadius: hoek, style: .continuous)
-                .fill(Color.kaart)
-                .overlay {
-                    RoundedRectangle(cornerRadius: hoek, style: .continuous)
-                        .strokeBorder(Color.lijn, lineWidth: 1)
-                }
-                .modifier(KaartSchaduw())
-        }
-    }
-}
-
-private struct KaartSchaduw: ViewModifier {
-    @Environment(\.colorScheme) private var schema
-    func body(content: Content) -> some View {
-        content
-            .shadow(color: .black.opacity(schema == .dark ? 0.45 : 0.035), radius: 1, y: 1)
-            .shadow(color: Color(red: 16 / 255, green: 24 / 255, blue: 40 / 255).opacity(schema == .dark ? 0.35 : 0.09),
-                    radius: 12, y: 6)
+    /// Kaartvorm zoals een groep in een iOS-lijst: effen, ronde hoeken, geen rand of schaduw. Inhoudslaag, dus geen glas.
+    func kaartStijl(hoek: CGFloat = 26) -> some View {
+        background(Color.kaart, in: .rect(cornerRadius: hoek, style: .continuous))
     }
 }
 
@@ -261,28 +225,51 @@ struct SpelerKeuze: Identifiable, Hashable {
     var id: String { club + "|" + naam }
 }
 
-private struct VensterLaag: ViewModifier {
-    let deelnemers: Bool
-    @Environment(\.vensters) private var boven
-    @State private var club: DeelnemerKeuze?
-    @State private var speler: SpelerKeuze?
-    @State private var deelnemer: DeelnemerKeuze?
+/// Een club, voetballer of deelnemer als eigen pagina (met terugknop) binnen de huidige stapel.
+enum Bestemming: Hashable {
+    case club(String)
+    case speler(club: String, naam: String)
+    case deelnemer(String)
+}
 
-    func body(content: Content) -> some View {
-        content
-            .environment(\.vensters, VensterActies(
-                club: { club = DeelnemerKeuze(id: $0) },
-                speler: { speler = SpelerKeuze(club: $0, naam: $1) },
-                deelnemer: deelnemers ? { deelnemer = DeelnemerKeuze(id: $0) } : boven.deelnemer))
-            .sheet(item: $club) { k in ClubVenster(club: k.id) }
-            .sheet(item: $speler) { k in SpelerVenster(club: k.club, naam: k.naam) }
-            .sheet(item: $deelnemer) { k in DeelnemerVenster(p: k.id) }
+/// Navigatiestapel van een tabblad of venster. Een club, voetballer of deelnemer opent als nieuwe pagina
+/// op deze stapel (zoals in de apps van Apple), zodat "terug" weer bij het vorige scherm uitkomt.
+struct PouleStapel<Inhoud: View>: View {
+    @ViewBuilder var inhoud: Inhoud
+    @State private var pad = NavigationPath()
+
+    var body: some View {
+        NavigationStack(path: $pad) {
+            inhoud
+                .navigationDestination(for: Bestemming.self) { b in
+                    switch b {
+                    case .club(let c): ClubVenster(club: c)
+                    case .speler(let c, let n): SpelerVenster(club: c, naam: n)
+                    case .deelnemer(let p): DeelnemerVenster(p: p)
+                    }
+                }
+        }
+        .environment(\.vensters, VensterActies(
+            club: { pad.append(Bestemming.club($0)) },
+            speler: { pad.append(Bestemming.speler(club: $0, naam: $1)) },
+            deelnemer: { pad.append(Bestemming.deelnemer($0)) }))
     }
 }
 
-extension View {
-    /// Vensters voor club, voetballer (en in vensters ook deelnemer) op dit niveau.
-    func vensterLaag(deelnemers: Bool = true) -> some View { modifier(VensterLaag(deelnemers: deelnemers)) }
+/// Club, voetballer of deelnemer als los venster (vanuit een melding of opstartparameter), met knop Sluiten.
+struct LosVenster<Inhoud: View>: View {
+    @ViewBuilder var inhoud: Inhoud
+    @Environment(\.dismiss) private var sluit
+
+    var body: some View {
+        PouleStapel {
+            inhoud.toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Sluiten", systemImage: "xmark") { sluit() }
+                }
+            }
+        }
+    }
 }
 
 /// Clubnaam met logo die het clubvenster opent (`.lnk[data-club]`). `knop: false` voor de club van het venster zelf.

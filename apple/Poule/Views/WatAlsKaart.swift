@@ -5,6 +5,7 @@ import SwiftUI
 struct WatAlsKaart: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
+    @Environment(\.vensters) private var vensters
     let w: PouleData.WatAls
 
     var body: some View {
@@ -90,7 +91,7 @@ struct WatAlsKaart: View {
         .padding(.horizontal, 6)
         .background(ik ? Color.poule.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
         .contentShape(.rect)
-        .onTapGesture { nav.openDeelnemer(x.p) }
+        .onTapGesture { vensters.deelnemer?(x.p) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(toegankelijk(x))
         .accessibilityAddTraits(.isButton)

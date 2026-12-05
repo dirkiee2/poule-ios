@@ -282,10 +282,6 @@ private struct RondeKop: View {
                 pijl("chevron.left", "Vorige ronde", uit: rs.first.map { ronde <= $0 } ?? true) { stap(-1) }
                 Spacer(minLength: 4)
                 VStack(spacing: 1) {
-                    Text("SPEELRONDE")
-                        .font(.caption2.weight(.semibold))
-                        .tracking(0.8)
-                        .foregroundStyle(.secondary)
                     Menu {
                         ForEach(rs.reversed(), id: \.self) { n in
                             Button {

@@ -124,10 +124,9 @@ struct Bovenkop: View {
     let tekst: String
 
     var body: some View {
-        Text(tekst.uppercased())
-            .font(.caption.weight(.semibold))
+        Text(tekst)
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
-            .kerning(0.8)
     }
 }
 
@@ -211,19 +210,34 @@ private struct ThuisVolgende: View {
             let nietKlaar = st.filter { !$0.klaar }
             let deels = ms.contains { Tijd.opSlot($0, nu: data.tik) }
             Kaart {
-                Bovenkop(tekst: kopTekst(r: r, open: open.count, deels: deels))
-                Text(Tijd.totTekst(Tijd.aftrap(eerste), nu: data.tik))
-                    .font(.title.weight(.bold))
-                    .padding(.top, 2)
-                Text(wanneerTekst(eerste, deels: deels))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                if let mijn {
-                    if !mijn.klaar && mijn.n > 0 {
-                        ProgressView(value: Double(mijn.n), total: Double(max(1, mijn.totaal)))
-                            .tint(.orange)
-                            .padding(.top, 6)
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Bovenkop(tekst: kopTekst(r: r, open: open.count, deels: deels))
+                        Text(Tijd.totTekst(Tijd.aftrap(eerste), nu: data.tik))
+                            .font(.title.weight(.bold))
+                            .padding(.top, 2)
+                        Text(wanneerTekst(eerste, deels: deels))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
+                    Spacer(minLength: 0)
+                    if let mijn, mijn.totaal > 0 {
+                        // eigen voortgang als ronde meter (zoals in de apps van Apple)
+                        Gauge(value: Double(mijn.n), in: 0...Double(mijn.totaal)) {
+                            Text("Ingevuld")
+                        } currentValueLabel: {
+                            if mijn.klaar {
+                                Image(systemName: "checkmark").font(.body.weight(.bold))
+                            } else {
+                                Text("\(mijn.n)/\(mijn.totaal)").font(.caption.weight(.semibold).monospacedDigit())
+                            }
+                        }
+                        .gaugeStyle(.accessoryCircularCapacity)
+                        .tint(mijn.klaar ? Color.green : Color.orange)
+                        .accessibilityLabel("\(mijn.n) van \(mijn.totaal) ingevuld")
+                    }
+                }
+                if let mijn {
                     statusRegel(mijn, open: open, deels: deels, r: r)
                         .padding(.top, 4)
                     Group {
@@ -231,10 +245,11 @@ private struct ThuisVolgende: View {
                             Button("Bekijk je voorspellingen") { nav.openRonde(r) }
                                 .buttonStyle(.bordered)
                         } else {
-                            Button("Invullen") { nav.openRonde(r) }
+                            Button("Invullen", systemImage: "square.and.pencil") { nav.openRonde(r) }
                                 .buttonStyle(.borderedProminent)
                         }
                     }
+                    .buttonBorderShape(.capsule)
                     .padding(.top, 6)
                 }
                 if let wv = open.first(where: \.isWvdD) {

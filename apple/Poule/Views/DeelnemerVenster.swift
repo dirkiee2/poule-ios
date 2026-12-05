@@ -185,7 +185,6 @@ private struct VormRij: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(achtergrond(x), in: .rect(cornerRadius: 12))
-                        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(x.medaille ? Color.clear : Color.lijn, lineWidth: 1) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ronde \(x.r): \(x.pts) punten" + (x.medaille ? ", rondewinst" : ""))
@@ -195,7 +194,7 @@ private struct VormRij: View {
     }
 
     private func achtergrond(_ x: PouleData.DeelnemerRonde) -> Color {
-        x.medaille ? PuntenBol.goud.opacity(0.55) : Color.kaart
+        x.medaille ? PuntenBol.goud.opacity(0.55) : Color.vlak
     }
 }
 
@@ -228,7 +227,7 @@ private struct BesteSlechtste: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(Color.kaart, in: .rect(cornerRadius: 14))
+            .background(Color.vlak, in: .rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
     }

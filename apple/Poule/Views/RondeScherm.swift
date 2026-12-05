@@ -327,6 +327,8 @@ private struct RondeKop: View {
                             IngevuldStipjes(aantal: n, totaal: st.count)
                             (Text("\(n) van \(st.count)").fontWeight(.bold) + Text(" klaar"))
                                 .font(.subheadline)
+                                .lineLimit(1)
+                                .fixedSize()
                             Spacer(minLength: 2)
                             Image(systemName: toonStatus ? "chevron.up" : "chevron.right")
                                 .font(.caption.weight(.bold))
@@ -345,10 +347,11 @@ private struct RondeKop: View {
                     Spacer()
                 }
                 if !opSlot {
-                    Button("Uitleg punten") { toonUitleg = true }
+                    Button("Uitleg punten", systemImage: "info") { toonUitleg = true }
+                        .labelStyle(.iconOnly)
                         .font(.subheadline.weight(.semibold))
                         .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                        .buttonBorderShape(.circle)
                 }
             }
             .padding(.top, 6)
@@ -770,10 +773,10 @@ private struct MakerKeuzes: View {
                     .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 11)
-                    .background(Color.kaart, in: .rect(cornerRadius: 10))
+                    .background(Color.vlak, in: .rect(cornerRadius: 12))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 10)
-                            .strokeBorder(waarde.isEmpty && goals != nil ? Color.orange.opacity(0.6) : Color.poule.opacity(0.18), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 12)
+                            .strokeBorder(waarde.isEmpty && goals != nil ? Color.orange.opacity(0.6) : Color.clear, lineWidth: 1.5)
                     }
                     .contentShape(.rect)
                 }

@@ -123,30 +123,32 @@ private struct ClubStand: View {
             }
             .padding(.horizontal, 4)
             .padding(.top, 4)
-            Picker("Soort stand", selection: $soort) {
-                Text("Totaal").tag(PouleData.StandSoort.totaal)
-                Text("Thuis").tag(PouleData.StandSoort.thuis)
-                Text("Uit").tag(PouleData.StandSoort.uit)
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            if ietsLive {
-                Toggle(isOn: $live.animation(.snappy)) {
-                    Label("Live stand", systemImage: "dot.radiowaves.left.and.right")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
+            HStack {
+                Picker("Soort stand", selection: $soort) {
+                    Text("Totaal").tag(PouleData.StandSoort.totaal)
+                    Text("Thuis").tag(PouleData.StandSoort.thuis)
+                    Text("Uit").tag(PouleData.StandSoort.uit)
                 }
-                .toggleStyle(.button)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .accessibilityHint("Wisselt tussen de stand met en zonder de wedstrijden die nu bezig zijn")
+                .pickerStyle(.segmented)
+                .fixedSize()
+                Spacer(minLength: 8)
+                if ietsLive {
+                    Toggle(isOn: $live.animation(.snappy)) {
+                        Label("Live", systemImage: "dot.radiowaves.left.and.right")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .toggleStyle(.button)
+                    .buttonBorderShape(.capsule)
+                    .accessibilityLabel("Live stand")
+                    .accessibilityHint("Wisselt tussen de stand met en zonder de wedstrijden die nu bezig zijn")
+                }
             }
             if metLive {
                 Text("Inclusief de live standen van de wedstrijden die nu bezig zijn.")
-                    .font(.subheadline)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .background(Color.pouleZacht, in: .rect(cornerRadius: 16))
+                    .padding(.horizontal, 4)
             }
             Kaart {
                 ClubKop()

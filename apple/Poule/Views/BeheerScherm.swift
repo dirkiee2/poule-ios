@@ -44,8 +44,26 @@ struct BeheerUitslagen: View {
                 }
             }
             ControleSectie(r: r, concept: $concept, gewijzigd: gewijzigd) { r = $0 }
+            if concept.contains(where: { liveVoor($0) != nil }) {
+                Section {
+                    Button("Live-standen overnemen als uitslag", systemImage: "arrow.down.doc") {
+                        for i in concept.indices { neemLiveOver(i) }
+                        melding = "Live-standen overgenomen. Controleer ze en tik op Opslaan."
+                        fout = false
+                    }
+                } header: {
+                    Text("Live standen")
+                } footer: {
+                    Text(data.handmatigLive
+                         ? "Er zijn tussenstanden ingevuld door deelnemers. Inclusief doelpuntenmakers; controleer ze en sla daarna op."
+                         : "Standen van Flashscore. Inclusief doelpuntenmakers; controleer ze en sla daarna op.")
+                }
+            }
             ForEach($concept) { $m in
-                BeheerWedstrijdSectie(m: $m, opgeslagen: data.wedstrijden(r).first { $0.id == m.id })
+                BeheerWedstrijdSectie(r: r, m: $m, opgeslagen: data.wedstrijden(r).first { $0.id == m.id },
+                                      live: liveVoor(m)) {
+                    if let i = concept.firstIndex(where: { $0.id == m.id }) { neemLiveOver(i) }
+                }
             }
             Section {
                 EmptyView()
@@ -81,6 +99,23 @@ struct BeheerUitslagen: View {
         }
     }
 
+    /// Live stand van een wedstrijd die nog geen uitslag heeft (in de database én in het concept).
+    private func liveVoor(_ m: BeheerWedstrijd) -> LiveStand? {
+        guard m.h.isEmpty && m.a.isEmpty, let w = data.wedstrijden(r).first(where: { $0.id == m.id }) else { return nil }
+        return data.live(r, w)
+    }
+
+    /// Live stand als uitslag in het concept zetten (`adTakeLive`); doelpuntenmakers alleen als ze nog leeg zijn.
+    private func neemLiveOver(_ i: Int) {
+        guard let l = liveVoor(concept[i]), let s = parseScore(l.score) else { return }
+        concept[i].h = String(s.0)
+        concept[i].a = String(s.1)
+        if concept[i].wvdd {
+            if concept[i].scorerHome.isEmpty { concept[i].scorerHome = l.sh }
+            if concept[i].scorerAway.isEmpty { concept[i].scorerAway = l.sa }
+        }
+    }
+
     private func laad() {
         let c = data.beheerConcept(r)
         concept = c
@@ -113,11 +148,16 @@ struct BeheerUitslagen: View {
 
 private struct BeheerWedstrijdSectie: View {
     @Environment(PouleData.self) private var data
+    let r: Int
     @Binding var m: BeheerWedstrijd
     let opgeslagen: Wedstrijd?
+    let live: LiveStand?
+    let neemOver: () -> Void
+    @State private var wisFout: String?
 
     var body: some View {
         Section {
+            if let live { liveRegel(live) }
             HStack(spacing: 8) {
                 Text(m.home).font(.subheadline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                 goals($m.h, m.home)
@@ -153,6 +193,49 @@ private struct BeheerWedstrijdSectie: View {
         } header: {
             Text("\(m.home) – \(m.away)")
         }
+    }
+
+    /// "● live 2–1 · 1e goal …" met Overnemen, en bij handmatige tussenstanden Wis (`liverow`).
+    private func liveRegel(_ l: LiveStand) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                LiveLabel()
+                Text(l.score.replacingOccurrences(of: "-", with: "–"))
+                    .font(.headline.monospacedDigit())
+                if !l.minuut.isEmpty || l.status == "rust" {
+                    Text(l.status == "rust" ? "rust" : l.minuut).font(.caption).foregroundStyle(.red)
+                }
+                Spacer()
+                Button("Overnemen", action: neemOver)
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                if data.handmatigLive, let w = opgeslagen {
+                    Button("Wis", role: .destructive) {
+                        Task {
+                            do { try await data.slaTussenstandOp(r, w, h: "", a: "", sh: "", sa: "") }
+                            catch { wisFout = (error as? BeheerFout)?.errorDescription ?? "Wissen lukte niet." }
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                }
+            }
+            if m.wvdd && !(l.sh.isEmpty && l.sa.isEmpty) {
+                Text("1e goal: \(l.sh.isEmpty ? "–" : l.sh) / \(l.sa.isEmpty ? "–" : l.sa)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Text(bron).font(.caption2).foregroundStyle(.tertiary)
+            if let wisFout { Text(wisFout).font(.caption).foregroundStyle(.red) }
+        }
+    }
+
+    private var bron: String {
+        guard data.handmatigLive else { return "Flashscore" }
+        let l = data.handmatig[Ronde.docId(r)]?[m.id] ?? [:]
+        return "Ingevuld door \(l["by"] as? String ?? "onbekend")"
     }
 
     private var uitstelTekst: String {

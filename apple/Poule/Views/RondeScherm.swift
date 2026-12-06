@@ -127,6 +127,7 @@ struct RondeScherm: View {
                     // onderaan (`rondeTail`): punten, verloop, terugblik, rondeoverzicht, head-to-head
                     if ms.contains(where: { Tijd.opSlot($0, nu: data.tik) }) { RondePunten(ronde: r) }
                     VerloopKaart(ronde: r)
+                    JouwRondeKaart(ronde: r)
                     if let t = data.tekst(PouleData.terugblikId(r)) {
                         TekstKaart(soort: "Terugblik", r: r, tekst: t) {
                             nav.tekst = ThuisScherm.TekstKeuze(id: PouleData.terugblikId(r), r: r, soort: "Terugblik")
@@ -177,6 +178,7 @@ struct RondeScherm: View {
             data.volgSeizoen(PouleData.verslagId(r))
             data.volgSeizoen(PouleData.videoId(r))
             data.volgSeizoen(PouleData.terugblikId(r))
+            if data.rondeHeeftUitslag(r) { data.volgSeizoen(PouleData.jouwrondeId(r)) }
         }
         .onChange(of: nav.rondeVerzoek) { neemVerzoek() }
         .onChange(of: veld) { oud, _ in

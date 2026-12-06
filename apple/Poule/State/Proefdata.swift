@@ -305,7 +305,23 @@ enum Proefdata {
                 ["slug": "proef-\(m.id)-interview", "title": "Trainer na afloop", "cat": "interview", "lang": false, "len": "2:05", "thumb": ""],
             ] as [[String: Any]]
         }
+        // verzonnen kaarten "Jouw ronde" voor ronde 8 (teksten zijn nep)
+        let gespeeld8 = r8.filter { parseScore($0.result) != nil }
+        var jouw8: [String: Any] = [:]
+        func blok(_ soort: String, _ x: [String: Any] = [:]) -> [String: Any] { x.merging(["soort": soort]) { a, _ in a } }
+        for (i, p) in Proef.spelers.enumerated() {
+            let ander = Proef.spelers[(i + 1) % Proef.spelers.count]
+            var b: [[String: Any]] = [
+                blok("cijfer", ["getal": 12 + i * 3, "label": "punten deze ronde", "toon": "positief"]),
+                blok("tekst", ["tekst": "Verzonnen alinea voor de proefmodus: zo ziet een korte uitleg bij jouw ronde eruit."]),
+            ]
+            if let m = gespeeld8.first { b.append(blok("wedstrijd", ["wedstrijd": m.id, "tekst": "Verzonnen zin over deze voorspelling."])) }
+            b += [blok("stand", ["tekst": "Verzonnen zin over je plek."]), blok("duel", ["speler": ander, "tekst": "Verzonnen zin over dit duel."]),
+                  blok("verloop", [:]), blok("citaat", ["tekst": "Verzonnen plaagstoot voor de proefmodus.", "toon": "negatief"])]
+            jouw8[p] = ["kop": "Verzonnen kop voor \(p)", "blokken": Array(b.prefix(6))]
+        }
         var proefSeizoen: [String: [String: Any]] = [
+            PouleData.jouwrondeId(8): ["state": "ok", "round": 8, "spelers": jouw8],
             PouleData.videoId(8): ["m": videos8],
             PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
             "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8],

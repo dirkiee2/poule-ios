@@ -14,7 +14,7 @@ struct ThuisScherm: View {
         let soort: String   // "Terugblik" of "Voorbeschouwing"
     }
 
-    enum Blok: Hashable { case live, volgende, stand, verloop, vorige, terugblik, voorbeschouwing, inhaal, nieuws, prijzen, seizoen }
+    enum Blok: Hashable { case live, volgende, stand, verloop, vorige, jouwronde, terugblik, voorbeschouwing, inhaal, nieuws, prijzen, seizoen }
 
     var body: some View {
         ScrollView {
@@ -59,6 +59,7 @@ struct ThuisScherm: View {
     private func volgTeksten() {
         for r in data.rondeNummers.filter(data.rondeHeeftUitslag).suffix(2) { data.volgSeizoen(PouleData.terugblikId(r)) }
         data.volgSeizoen(PouleData.voorbeschouwingId(data.openRonde()))
+        if data.laatsteAfgeslotenRonde() > 0 { data.volgSeizoen(PouleData.jouwrondeId(data.laatsteAfgeslotenRonde())) }
         data.volgSeizoen(PouleData.nieuwsId)
         data.volgSeizoen(PouleData.prijzenId("half"))
         data.volgSeizoen(PouleData.prijzenId("eind"))
@@ -85,6 +86,12 @@ struct ThuisScherm: View {
         }
         // "Jouw seizoen" direct onder het belangrijkste blok (`homeWrapped`)
         lijst.insert(.seizoen, at: 1)
+        // "Jouw ronde" (Claude) direct na de vorige ronde
+        if let i = lijst.firstIndex(of: .vorige) { lijst.insert(.jouwronde, at: i + 1) }
+        // `-pouleThuisBoven jouwronde`: bovenaan (schermafbeeldingen)
+        if UserDefaults.standard.string(forKey: "pouleThuisBoven") == "jouwronde" {
+            lijst.removeAll { $0 == .jouwronde }; lijst.insert(.jouwronde, at: 0)
+        }
         return lijst
     }
 
@@ -102,6 +109,8 @@ struct ThuisScherm: View {
         case .verloop:
             if let r = data.rondesBezig().last { VerloopKaart(ronde: r) }
         case .vorige: ThuisVorige()
+        case .jouwronde:
+            if data.laatsteAfgeslotenRonde() > 0 { JouwRondeKaart(ronde: data.laatsteAfgeslotenRonde()) }
         case .inhaal: ThuisInhaal()
         case .terugblik:
             if let r = terugblikRonde, let t = data.tekst(PouleData.terugblikId(r)) {

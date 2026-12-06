@@ -249,7 +249,7 @@ extension PouleData {
     // MARK: - Kosten van Claude (`kostenCard`)
 
     static let kostenNaam: [String: String] = [
-        "rondebericht": "Persoonlijke zin bij \"Ronde klaar\"", "terugblik": "Terugblik", "voorbeschouwing": "Voorbeschouwing",
+        "rondebericht": "Persoonlijke zin bij \"Ronde klaar\"", "jouwronde": "Jouw ronde", "terugblik": "Terugblik", "voorbeschouwing": "Voorbeschouwing",
         "prijzen": "Seizoensprijzen", "nieuws": "Nieuws", "vireserve": "VI.nl-reserve", "vraag": "Vraag het de poule", "overig": "Overig",
     ]
 

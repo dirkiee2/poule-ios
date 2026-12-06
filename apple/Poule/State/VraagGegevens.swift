@@ -10,6 +10,53 @@ extension PouleData {
         let antwoord: String
         let wanneer: String
         var cent: Double?
+        /// Antwoord als blokken (`cloudflare/antwoord.mjs` in poule-app); nil bij een ouder antwoord met alleen tekst.
+        var blokken: [VraagBlok]?
+    }
+
+    /// Eén bouwsteen van het antwoord: tekst, getal, tabel, staaf (staafgrafiek) of lijn (lijngrafiek).
+    /// Zelfde soorten als `vraagBlok` in de webapp; een onbekende soort wordt overgeslagen.
+    struct VraagBlok: Codable, Sendable, Equatable {
+        struct Staaf: Codable, Sendable, Equatable { let label: String; let waarde: Double }
+        struct Reeks: Codable, Sendable, Equatable { let naam: String; let punten: [Double] }
+        let soort: String
+        var titel: String?
+        var tekst: String?
+        var getal: Double?
+        var label: String?
+        var kolommen: [String]?
+        var rijen: [[String]]?
+        var items: [Staaf]?
+        var labels: [String]?
+        var reeksen: [Reeks]?
+
+        static let soorten: Set<String> = ["tekst", "getal", "tabel", "staaf", "lijn"]
+
+        /// Uit het antwoord van poule-hulp; onbekende soorten en kapotte blokken vallen weg.
+        static func lees(_ v: Any?) -> [VraagBlok]? {
+            guard let lijst = v as? [[String: Any]] else { return nil }
+            let uit = lijst.compactMap { b -> VraagBlok? in
+                guard let s = b["soort"] as? String, soorten.contains(s),
+                      let d = try? JSONSerialization.data(withJSONObject: b) else { return nil }
+                return try? JSONDecoder().decode(VraagBlok.self, from: d)
+            }
+            return uit.isEmpty ? nil : uit
+        }
+    }
+
+    /// Proefantwoord met elke soort blok (proefmodus en schermafbeeldingen).
+    static func proefBlokken(_ spelers: [String]) -> [VraagBlok] {
+        let s = Array(spelers.prefix(4)) + Array(repeating: "Speler", count: max(0, 4 - spelers.count))
+        return [
+            VraagBlok(soort: "tekst", tekst: "**\(s[1])** voorspelt het vaakst een gelijkspel (proefmodus)."),
+            VraagBlok(soort: "getal", getal: 14, label: "keer gelijkspel voorspeld"),
+            VraagBlok(soort: "staaf", titel: "Gelijkspel per deelnemer",
+                      items: zip(s, [14, 11, 9, 6]).map { VraagBlok.Staaf(label: $0, waarde: Double($1)) }),
+            VraagBlok(soort: "tabel", titel: "Top 3", kolommen: ["Naam", "Aantal", "Goed"],
+                      rijen: [[s[1], "14", "5"], [s[2], "11", "3"], [s[0], "9", "4"]]),
+            VraagBlok(soort: "lijn", titel: "Punten per ronde", labels: ["1", "2", "3", "4", "5", "6"],
+                      reeksen: [.init(naam: s[1], punten: [20, 35, 28, 40, 31, 44]), .init(naam: s[0], punten: [25, 22, 38, 31, 36, 30])]),
+        ]
     }
 
     static let vraagTips = [
@@ -89,7 +136,7 @@ extension PouleData {
         guard !txt.isEmpty else { return .failure(VraagFout(tekst: "Typ eerst een vraag.")) }
         if proef {
             let a = VraagAntwoord(vraag: txt, antwoord: "Proefmodus: hier zou het antwoord van **Claude** staan.",
-                                  wanneer: Self.vraagWanneer(.now), cent: 0)
+                                  wanneer: Self.vraagWanneer(.now), cent: 0, blokken: Self.proefBlokken(spelers))
             bewaarVraag(a)
             return .success(a)
         }
@@ -106,7 +153,7 @@ extension PouleData {
             req.timeoutInterval = 180
             req.setValue("application/json", forHTTPHeaderField: "content-type")
             req.setValue("Bearer " + tok, forHTTPHeaderField: "authorization")
-            req.httpBody = try JSONSerialization.data(withJSONObject: ["vraag": txt, "csv": g.csv, "poule": g.poule])
+            req.httpBody = try JSONSerialization.data(withJSONObject: ["vraag": txt, "csv": g.csv, "poule": g.poule, "vorm": "blokken"])
             let (d, antwoord) = try await URLSession.shared.data(for: req)
             guard let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else {
                 let st = (antwoord as? HTTPURLResponse)?.statusCode ?? 0
@@ -114,7 +161,7 @@ extension PouleData {
             }
             if let f = j["fout"] as? String { return .failure(VraagFout(tekst: f)) }
             let a = VraagAntwoord(vraag: txt, antwoord: j["antwoord"] as? String ?? "", wanneer: Self.vraagWanneer(.now),
-                                  cent: (j["cent"] as? NSNumber)?.doubleValue)
+                                  cent: (j["cent"] as? NSNumber)?.doubleValue, blokken: VraagBlok.lees(j["blokken"]))
             bewaarVraag(a)
             return .success(a)
         } catch {

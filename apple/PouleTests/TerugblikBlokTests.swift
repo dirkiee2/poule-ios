@@ -3,6 +3,7 @@ import Testing
 @testable import Poule
 
 /// Blokken tussen de alinea's van de terugblik (`TerugblikBlok.lees`, zelfde vorm als scripts/terugblik.mjs).
+@MainActor
 struct TerugblikBlokTests {
     @Test func leesBlokken() {
         let b = PouleData.TerugblikBlok.lees([

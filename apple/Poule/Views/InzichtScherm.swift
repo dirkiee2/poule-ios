@@ -431,6 +431,13 @@ struct BeheerVraag: View {
         }
         .navigationTitle("Vraag het de poule")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            // `-pouleVraagProef YES`: meteen een proefantwoord met blokken (schermafbeeldingen)
+            if data.proef, laatste == nil, UserDefaults.standard.bool(forKey: "pouleVraagProef") {
+                vraag = PouleData.vraagTips[0]
+                await stel()
+            }
+        }
     }
 
     private func stel() async {
@@ -457,10 +464,17 @@ private struct AntwoordTekst: View {
             Text(a.vraag)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
-            // **vet** uit het antwoord van Claude
-            Text((try? AttributedString(markdown: a.antwoord,
-                                        options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(a.antwoord))
-                .textSelection(.enabled)
+            if let bl = a.blokken, !bl.isEmpty {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(Array(bl.enumerated()), id: \.offset) { _, b in VraagBlokWeergave(blok: b) }
+                }
+                .padding(.vertical, 4)
+            } else {
+                // **vet** uit het antwoord van Claude
+                Text((try? AttributedString(markdown: a.antwoord,
+                                            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(a.antwoord))
+                    .textSelection(.enabled)
+            }
             if metKosten, let c = a.cent {
                 Text("Ongeveer \(String(format: "%g", c).replacingOccurrences(of: ".", with: ",")) dollarcent")
                     .font(.footnote)

@@ -58,8 +58,9 @@ struct VraagBlokWeergave: View {
     }
 
     private func kleur(_ n: String, _ i: Int) -> Color {
+        // Deelnemers: dezelfde vaste kleur als in Statistieken (`spelerKleur`).
+        if let p = speler(n) { return spelerKleur(p, data.spelers) }
         let palet: [Color] = [.blue, .orange, .green, .pink, .purple, .teal, .indigo, .red]
-        if let p = speler(n), let j = data.spelers.firstIndex(of: p) { return palet[j % palet.count] }
         return palet[i % palet.count]
     }
 

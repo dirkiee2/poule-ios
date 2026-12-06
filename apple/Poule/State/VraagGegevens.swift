@@ -51,7 +51,7 @@ extension PouleData {
             VraagBlok(soort: "tekst", tekst: "**\(s[1])** voorspelt het vaakst een gelijkspel (proefmodus)."),
             VraagBlok(soort: "getal", getal: 14, label: "keer gelijkspel voorspeld"),
             VraagBlok(soort: "staaf", titel: "Gelijkspel per deelnemer",
-                      items: zip(s, [14, 11, 9, 6]).map { VraagBlok.Staaf(label: $0, waarde: Double($1)) }),
+                      items: zip([s[1], s[2], s[0], s[3]], [14, 11, 9, 6]).map { VraagBlok.Staaf(label: $0, waarde: Double($1)) }),
             VraagBlok(soort: "tabel", titel: "Top 3", kolommen: ["Naam", "Aantal", "Goed"],
                       rijen: [[s[1], "14", "5"], [s[2], "11", "3"], [s[0], "9", "4"]]),
             VraagBlok(soort: "lijn", titel: "Punten per ronde", labels: ["1", "2", "3", "4", "5", "6"],

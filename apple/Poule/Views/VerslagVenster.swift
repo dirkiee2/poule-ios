@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 
 /// Wedstrijdverslag (`verslagModal` in de webapp): uitslag, tabbladen Verslag / Opstelling / Statistieken.
 /// Verslag = tijdlijn (doelpunten, kaarten, wissels) met video's van Eyecons; Opstelling = een voetbalveld met
@@ -891,32 +892,126 @@ private struct StatRegel: View {
 
 private struct VideoKaart: View {
     let videos: [PouleData.Video]
+    @State private var speelt: PouleData.Video?
+    @Namespace private var zoom
+
+    private var hoofd: PouleData.Video {
+        videos.first { $0.soort == "samenvatting" && !$0.lang } ?? videos[0]
+    }
 
     var body: some View {
+        let h = hoofd
+        let rest = videos.filter { $0.slug != h.slug }
         Kaart {
             Text("Video").font(.headline)
-            ForEach(videos) { v in
-                if let url = v.url {
-                    Link(destination: url) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "play.circle.fill")
-                                .font(.title2)
-                                .foregroundStyle(Color.poule)
-                            Text(v.label).font(.subheadline.weight(.semibold))
-                            Spacer()
-                            if !v.duur.isEmpty {
-                                Text(v.duur).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            }
-                            Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.tertiary)
+            Button { speelt = h } label: {
+                ZStack {
+                    Color.vlak
+                    AsyncImage(url: h.plaatje(720)) { fase in
+                        if let beeld = fase.image {
+                            beeld.resizable().scaledToFill()
+                        } else {
+                            Image(systemName: "film").font(.largeTitle).foregroundStyle(.tertiary)
                         }
-                        .padding(.vertical, 4)
                     }
-                    .buttonStyle(.plain)
+                    // donkere laag zodat de afspeelknop op elk plaatje leesbaar blijft
+                    LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .center, endPoint: .bottom)
+                    Image(systemName: "play.fill")
+                        .font(.title)
+                        .foregroundStyle(.white)
+                        .frame(width: 64, height: 64)
+                        .glassEffect(.clear.interactive(), in: .circle)
+                }
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay(alignment: .bottomTrailing) {
+                    if !h.duur.isEmpty {
+                        Text(h.duur)
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .background(.black.opacity(0.6), in: .capsule)
+                            .padding(8)
+                    }
+                }
+                .clipShape(.rect(cornerRadius: 16))
+                .contentShape(.rect(cornerRadius: 16))
+                .matchedTransitionSource(id: h.slug, in: zoom)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(h.label) afspelen")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(h.label).font(.subheadline.weight(.semibold))
+                if !h.titel.isEmpty {
+                    Text(h.titel).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
             }
-            Text("Video's van Eyecons; ze openen in de browser. Eyecons kan vooraf reclame tonen.")
+            ForEach(rest) { v in
+                Button { speelt = v } label: {
+                    HStack(spacing: 10) {
+                        AsyncImage(url: v.plaatje(320)) { fase in
+                            if let beeld = fase.image { beeld.resizable().scaledToFill() } else { Color.vlak }
+                        }
+                        .frame(width: 96, height: 54)
+                        .clipShape(.rect(cornerRadius: 8))
+                        .overlay {
+                            Image(systemName: "play.fill").font(.caption).foregroundStyle(.white)
+                                .shadow(radius: 2)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(v.label).font(.subheadline.weight(.semibold))
+                            if !v.titel.isEmpty {
+                                Text(v.titel).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        if !v.duur.isEmpty {
+                            Text(v.duur).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                    }
+                    .contentShape(.rect)
+                    .matchedTransitionSource(id: v.slug, in: zoom)
+                }
+                .buttonStyle(.plain)
+            }
+            Text("Video's van Eyecons. Eyecons kan vooraf reclame tonen.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        .sheet(item: $speelt) { v in
+            VideoSpeler(video: v).navigationTransition(.zoom(sourceID: v.slug, in: zoom))
+        }
+    }
+}
+
+/// Speelt een video van Eyecons af in de app (de ingesloten speler, zoals `playVideo` in de webapp).
+private struct VideoSpeler: View {
+    let video: PouleData.Video
+    @Environment(\.dismiss) private var sluit
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let url = video.embed {
+                    WebView(url: url)
+                        .aspectRatio(16 / 9, contentMode: .fit)
+                        .frame(maxHeight: .infinity, alignment: .center)
+                } else {
+                    ContentUnavailableView("Video niet gevonden", systemImage: "film")
+                }
+            }
+            .navigationTitle(video.label)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Sluiten", systemImage: "xmark") { sluit() }
+                }
+                if let url = video.url {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Link(destination: url) { Label("Open bij Eyecons", systemImage: "safari") }
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

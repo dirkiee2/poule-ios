@@ -207,6 +207,30 @@ private struct ClubKop: View {
     }
 }
 
+/// Vorm in bolletjes (laatste 5, oudste links): groen = gewonnen, grijs = gelijk, rood = verloren.
+struct VormBolletjes: View {
+    let vorm: [Character]
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(vorm.enumerated()), id: \.offset) { _, u in
+                Circle()
+                    .fill(kleur(u))
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func kleur(_ u: Character) -> Color {
+        switch u {
+        case "W": .green
+        case "V": .red
+        default: Color.secondary.opacity(0.5)
+        }
+    }
+}
+
 private struct ClubRegel: View {
     @Environment(\.vensters) private var vensters
     let rij: PouleData.ClubRij
@@ -226,10 +250,13 @@ private struct ClubRegel: View {
                         .minimumScaleFactor(0.85)
                     if rij.live { LivePil() }
                 }
-                if verschil > 0 {
-                    Text("▲\(verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.green)
-                } else if verschil < 0 {
-                    Text("▼\(-verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.red)
+                HStack(spacing: 6) {
+                    VormBolletjes(vorm: Array(rij.vorm.suffix(5)))
+                    if verschil > 0 {
+                        Text("▲\(verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.green)
+                    } else if verschil < 0 {
+                        Text("▼\(-verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.red)
+                    }
                 }
             }
             Spacer(minLength: 2)

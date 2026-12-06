@@ -89,6 +89,15 @@ extension PouleData {
         let soort: String     // samenvatting, interview
         let lang: Bool
         let duur: String
+        var thumb: String = ""
+
+        /// Voorbeeldplaatje van Eyecons op de gewenste breedte (`width=720` zoals de webapp).
+        func plaatje(_ breed: Int) -> URL? {
+            guard thumb.hasPrefix("https://") else { return nil }
+            let t = thumb.replacingOccurrences(of: #"width=\d+"#, with: "width=\(breed)", options: .regularExpression)
+            return URL(string: t)
+        }
+        var embed: URL? { URL(string: "https://www.eyecons.com/videos/" + (slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? slug) + "/embed") }
 
         var label: String { soort == "interview" ? "Interview" : (lang ? "Lange samenvatting" : "Samenvatting") }
         var url: URL? { URL(string: "https://www.eyecons.com/videos/" + (slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? slug)) }
@@ -100,7 +109,8 @@ extension PouleData {
         return lijst.compactMap { v in
             guard let slug = v["slug"] as? String, !slug.isEmpty else { return nil }
             return Video(slug: slug, titel: v["title"] as? String ?? "", soort: v["cat"] as? String ?? "",
-                         lang: v["lang"] as? Bool ?? false, duur: v["len"] as? String ?? "")
+                         lang: v["lang"] as? Bool ?? false, duur: v["len"] as? String ?? "",
+                         thumb: v["thumb"] as? String ?? "")
         }
     }
 

@@ -5,6 +5,7 @@ struct NieuwsKaart: View {
     @Environment(PouleData.self) private var data
     @State private var bericht: PouleData.NieuwsBericht?
     @State private var alles = false
+    @Namespace private var zoom
 
     var body: some View {
         let l = data.nieuws()
@@ -19,10 +20,13 @@ struct NieuwsKaart: View {
                 }
                 ForEach(Array(l.prefix(4).enumerated()), id: \.element.id) { i, x in
                     NieuwsRegel(bericht: x) { bericht = x }
+                        .matchedTransitionSource(id: x.id, in: zoom)
                     if i < min(4, l.count) - 1 { Divider() }
                 }
             }
-            .sheet(item: $bericht) { x in NieuwsVenster(bericht: x) }
+            .sheet(item: $bericht) { x in
+                NieuwsVenster(bericht: x).navigationTransition(.zoom(sourceID: x.id, in: zoom))
+            }
             .sheet(isPresented: $alles) { NieuwsLijst() }
         }
     }
@@ -33,6 +37,7 @@ struct ClubNieuws: View {
     @Environment(PouleData.self) private var data
     let club: String
     @State private var bericht: PouleData.NieuwsBericht?
+    @Namespace private var zoom
 
     var body: some View {
         let l = Array(data.nieuws(club: club).prefix(5))
@@ -41,10 +46,13 @@ struct ClubNieuws: View {
                 Text("Nieuws").font(.headline)
                 ForEach(Array(l.enumerated()), id: \.element.id) { i, x in
                     NieuwsRegel(bericht: x) { bericht = x }
+                        .matchedTransitionSource(id: x.id, in: zoom)
                     if i < l.count - 1 { Divider() }
                 }
             }
-            .sheet(item: $bericht) { x in NieuwsVenster(bericht: x) }
+            .sheet(item: $bericht) { x in
+                NieuwsVenster(bericht: x).navigationTransition(.zoom(sourceID: x.id, in: zoom))
+            }
         }
     }
 }
@@ -55,10 +63,8 @@ struct NieuwsRegel: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "newspaper")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 22)
+            HStack(alignment: .center, spacing: 12) {
+                NieuwsLogos(clubs: bericht.clubs)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(bericht.kop)
                         .font(.subheadline.weight(.semibold))
@@ -74,6 +80,32 @@ struct NieuwsRegel: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Clublogo's van het bericht (hooguit twee, zoals `nwRow`), anders een krantje.
+struct NieuwsLogos: View {
+    let clubs: [String]
+
+    var body: some View {
+        let c = Array(clubs.prefix(2))
+        Group {
+            if c.isEmpty {
+                Image(systemName: "newspaper")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            } else if c.count == 1 {
+                ClubLogo(club: c[0], maat: 34)
+            } else {
+                ZStack(alignment: .topLeading) {
+                    ClubLogo(club: c[0], maat: 26)
+                    ClubLogo(club: c[1], maat: 26).offset(x: 14, y: 14)
+                }
+                .frame(width: 40, height: 40, alignment: .topLeading)
+            }
+        }
+        .frame(width: 40, height: 40)
+        .accessibilityHidden(true)
     }
 }
 

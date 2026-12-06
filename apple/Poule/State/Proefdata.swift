@@ -296,7 +296,17 @@ enum Proefdata {
             bericht(4, "Spits \(clubs[0]) maand aan de kant", 80, [clubs[0]]),
             bericht(5, "Tweede Divisie: speeldag verplaatst door bekerwedstrijden", 200, []),
         ]]
+        // verzonnen video's bij ronde 8 (zonder echte plaatjes of adressen)
+        var videos8: [String: Any] = [:]
+        for m in r8.prefix(3) where parseScore(m.result) != nil {
+            videos8[m.id] = [
+                ["slug": "proef-\(m.id)-samenvatting", "title": "\(m.home) - \(m.away)", "cat": "samenvatting", "lang": false, "len": "3:12", "thumb": ""],
+                ["slug": "proef-\(m.id)-lang", "title": "\(m.home) - \(m.away)", "cat": "samenvatting", "lang": true, "len": "9:48", "thumb": ""],
+                ["slug": "proef-\(m.id)-interview", "title": "Trainer na afloop", "cat": "interview", "lang": false, "len": "2:05", "thumb": ""],
+            ] as [[String: Any]]
+        }
         var proefSeizoen: [String: [String: Any]] = [
+            PouleData.videoId(8): ["m": videos8],
             PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
             "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8],
             PouleData.statsId(8): ["m": statistieken8],

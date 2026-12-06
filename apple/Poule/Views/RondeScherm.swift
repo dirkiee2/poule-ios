@@ -144,13 +144,31 @@ struct RondeScherm: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .pouleAchtergrond()
-        .navigationTitle("Ronde")
+        // grote titel "Ronde 9": tik erop om een andere ronde te kiezen (titelmenu); pijltjes in de glazen balk
+        .navigationTitle("Ronde \(r)")
+        .navigationSubtitle(RondeKop.datums(ms))
+        .toolbarTitleMenu {
+            ForEach(data.rondeNummers.reversed(), id: \.self) { n in
+                Button {
+                    kies(n)
+                } label: {
+                    if n == r { Label("Ronde \(n)", systemImage: "checkmark") } else { Text("Ronde \(n)") }
+                }
+            }
+        }
         .toolbar {
+            ToolbarItemGroup(placement: .topBarLeading) {
+                Button("Vorige ronde", systemImage: "chevron.left") { stap(-1) }
+                    .disabled(data.rondeNummers.first.map { r <= $0 } ?? true)
+                Button("Volgende ronde", systemImage: "chevron.right") { stap(1) }
+                    .disabled(data.rondeNummers.last.map { r >= $0 } ?? true)
+            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Klaar") { veld = nil }
             }
         }
+        .sensoryFeedback(.selection, trigger: r)
         .safeAreaBar(edge: .bottom) {
             if ms.contains(where: { !Tijd.opSlot($0, nu: data.tik) }) || data.opslag.isFout {
                 OpslagBalk()
@@ -189,8 +207,12 @@ struct RondeScherm: View {
         guard let i = rs.firstIndex(of: ronde) else { return }
         let j = i + d
         guard rs.indices.contains(j) else { return }
+        kies(rs[j])
+    }
+
+    private func kies(_ n: Int) {
         veld = nil
-        gekozen = rs[j]
+        withAnimation(.snappy) { gekozen = n }
     }
 
     /// Kaart met een titel en één knop (`recapcta`): "Rondeoverzicht · Deel", "Twee spelers vergelijken · Head-to-head".
@@ -262,7 +284,7 @@ struct RondeScherm: View {
 
 // MARK: - Kop van de ronde
 
-private struct RondeKop: View {
+struct RondeKop: View {
     @Environment(PouleData.self) private var data
     let ronde: Int
     let open: [Wedstrijd]
@@ -277,38 +299,6 @@ private struct RondeKop: View {
         let rs = data.rondeNummers
         let opSlot = ms.contains { Tijd.opSlot($0, nu: data.tik) }
         Kaart {
-            // rondekiezer (`roundNav`): pijltjes en een keuzelijst onder de titel
-            HStack {
-                pijl("chevron.left", "Vorige ronde", uit: rs.first.map { ronde <= $0 } ?? true) { stap(-1) }
-                Spacer(minLength: 4)
-                VStack(spacing: 1) {
-                    Menu {
-                        ForEach(rs.reversed(), id: \.self) { n in
-                            Button {
-                                kies(n)
-                            } label: {
-                                if n == ronde { Label("Ronde \(n)", systemImage: "checkmark") } else { Text("Ronde \(n)") }
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("Ronde \(ronde)")
-                                .font(.title2.weight(.bold))
-                            Image(systemName: "chevron.down")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.secondary)
-                        }
-                        .foregroundStyle(.primary)
-                    }
-                    .accessibilityLabel("Ronde \(ronde), kies een andere ronde")
-                    Text(datums(ms))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 4)
-                pijl("chevron.right", "Volgende ronde", uit: rs.last.map { ronde >= $0 } ?? true) { stap(1) }
-            }
-            .padding(.bottom, 6)
             if let eerste = open.map(Tijd.aftrap).min() {
                 aftelling(eerste, laatste: open.map(Tijd.aftrap).max() ?? eerste, opSlot: opSlot)
             }
@@ -397,20 +387,7 @@ private struct RondeKop: View {
         }
     }
 
-    private func pijl(_ icoon: String, _ label: String, uit: Bool, _ actie: @escaping () -> Void) -> some View {
-        Button(action: actie) {
-            Image(systemName: icoon)
-                .font(.subheadline.weight(.semibold))
-                .frame(width: 28, height: 28)
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
-        .tint(.primary)
-        .disabled(uit)
-        .accessibilityLabel(label)
-    }
-
-    private func datums(_ ms: [Wedstrijd]) -> String {
+    static func datums(_ ms: [Wedstrijd]) -> String {
         guard let a = ms.first, let b = ms.last else { return "" }
         return a.date == b.date ? Tijd.datumKort(a.date) : "\(Tijd.datumKort(a.date)) – \(Tijd.datumKort(b.date))"
     }
@@ -854,17 +831,55 @@ private struct RondePunten: View {
 /// Balk onderaan: zegt of alles is opgeslagen. Invullen slaat vanzelf op; alleen bij een fout een knop.
 private struct OpslagBalk: View {
     @Environment(PouleData.self) private var data
+    @Environment(\.accessibilityReduceMotion) private var minderBeweging
+    /// Na een paar tellen krimpt de balk tot een rond knopje rechts; tikken klapt hem weer uit.
+    @State private var ingeklapt = false
+    @Namespace private var ns
+
+    private var magInklappen: Bool {
+        switch data.opslag {
+        case .fout, .half, .bezig: false
+        default: true
+        }
+    }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
-                Label(tekst, systemImage: icoon)
+                if ingeklapt {
+                    Button {
+                        klap(false)
+                    } label: {
+                        Image(systemName: icoon)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(kleur)
+                            .contentTransition(.symbolEffect(.replace))
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .glassEffectID("opslag", in: ns)
+                    .accessibilityLabel(tekst)
+                    .accessibilityHint("Toont de opslagstatus")
+                } else {
+                    Label {
+                        Text(tekst)
+                    } icon: {
+                        Image(systemName: icoon)
+                            .foregroundStyle(kleur)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .glassEffect(.regular, in: .capsule)
+                    .contentShape(.capsule)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .glassEffectID("opslag", in: ns)
                     .contentTransition(.opacity)
+                    .onTapGesture { if magInklappen { klap(true) } }
+                }
                 if data.opslag.isFout {
                     Button("Opnieuw proberen") {
                         data.planOpslaan(direct: true)
@@ -872,6 +887,16 @@ private struct OpslagBalk: View {
                     .buttonStyle(.glassProminent)
                 }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: ingeklapt ? .trailing : .center)
+        .padding(.horizontal)
+        // elke nieuwe status even groot laten zien, daarna inklappen
+        .task(id: tekst) {
+            if ingeklapt { klap(false) }
+            guard magInklappen else { return }
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            klap(true)
         }
         .animation(.snappy, value: tekst)
         // korte trilling als het is opgeslagen, of als het mislukt
@@ -883,6 +908,19 @@ private struct OpslagBalk: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private func klap(_ dicht: Bool) {
+        withAnimation(minderBeweging ? .easeInOut(duration: 0.2) : .bouncy(duration: 0.45)) { ingeklapt = dicht }
+    }
+
+    private var kleur: Color {
+        switch data.opslag {
+        case .opgeslagen: .green
+        case .fout: .red
+        case .half, .offline: .orange
+        default: .secondary
+        }
     }
 
     private var tekst: String {

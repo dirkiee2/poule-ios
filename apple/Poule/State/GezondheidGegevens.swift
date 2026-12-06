@@ -30,7 +30,12 @@ extension PouleData {
     nonisolated static func tijdMs(_ v: Any?) -> Double? {
         if let t = v as? Timestamp { return t.dateValue().timeIntervalSince1970 * 1000 }
         if let d = v as? Date { return d.timeIntervalSince1970 * 1000 }
-        if let s = v as? String, let d = ISO8601DateFormatter().date(from: s) { return d.timeIntervalSince1970 * 1000 }
+        if let s = v as? String {
+            // JavaScript schrijft "2026-12-06T14:00:00.123Z" (met duizendsten); de standaardlezer kent die niet
+            let f = ISO8601DateFormatter()
+            f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let d = f.date(from: s) ?? ISO8601DateFormatter().date(from: s) { return d.timeIntervalSince1970 * 1000 }
+        }
         if let n = v as? NSNumber { return n.doubleValue }
         return nil
     }

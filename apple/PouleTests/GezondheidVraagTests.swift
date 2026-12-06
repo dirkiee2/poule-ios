@@ -24,6 +24,9 @@ struct GezondheidVraagTests {
         #expect(PouleData.startseinStaat(["at": oud, "uitkomst": "mislukt", "fout": "403"], nu: nu).tekst == "mislukt (403)")
         #expect(PouleData.startseinStaat(["at": oud, "uitkomst": "loopt al"], nu: nu).tekst == "de taak liep al")
         #expect(PouleData.gezondheidKop([]) == "Alles draait")
+        // stempel van Cloudflare is tekst met duizendsten (toISOString)
+        #expect(PouleData.tijdMs("2026-12-06T14:00:00.123Z") == 1_796_565_600_123)
+        #expect(PouleData.tijdMs("2026-12-06T14:00:00Z") == 1_796_565_600_000)
     }
 
     @Test func csvVelden() {

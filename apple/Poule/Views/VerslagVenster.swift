@@ -906,13 +906,10 @@ private struct VideoKaart: View {
             Text("Video").font(.headline)
             Button { speelt = h } label: {
                 ZStack {
-                    Color.vlak
+                    // donkere reserve zolang er (nog) geen plaatje is
+                    LinearGradient(colors: [Color(white: 0.28), Color(white: 0.12)], startPoint: .top, endPoint: .bottom)
                     AsyncImage(url: h.plaatje(720)) { fase in
-                        if let beeld = fase.image {
-                            beeld.resizable().scaledToFill()
-                        } else {
-                            Image(systemName: "film").font(.largeTitle).foregroundStyle(.tertiary)
-                        }
+                        if let beeld = fase.image { beeld.resizable().scaledToFill() }
                     }
                     // donkere laag zodat de afspeelknop op elk plaatje leesbaar blijft
                     LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .center, endPoint: .bottom)
@@ -949,7 +946,7 @@ private struct VideoKaart: View {
                 Button { speelt = v } label: {
                     HStack(spacing: 10) {
                         AsyncImage(url: v.plaatje(320)) { fase in
-                            if let beeld = fase.image { beeld.resizable().scaledToFill() } else { Color.vlak }
+                            if let beeld = fase.image { beeld.resizable().scaledToFill() } else { Color(white: 0.22) }
                         }
                         .frame(width: 96, height: 54)
                         .clipShape(.rect(cornerRadius: 8))

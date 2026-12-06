@@ -52,6 +52,7 @@ struct RondeScherm: View {
         let open = ms.filter { !Tijd.opSlot($0, nu: data.tik) }
         ScrollView {
             VStack(spacing: 14) {
+                RondeTitel(ronde: r, datums: RondeKop.datums(ms), rondes: data.rondeNummers, kies: kies)
                 if let fout = data.laadFout, !data.geladen {
                     ContentUnavailableView("Laden lukt niet", systemImage: "wifi.exclamationmark", description: Text(fout))
                 } else if !data.geladen {
@@ -144,18 +145,8 @@ struct RondeScherm: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .pouleAchtergrond()
-        // grote titel "Ronde 9": tik erop om een andere ronde te kiezen (titelmenu); pijltjes in de glazen balk
-        .navigationTitle("Ronde \(r)")
-        .navigationSubtitle(RondeKop.datums(ms))
-        .toolbarTitleMenu {
-            ForEach(data.rondeNummers.reversed(), id: \.self) { n in
-                Button {
-                    kies(n)
-                } label: {
-                    if n == r { Label("Ronde \(n)", systemImage: "checkmark") } else { Text("Ronde \(n)") }
-                }
-            }
-        }
+        // grote kop "Ronde 9 ⌄" bovenaan is een keuzemenu; na scrollen staat de titel klein in de balk
+        .scrollTitel("Ronde \(r)")
         .toolbar {
             ToolbarItemGroup(placement: .topBarLeading) {
                 Button("Vorige ronde", systemImage: "chevron.left") { stap(-1) }
@@ -948,4 +939,41 @@ private struct OpslagBalk: View {
 
 extension PouleData.OpslagStatus {
     var isFout: Bool { if case .fout = self { true } else { false } }
+}
+
+
+/// Grote kop "Ronde 9 ⌄" met de datums eronder: tikken opent een menu met alle rondes.
+private struct RondeTitel: View {
+    let ronde: Int
+    let datums: String
+    let rondes: [Int]
+    let kies: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Menu {
+                Picker("Ronde", selection: Binding(get: { ronde }, set: { kies($0) })) {
+                    ForEach(rondes.reversed(), id: \.self) { n in Text("Ronde \(n)").tag(n) }
+                }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Ronde \(ronde)")
+                        .font(.largeTitle.weight(.bold))
+                        .contentTransition(.numericText(value: Double(ronde)))
+                    Image(systemName: "chevron.down.circle.fill")
+                        .font(.title2)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(Color.accentColor)
+                }
+                .foregroundStyle(.primary)
+            }
+            .accessibilityLabel("Ronde \(ronde), kies een andere ronde")
+            if !datums.isEmpty {
+                Text(datums).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .animation(.snappy, value: ronde)
+    }
 }

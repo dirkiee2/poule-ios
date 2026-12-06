@@ -967,6 +967,7 @@ private struct RondeTitel: View {
                 }
                 .foregroundStyle(.primary)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Ronde \(ronde), kies een andere ronde")
             if !datums.isEmpty {
                 Text(datums).font(.subheadline).foregroundStyle(.secondary)

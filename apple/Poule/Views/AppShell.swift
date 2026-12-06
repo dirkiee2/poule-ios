@@ -65,6 +65,9 @@ final class Navigatie {
         // `-pouleVergelijk 8`: vergelijk-venster van ronde 8 (schermafbeeldingen)
         let vr = UserDefaults.standard.integer(forKey: "pouleVergelijk")
         if vr > 0 { vergelijk = VergelijkKeuze(r: vr, a: Proef.spelers[0], b: nil) }
+        // `-pouleTerugblik 8`: terugblik van ronde 8 (schermafbeeldingen)
+        let tb = UserDefaults.standard.integer(forKey: "pouleTerugblik")
+        if tb > 0 { tekst = ThuisScherm.TekstKeuze(id: PouleData.terugblikId(tb), r: tb, soort: "Terugblik") }
     }
 
     func openDeelnemer(_ p: String) { deelnemer = DeelnemerKeuze(id: p) }

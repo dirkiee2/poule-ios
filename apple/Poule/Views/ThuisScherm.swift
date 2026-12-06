@@ -608,13 +608,19 @@ struct TekstScherm: View {
 
     var body: some View {
         PouleStapel {
+            ScrollViewReader { lezer in
             ScrollView {
                 if let t = data.tekst(keuze.id) {
                     VStack(alignment: .leading, spacing: 14) {
                         Text(t.titel)
                             .font(.title.weight(.bold))
-                        ForEach(Array(t.inleiding.enumerated()), id: \.offset) { _, alinea in
+                        ForEach(Array(t.inleiding.enumerated()), id: \.offset) { i, alinea in
                             Text(alinea)
+                            // blokken na deze alinea (een te hoog nummer komt na de laatste)
+                            ForEach(t.blokken.filter { $0.na == i || (i == t.inleiding.count - 1 && $0.na > i) }) { b in
+                                TerugblikBlokWeergave(ronde: keuze.r, blok: b)
+                                    .id("blok\(b.id)")
+                            }
                         }
                         if !t.poule.isEmpty {
                             Kaart {
@@ -638,6 +644,12 @@ struct TekstScherm: View {
                     }
                     .padding()
                 }
+            }
+            .onAppear {
+                // `-pouleTerugblikBlok 2`: meteen naar dat blok (schermafbeeldingen)
+                let b = UserDefaults.standard.string(forKey: "pouleTerugblikBlok").flatMap { Int($0) }
+                if let b { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { lezer.scrollTo("blok\(b)", anchor: .top) } }
+            }
             }
             .pouleAchtergrond()
             .navigationTitle("\(keuze.soort) · ronde \(keuze.r)")

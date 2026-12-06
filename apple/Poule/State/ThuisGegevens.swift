@@ -58,6 +58,51 @@ extension PouleData {
         let poule: [String]
         let wedstrijden: [String: Stuk]
         let datum: Date?
+        var blokken: [TerugblikBlok] = []
+    }
+
+    /// Blok tussen de alinea's van de terugblik ("rijk artikel", `BLOKKEN` in scripts/terugblik.mjs, `tbBlok` in de webapp).
+    /// Claude kiest soort en plek (`na` = na welke alinea); de taak vult de cijfers in (`rijen`, `exact`).
+    struct TerugblikBlok: Identifiable, Sendable {
+        enum Soort: String, Sendable { case wedstrijd, stand, klassement, verloop, cijfer }
+        struct Rij: Sendable, Identifiable {
+            let plek: Int; let naam: String; let punten: Int; let was: Int?
+            var gespeeld = 0; var ronde = 0
+            var id: String { naam }
+        }
+        let id: Int
+        let na: Int
+        let soort: Soort
+        var tekst = ""
+        var wedstrijd = ""
+        var club = ""
+        var exact: [String] = []
+        var rijen: [Rij] = []
+        var getal: Int?
+        var label = ""
+
+        /// Onbekende soorten worden overgeslagen (een nieuwere taak kan blokken kennen die deze app nog niet kent).
+        static func lees(_ lijst: Any?) -> [TerugblikBlok] {
+            func int(_ v: Any?) -> Int? { (v as? NSNumber)?.intValue }
+            return (lijst as? [[String: Any]] ?? []).enumerated().compactMap { i, b in
+                guard let s = b["soort"] as? String, let soort = Soort(rawValue: s) else { return nil }
+                var x = TerugblikBlok(id: i, na: int(b["na"]) ?? 0, soort: soort)
+                x.tekst = b["tekst"] as? String ?? ""
+                x.wedstrijd = b["wedstrijd"] as? String ?? ""
+                x.club = b["club"] as? String ?? ""
+                x.exact = b["exact"] as? [String] ?? []
+                x.getal = int(b["getal"])
+                x.label = b["label"] as? String ?? ""
+                x.rijen = (b["rijen"] as? [[String: Any]] ?? []).compactMap { r in
+                    guard let plek = int(r["plek"]), let naam = (r["club"] ?? r["naam"]) as? String else { return nil }
+                    var rij = Rij(plek: plek, naam: naam, punten: int(r["punten"]) ?? 0, was: int(r["was"]))
+                    rij.gespeeld = int(r["gespeeld"]) ?? 0
+                    rij.ronde = int(r["ronde"]) ?? 0
+                    return rij
+                }
+                return x
+            }
+        }
     }
 
     /// `season/terugblik-rXX` of `season/voorbeschouwing-rXX`, alleen als hij klaar is (`state == "ok"`).
@@ -77,7 +122,8 @@ extension PouleData {
             wedstrijden[id] = .init(titel: w["titel"] as? String ?? "", tekst: w["tekst"] as? String ?? "")
         }
         return Tekst(titel: titel, inleiding: x["inleiding"] as? [String] ?? [], poule: poule,
-                     wedstrijden: wedstrijden, datum: (x["at"] as? Timestamp)?.dateValue())
+                     wedstrijden: wedstrijden, datum: (x["at"] as? Timestamp)?.dateValue(),
+                     blokken: TerugblikBlok.lees(x["blokken"]))
     }
 
     static func terugblikId(_ r: Int) -> String { "terugblik-r" + pad2(r) }

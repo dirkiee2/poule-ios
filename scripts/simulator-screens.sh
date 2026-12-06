@@ -69,6 +69,9 @@ shot 5f-extra light thuis -pouleInstellingen YES -pouleBeheerPlek extra
 shot 8-rondeoverzicht light ronde -pouleRonde 8 -pouleRondePlaatje 8
 shot 1b-jouw-ronde light thuis -pouleThuisBoven jouwronde
 shot 1c-jouw-ronde-donker dark thuis -pouleThuisBoven jouwronde
+shot 1d-terugblik light thuis -pouleTerugblik 8
+shot 1e-terugblik-blokken light thuis -pouleTerugblik 8 -pouleTerugblikBlok 2
+shot 1f-terugblik-donker dark thuis -pouleTerugblik 8 -pouleTerugblikBlok 3
 shot 6-donker-groen dark thuis -pouleThema dark -pouleAccent groen
 shot 7-seizoen light thuis -pouleSeizoen half
 shot 2e-verslag-live light ronde -pouleVerslag 09-4

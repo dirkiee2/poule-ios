@@ -49,6 +49,22 @@ enum Proefdata {
         return (thuis, uit)
     }
 
+    /// Verzonnen blokken voor de terugblik van ronde 8 (in het echt gekozen door Claude, cijfers uit de taak).
+    static func terugblikBlokken(_ ms: [Wedstrijd], spelers: [String]) -> [[String: Any]] {
+        guard ms.count >= 3, spelers.count >= 4 else { return [] }
+        let c = [ms[0].home, ms[0].away, ms[1].home, ms[1].away, ms[2].home]
+        return [
+            ["na": 0, "soort": "wedstrijd", "wedstrijd": ms[0].id, "exact": [spelers[0], spelers[2]], "tekst": "Maar twee deelnemers zagen dit aankomen."],
+            ["na": 0, "soort": "cijfer", "getal": 23, "label": "doelpunten deze ronde"],
+            ["na": 1, "soort": "stand", "club": c[2], "tekst": "\(c[2]) klimt naar de derde plek.",
+             "rijen": c.enumerated().map { i, k in ["plek": i + 1, "club": k, "gespeeld": 8, "punten": 19 - i * 2, "was": [2, 1, 5, 3, 4][i]] }],
+            ["na": 1, "soort": "klassement",
+             "rijen": spelers.prefix(5).enumerated().map { i, p in ["plek": i + 1, "naam": p, "punten": 140 - i * 6, "ronde": [24, 12, 18, 6, 10][i], "was": [3, 1, 2, 4, 5][i]] }],
+            ["na": 9, "soort": "verloop"],
+            ["na": 0, "soort": "bestaatniet"],
+        ]
+    }
+
     static func vul(_ data: PouleData) {
         let nu: Double = Tijd.nuMs()
         let kwartier: Double = 15 * 60_000
@@ -160,6 +176,7 @@ enum Proefdata {
                           "Bovenin blijft het spannend; onderin pakten de laatste twee allebei een punt."],
             "poule": ["Twee deelnemers hadden de Wedstrijd van de Dag precies goed. De rest moest het doen met een paar losse punten."],
             "wedstrijden": r8.prefix(3).map { ["id": $0.id, "titel": "\($0.home) houdt stand", "tekst": "Een wedstrijd met twee gezichten, beslist in de slotfase."] },
+            "blokken": terugblikBlokken(r8, spelers: data.spelers),
         ]
         let voorbeschouwing: [String: Any] = [
             "state": "ok",

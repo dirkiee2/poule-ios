@@ -296,6 +296,12 @@ struct InstellingenScherm: View {
         }
     }()
 
+    /// Opent het venster direct op een onderdeel (schermafbeeldingen), dan meteen helemaal open.
+    @State private var hoogte: PresentationDetent = {
+        let d = UserDefaults.standard
+        return d.integer(forKey: "pouleBeheer") > 0 || d.string(forKey: "pouleBeheerPlek") != nil ? .large : .medium
+    }()
+
     var body: some View {
         NavigationStack(path: $pad) {
             List {
@@ -382,7 +388,7 @@ struct InstellingenScherm: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $hoogte)
     }
 }
 

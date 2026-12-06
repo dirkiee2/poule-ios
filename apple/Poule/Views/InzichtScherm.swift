@@ -367,6 +367,7 @@ struct BeheerVraag: View {
     @FocusState private var typen: Bool
 
     var body: some View {
+        ScrollViewReader { proxy in
         Form {
             if data.hulpUrl?.isEmpty ?? true, !data.proef {
                 Section {
@@ -414,6 +415,7 @@ struct BeheerVraag: View {
                     } header: {
                         Text("Antwoord")
                     }
+                    .id("antwoord")
                 }
                 let oud = eerder.filter { $0 != laatste }
                 if !oud.isEmpty {
@@ -428,6 +430,12 @@ struct BeheerVraag: View {
                     }
                 }
             }
+        }
+        // Na een antwoord meteen erheen, anders staat het onder de rand van het scherm.
+        .onChange(of: laatste) { _, a in
+            guard a != nil else { return }
+            withAnimation { proxy.scrollTo("antwoord", anchor: .top) }
+        }
         }
         .navigationTitle("Vraag het de poule")
         .navigationBarTitleDisplayMode(.inline)

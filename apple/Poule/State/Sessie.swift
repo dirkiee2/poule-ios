@@ -219,6 +219,124 @@ final class Sessie {
         do { try Auth.auth().signOut() } catch { fout = "Uitloggen lukte niet: \(Self.tekst(error))" }
     }
 
+    // MARK: - Account verwijderen (regel 5.1.1(v) van de App Store)
+
+    enum HerinlogSoort: Equatable { case apple, google, wachtwoord, geen }
+
+    /// Hoe moet dit account opnieuw bewijzen wie het is? De eerste die past uit apple.com, google.com, password.
+    static func herinlogSoort(_ providers: [String]) -> HerinlogSoort {
+        if providers.contains("apple.com") { return .apple }
+        if providers.contains("google.com") { return .google }
+        if providers.contains("password") { return .wachtwoord }
+        return .geen
+    }
+
+    /// Hoe dit account is aangemeld (voor het venster Account verwijderen).
+    var herinlog: HerinlogSoort {
+        guard !Proef.aan, Instellingen.heeftFirebase, FirebaseApp.app() != nil, let user = Auth.auth().currentUser else { return .geen }
+        return Self.herinlogSoort(user.providerData.map(\.providerID))
+    }
+
+    /// Fout van de laatste poging om het account te verwijderen (voor het venster zelf).
+    var verwijderFout: String?
+    var verwijderBezig = false
+
+    private static let verwijderMislukt = "Verwijderen lukte nu niet. Probeer het zo nog eens."
+
+    /// Wist het account. Volgorde staat vast: proef, opnieuw inloggen, toestel afmelden, server (alleen met koppeling),
+    /// Apple intrekken, account wissen, uitloggen. Geeft `true` als het account weg is.
+    func verwijderAccount(hulpUrl: String?, ookVoorspellingen: Bool, wachtwoord: String?) async -> Bool {
+        verwijderFout = nil
+        if Proef.aan {
+            stopProef()
+            melding = "Je account is verwijderd."
+            return true
+        }
+        guard let user = Auth.auth().currentUser else {
+            verwijderFout = Self.verwijderMislukt
+            return false
+        }
+        verwijderBezig = true
+        defer { verwijderBezig = false }
+        // 2. opnieuw inloggen (afbreken: niets gewist, geen fouttekst)
+        var appleCode: String?
+        do {
+            switch herinlog {
+            case .apple:
+                let antwoord = try await AppleLogin().vraag()
+                appleCode = antwoord.code
+                try await user.reauthenticate(with: antwoord.bewijs)
+            case .google:
+                guard let venster = Self.bovensteScherm() else { throw NSError(domain: "Poule", code: 4, userInfo: [NSLocalizedDescriptionKey: "Opnieuw inloggen met Google lukte niet: geen scherm gevonden."]) }
+                let resultaat = try await GIDSignIn.sharedInstance.signIn(withPresenting: venster)
+                guard let idToken = resultaat.user.idToken?.tokenString else {
+                    throw NSError(domain: "Poule", code: 1, userInfo: [NSLocalizedDescriptionKey: "Google gaf geen inlogbewijs terug."])
+                }
+                try await user.reauthenticate(with: GoogleAuthProvider.credential(withIDToken: idToken, accessToken: resultaat.user.accessToken.tokenString))
+            case .wachtwoord:
+                guard let mail = user.email, let wachtwoord, !wachtwoord.isEmpty else {
+                    throw NSError(domain: "Poule", code: 5, userInfo: [NSLocalizedDescriptionKey: "Vul je wachtwoord in."])
+                }
+                try await user.reauthenticate(with: EmailAuthProvider.credential(withEmail: mail, password: wachtwoord))
+            case .geen:
+                break
+            }
+        } catch {
+            if error is CancellationError { return false }
+            if (error as? ASAuthorizationError)?.code == .canceled { return false }
+            if (error as NSError).domain == kGIDSignInErrorDomain,
+               (error as NSError).code == GIDSignInError.canceled.rawValue { return false }
+            verwijderFout = Self.tekst(error)
+            return false
+        }
+        // 3. dit toestel afmelden: meldingen, widgets, Live Activity en Siri-momentopname
+        await Meldingen.shared.afmelden()
+        Buitenkant.shared.afmelden()
+        // 4. server: alleen als het account aan een deelnemer gekoppeld is
+        if case .ingelogd = fase {
+            guard await Self.verwijderOpServer(hulpUrl: hulpUrl, ookVoorspellingen: ookVoorspellingen, user: user) else { return false }
+        }
+        // 5. Apple: de koppeling intrekken
+        if let appleCode {
+            try? await Auth.auth().revokeToken(withAuthorizationCode: appleCode)
+        }
+        // 6. het account zelf
+        do { try await user.delete() } catch {
+            verwijderFout = Self.tekst(error)
+            return false
+        }
+        // 7. uitloggen en melden
+        GIDSignIn.sharedInstance.signOut()
+        fase = .uitgelogd
+        melding = "Je account is verwijderd."
+        return true
+    }
+
+    /// `POST <hulpUrl>/verwijder`; toont de `fout` van de server als die er is, anders de algemene tekst.
+    private func verwijderOpServer(hulpUrl: String?, ookVoorspellingen: Bool, user: User) async -> Bool {
+        guard let basis = hulpUrl, !basis.isEmpty,
+              let url = URL(string: (basis.hasSuffix("/") ? String(basis.dropLast()) : basis) + "/verwijder"),
+              let tok = try? await user.getIDToken() else {
+            verwijderFout = Self.verwijderMislukt
+            return false
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 30
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.setValue("Bearer " + tok, forHTTPHeaderField: "authorization")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["ookVoorspellingen": ookVoorspellingen])
+        guard let (d, antwoord) = try? await URLSession.shared.data(for: req),
+              let st = (antwoord as? HTTPURLResponse)?.statusCode else {
+            verwijderFout = Self.verwijderMislukt
+            return false
+        }
+        if st == 200 { return true }
+        let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any]
+        verwijderFout = (j?["fout"] as? String) ?? Self.verwijderMislukt
+        return false
+    }
+
     // MARK: - Naam koppelen (zelfde schrijfacties als `claim` in de webapp)
 
     func koppel(_ naam: String) async {

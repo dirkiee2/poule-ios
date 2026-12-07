@@ -44,4 +44,25 @@ final class KeurderTests: XCTestCase {
         let a = start(["-pouleProef", "YES", "-pouleScherm", "login"])
         XCTAssertTrue(a.buttons["appleLogin"].waitForExistence(timeout: 20), "knop Inloggen met Apple ontbreekt")
     }
+
+    /// Proefmodus → Instellingen → Account verwijderen → bevestigen: terug op het inlogscherm met de melding.
+    @MainActor
+    func testAccountVerwijderenInProef() {
+        let a = start(["-pouleProef", "YES"])
+        let instellingen = a.buttons["Instellingen"]
+        XCTAssertTrue(instellingen.waitForExistence(timeout: 20), "knop Instellingen ontbreekt")
+        instellingen.tap()
+        let verwijder = a.buttons["Account verwijderen"]
+        XCTAssertTrue(verwijder.waitForExistence(timeout: 10), "knop Account verwijderen ontbreekt")
+        verwijder.tap()
+        let definitief = a.buttons["Verwijder mijn account"]
+        XCTAssertTrue(definitief.waitForExistence(timeout: 10), "knop Verwijder mijn account ontbreekt")
+        definitief.tap()
+        let ja = a.buttons["Ja, verwijder mijn account"]
+        XCTAssertTrue(ja.waitForExistence(timeout: 10), "bevestiging ontbreekt")
+        ja.tap()
+        guard leeft(a, "Account verwijderen") else { return }
+        XCTAssertTrue(a.staticTexts["Je account is verwijderd."].waitForExistence(timeout: 10), "melding op het inlogscherm ontbreekt")
+        XCTAssertTrue(a.buttons["probeer"].exists, "inlogscherm niet getoond")
+    }
 }

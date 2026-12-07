@@ -4,6 +4,7 @@ import SwiftUI
 struct KoppelScherm: View {
     @Environment(Sessie.self) private var sessie
     @State private var gekozen: String?
+    @State private var toonVerwijderen = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +38,7 @@ struct KoppelScherm: View {
 
                 Section {
                     Button("Uitloggen", role: .destructive) { sessie.uitloggen() }
+                    Button("Account verwijderen", role: .destructive) { toonVerwijderen = true }
                 } footer: {
                     if !sessie.email.isEmpty { Text("Ingelogd als \(sessie.email)") }
                 }
@@ -49,6 +51,9 @@ struct KoppelScherm: View {
                                            systemImage: "person.crop.circle.badge.questionmark",
                                            description: Text("Deze versie van de app is gebouwd zonder de namenlijst."))
                 }
+            }
+            .sheet(isPresented: $toonVerwijderen) {
+                AccountVerwijderen(hulpUrl: nil, metSchakelaar: false)
             }
             .confirmationDialog("Ben jij \(gekozen ?? "")?", isPresented: Binding(
                 get: { gekozen != nil }, set: { if !$0 { gekozen = nil } }

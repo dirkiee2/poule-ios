@@ -389,6 +389,7 @@ struct InstellingenScherm: View {
     @Environment(Sessie.self) private var sessie
     @Environment(PouleData.self) private var data
     @State private var vraagUitloggen = false
+    @State private var toonVerwijderen = false
     /// `-pouleBeheer 8` opent Beheer → Uitslagen van die ronde (schermafbeeldingen).
     /// `-pouleBeheerPlek inzicht|claude` opent dat onderdeel.
     @State private var pad: [BeheerPlek] = {
@@ -468,6 +469,7 @@ struct InstellingenScherm: View {
                                 }
                             }
                         }
+                    Button("Account verwijderen", role: .destructive) { toonVerwijderen = true }
                 }
                 FotoSectie()
                 ProfielSectie()
@@ -498,6 +500,9 @@ struct InstellingenScherm: View {
             }
         }
         .presentationDetents([.medium, .large], selection: $hoogte)
+        .sheet(isPresented: $toonVerwijderen) {
+            AccountVerwijderen(hulpUrl: data.hulpUrl, metSchakelaar: true)
+        }
     }
 }
 

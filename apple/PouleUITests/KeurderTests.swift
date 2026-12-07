@@ -65,4 +65,25 @@ final class KeurderTests: XCTestCase {
         XCTAssertTrue(a.staticTexts["Je account is verwijderd."].waitForExistence(timeout: 10), "melding op het inlogscherm ontbreekt")
         XCTAssertTrue(a.buttons["probeer"].exists, "inlogscherm niet getoond")
     }
+
+    /// Nieuw account: eerst de uitnodigingscode (geen namen), met altijd een uitweg; na de goede code de namen.
+    @MainActor
+    func testKoppelschermZonderCode() {
+        let a = start(["-pouleProef", "YES", "-pouleScherm", "koppelen", "-pouleCodeHash", Self.hashTest])
+        let veld = a.textFields["Uitnodigingscode"]
+        XCTAssertTrue(veld.waitForExistence(timeout: 20), "veld Uitnodigingscode ontbreekt")
+        XCTAssertTrue(a.buttons["probeer"].exists, "knop Probeer de app ontbreekt")
+        XCTAssertTrue(a.buttons["Account verwijderen"].exists, "knop Account verwijderen ontbreekt")
+        XCTAssertTrue(a.buttons["Uitloggen"].exists, "knop Uitloggen ontbreekt")
+        XCTAssertFalse(a.buttons["Speler 2"].exists, "namen staan er al zonder code")
+        veld.tap()
+        veld.typeText("test")
+        a.buttons["Verder"].tap()
+        XCTAssertTrue(a.buttons["Speler 2"].waitForExistence(timeout: 10), "namen ontbreken na de goede code")
+        XCTAssertTrue(a.buttons["probeer"].exists, "knop Probeer de app ontbreekt bij de namen")
+        XCTAssertTrue(a.buttons["Account verwijderen"].exists, "knop Account verwijderen ontbreekt bij de namen")
+    }
+
+    /// sha256 van "test" (de code in testgegevens is altijd "test").
+    private static let hashTest = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 }

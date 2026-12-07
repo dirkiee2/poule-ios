@@ -91,9 +91,34 @@ final class Sessie {
     var melding: String?
 
     private(set) var spelers: [String]
+    /// Is de uitnodigingscode op dit toestel ingevuld? Altijd `true` zonder code in de app. Anders bewaren we de
+    /// afdruk van de goede code (`poule.codeOk`); verandert de code in een nieuwe versie, dan vraagt de app er weer om.
+    private(set) var codeOk = true
     private var luisteraar: AuthStateDidChangeListenerHandle?
 
+    private static let codeOkSleutel = "poule.codeOk"
+
+    private static func leesCodeOk() -> Bool {
+        guard let nu = Instellingen.codeHash else { return true }
+        return UserDefaults.standard.string(forKey: codeOkSleutel) == nu
+    }
+
+    /// Klopt de code? Zo ja, dan onthoudt de app dat op dit toestel.
+    @discardableResult
+    func controleerCode(_ code: String) -> Bool {
+        guard let nu = Instellingen.codeHash else { codeOk = true; return true }
+        guard Instellingen.hash(code) == nu else { return false }
+        UserDefaults.standard.set(nu, forKey: Self.codeOkSleutel)
+        codeOk = true
+        return true
+    }
+
     init() {
+        // de opstartparameter `pouleCodeHash` is alleen voor tests: begin dan altijd zonder onthouden code
+        if let h = UserDefaults.standard.string(forKey: "pouleCodeHash"), !h.isEmpty {
+            UserDefaults.standard.removeObject(forKey: Self.codeOkSleutel)
+        }
+        codeOk = Self.leesCodeOk()
         // de knop geldt alleen zolang de app open is: bij een nieuwe start weer het gewone inlogscherm
         if !Proef.opstart { Proef.zetKnop(false) }
         if Proef.aan {

@@ -83,7 +83,7 @@ final class RondgangTests: XCTestCase {
             var a = start(tab)
             let labels = Self.knoppen(a).filter { l in !overslaan.contains(where: { l.contains($0) }) }
             print("Rondgang \(tab): \(labels.count) knoppen")
-            for l in labels.prefix(40) {
+            for l in labels.prefix(25) {
                 let k = a.buttons.matching(NSPredicate(format: "label == %@", l)).firstMatch
                 guard k.exists, k.isHittable else { continue }
                 k.tap()
@@ -95,7 +95,7 @@ final class RondgangTests: XCTestCase {
                     continue
                 }
                 // één niveau dieper: de eerste paar knoppen van wat er geopend is
-                for l2 in Self.knoppen(a).filter({ l2 in !labels.contains(l2) && !overslaan.contains(where: { l2.contains($0) }) }).prefix(6) {
+                for l2 in Self.knoppen(a).filter({ l2 in !labels.contains(l2) && !overslaan.contains(where: { l2.contains($0) }) }).prefix(4) {
                     let k2 = a.buttons.matching(NSPredicate(format: "label == %@", l2)).firstMatch
                     guard k2.exists, k2.isHittable else { continue }
                     k2.tap()

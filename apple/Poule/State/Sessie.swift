@@ -293,22 +293,47 @@ final class Sessie {
 
     private static let verwijderMislukt = "Verwijderen lukte nu niet. Probeer het zo nog eens."
 
-    /// Wist het account. Volgorde staat vast: proef, opnieuw inloggen, toestel afmelden, server (alleen met koppeling),
-    /// Apple intrekken, account wissen, uitloggen. Geeft `true` als het account weg is.
+    /// Wist het account. Volgorde staat vast (beslissingen in `VerwijderPlan`): voorbeeldmodus verlaten (alleen als er
+    /// een echt account is), webadres van poule-hulp controleren, opnieuw inloggen, `users/<uid>` van de server lezen
+    /// (mislukt dat: stoppen), server (alleen met koppeling), pas daarna dit toestel afmelden, Apple intrekken,
+    /// account wissen, uitloggen. Geeft `true` als het account weg is.
     func verwijderAccount(hulpUrl: String?, ookVoorspellingen: Bool, wachtwoord: String?) async -> Bool {
         verwijderFout = nil
-        if Proef.aan {
+        let proef = Proef.aan
+        let heeftFirebase = Instellingen.heeftFirebase && FirebaseApp.app() != nil
+        let echteUser: User? = heeftFirebase ? Auth.auth().currentUser : nil
+        var basis = hulpUrl
+        if (basis ?? "").isEmpty, echteUser != nil, !proef { basis = await leesHulpUrl() }
+        var proefVerlaten = false
+        switch VerwijderPlan.begin(proef: proef, echteGebruiker: echteUser != nil,
+                                   gekoppeld: !proef && Self.isGekoppeld(fase), hulpUrl: basis) {
+        case .alleenProefWissen:
             stopProef()
             melding = "Je account is verwijderd."
             return true
+        case .fout:
+            verwijderFout = Self.verwijderMislukt
+            return false
+        case .doorgaan(let verlaten):
+            proefVerlaten = verlaten
         }
-        guard let user = Auth.auth().currentUser else {
+        guard let user = echteUser else {
             verwijderFout = Self.verwijderMislukt
             return false
         }
+        // Mislukt of afgebroken: terug naar de voorbeeldmodus als we die hierboven verlaten hebben.
+        func afbreken() -> Bool {
+            if proefVerlaten { herstelProef() }
+            return false
+        }
+        if proefVerlaten {
+            // Het echte account wissen; de voorbeeldmodus gaat eruit zonder het scherm te verversen (anders sluit dit venster).
+            verlaatProefStil(user)
+            if (basis ?? "").isEmpty { basis = await leesHulpUrl() }
+        }
         verwijderBezig = true
         defer { verwijderBezig = false }
-        // 2. opnieuw inloggen (afbreken: niets gewist, geen fouttekst)
+        // opnieuw inloggen (afbreken: niets gewist, geen fouttekst)
         var appleCode: String?
         do {
             switch herinlog {
@@ -332,34 +357,76 @@ final class Sessie {
                 break
             }
         } catch {
-            if error is CancellationError { return false }
-            if (error as? ASAuthorizationError)?.code == .canceled { return false }
+            if error is CancellationError { return afbreken() }
+            if (error as? ASAuthorizationError)?.code == .canceled { return afbreken() }
             if (error as NSError).domain == kGIDSignInErrorDomain,
-               (error as NSError).code == GIDSignInError.canceled.rawValue { return false }
+               (error as NSError).code == GIDSignInError.canceled.rawValue { return afbreken() }
             verwijderFout = Self.tekst(error)
-            return false
+            return afbreken()
         }
-        // 3. dit toestel afmelden: meldingen, widgets, Live Activity en Siri-momentopname
-        await Meldingen.shared.afmelden()
-        Buitenkant.shared.afmelden()
-        // 4. server: alleen als het account aan een deelnemer gekoppeld is
-        if Self.isGekoppeld(fase) {
-            guard await verwijderOpServer(hulpUrl: hulpUrl, ookVoorspellingen: ookVoorspellingen, user: user) else { return false }
+        // Verse gegevens van de server: hoort dit account bij een deelnemer? Lukt lezen niet, dan niets wissen.
+        var leesGelukt = true
+        var speler: String?
+        do {
+            let snap = try await Firestore.firestore().collection("users").document(user.uid).getDocument(source: .server)
+            speler = snap.data()?["player"] as? String
+        } catch {
+            leesGelukt = false
         }
-        // 5. Apple: de koppeling intrekken
-        if let appleCode {
-            try? await Auth.auth().revokeToken(withAuthorizationCode: appleCode)
+        guard let stappen = VerwijderPlan.volgorde(VerwijderPlan.server(leesGelukt: leesGelukt, speler: speler),
+                                                   appleCode: appleCode != nil) else {
+            verwijderFout = Self.verwijderMislukt
+            return afbreken()
         }
-        // 6. het account zelf
-        do { try await user.delete() } catch {
-            verwijderFout = Self.tekst(error)
-            return false
+        if stappen.contains(.server), (basis ?? "").isEmpty {
+            basis = await leesHulpUrl()
+            if (basis ?? "").isEmpty {
+                verwijderFout = Self.verwijderMislukt
+                return afbreken()
+            }
         }
-        // 7. uitloggen en melden
+        for stap in stappen {
+            switch stap {
+            case .server:
+                // server eerst: weigert die, dan is er nog niets gewist en blijven de meldingen van dit toestel werken
+                guard await verwijderOpServer(hulpUrl: basis, ookVoorspellingen: ookVoorspellingen, user: user) else { return afbreken() }
+            case .afmelden:
+                // dit toestel afmelden: meldingen, widgets, Live Activity en Siri-momentopname
+                await Meldingen.shared.afmelden()
+                Buitenkant.shared.afmelden()
+            case .intrekken:
+                if let appleCode {
+                    try? await Auth.auth().revokeToken(withAuthorizationCode: appleCode)
+                }
+            case .verwijderen:
+                do { try await user.delete() } catch {
+                    verwijderFout = Self.tekst(error)
+                    return afbreken()
+                }
+            }
+        }
+        // uitloggen en melden
         GIDSignIn.sharedInstance.signOut()
+        keuzes = Keuzes()
+        spelers = Instellingen.spelers
+        email = ""
         fase = .uitgelogd
         melding = "Je account is verwijderd."
         return true
+    }
+
+    /// Voorbeeldmodus uitzetten zonder `fase` te veranderen (alleen voor het verwijderen van het echte account).
+    private func verlaatProefStil(_ user: User) {
+        Proef.zetKnop(false)
+        spelers = Instellingen.spelers
+        email = user.email ?? ""
+    }
+
+    /// Terug naar de voorbeeldmodus na een mislukte of afgebroken poging.
+    private func herstelProef() {
+        Proef.zetKnop(true)
+        spelers = Proef.spelers
+        email = "speler1@voorbeeld.nl"
     }
 
     /// Hoort dit account al bij een deelnemer? Ook tijdens het toestemmingsscherm.

@@ -9,6 +9,7 @@ struct BeheerInzicht: View {
         List {
             GezondheidSectie()
             FoutenSectie()
+            GemeldSectie()
             if let inz = data.inzicht {
                 betrokkenheid(inz)
                 feiten()

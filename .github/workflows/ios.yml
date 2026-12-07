@@ -28,7 +28,7 @@ jobs:
   native:
     needs: check
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@v4
       - name: Privacy-manifesten controleren
@@ -79,9 +79,6 @@ jobs:
           test -f "$APP/PlugIns/PouleWidgets.appex/PrivacyInfo.xcprivacy"
       - name: Schermafbeeldingen (licht & donker)
         run: bash scripts/simulator-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app shots
-      - name: App Store-schermafbeeldingen
-        timeout-minutes: 15
-        run: bash scripts/appstore-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app appstore-shots
       - name: Rondgang (tikt door de app en zoekt crashes)
         id: rondgang
         continue-on-error: true
@@ -104,6 +101,10 @@ jobs:
             echo "::error::Rondgang vond een crash (zie hierboven)"; exit 1
           fi
           if [ "${{ steps.rondgang.outcome }}" != "success" ]; then echo "::warning::Rondgang niet helemaal gelukt (geen crash; zie hierboven)"; fi
+      - name: App Store-schermafbeeldingen
+        # na de rondgang: een nieuw toestel opstarten en de app installeren duurt op GitHub al gauw 10 minuten
+        timeout-minutes: 35
+        run: bash scripts/appstore-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app appstore-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

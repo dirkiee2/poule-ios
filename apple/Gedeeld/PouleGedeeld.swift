@@ -224,8 +224,16 @@ extension Color {
             UIColor(red: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
                     blue: CGFloat(hex & 0xff) / 255, alpha: 1)
         }
-        let l = ui(m.accentLicht), d = ui(m.accentDonker)
-        return Color(UIColor { $0.userInterfaceStyle == .dark ? d : l })
+        return Color(UIColor.lichtDonker(ui(m.accentLicht), ui(m.accentDonker)))
+    }
+}
+
+extension UIColor {
+    /// Kleur die meegaat met licht/donker. Bewust `nonisolated` en `@Sendable`: iOS vraagt zo'n kleur tijdens
+    /// sommige animaties op een andere draad op dan de hoofddraad. Een stukje code dat aan de hoofddraad vastzit
+    /// (`@MainActor`) laat de app dan crashen (EXC_BREAKPOINT in `dispatch_assert_queue`, gevonden door de rondgang).
+    nonisolated static func lichtDonker(_ licht: UIColor, _ donker: UIColor) -> UIColor {
+        UIColor { @Sendable t in t.userInterfaceStyle == .dark ? donker : licht }
     }
 }
 

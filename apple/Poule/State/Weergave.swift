@@ -52,8 +52,8 @@ final class Weergave {
 
     static func kleur(_ id: String) -> Color {
         let a = accenten.first { $0.id == id } ?? accenten[0]
-        let l = uiKleur(a.licht), d = uiKleur(a.donker)
-        return Color(UIColor { $0.userInterfaceStyle == .dark ? d : l })
+        // niet `UIColor { … }` hier: deze klasse is @MainActor en iOS vraagt de kleur soms buiten de hoofddraad op
+        return Color(UIColor.lichtDonker(uiKleur(a.licht), uiKleur(a.donker)))
     }
 
     private static func uiKleur(_ hex: UInt32) -> UIColor {

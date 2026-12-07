@@ -81,3 +81,14 @@ Video's in het wedstrijdverslag (`VideoKaart` in `VerslagVenster.swift`): groot 
 **Terugblik als rijk artikel** (`TerugblikBlok` in `State/ThuisGegevens.swift`, `Views/TerugblikBlok.swift`): `season/terugblik-rXX.blokken` = [{`na` (na welke alinea van de inleiding), `soort`, …}], gekozen door Claude in `scripts/terugblik.mjs` (`BLOKKEN`); de cijfers vult de taak in. Soorten: `wedstrijd` (uitslag + `exact` = wie hem exact had), `stand` (`rijen` competitie rond `club`, `was` = vorige plek), `klassement` (`rijen` poule met `ronde` = rondepunten), `verloop` (`VerloopKaart`), `cijfer` (`getal`, `label`). Onbekende soort = overslaan; een nieuwe bouwsteen ook in `tbBlok` (webapp) en de taak. `TekstScherm` zet ze na de juiste alinea. Schermafbeelding `-pouleTerugblik 8` (`-pouleTerugblikBlok 2` scrolt naar dat blok).
 
 **Vraag het de poule als blokken** (`VraagBlok` in `State/VraagGegevens.swift`, `Views/VraagBlok.swift`, alleen beheerder): de app stuurt `vorm: "blokken"` mee; poule-hulp (`cloudflare/antwoord.mjs` in poule-app) geeft `blokken` [{`soort` `tekst`/`getal`/`tabel`/`staaf`/`lijn`, …}] plus `antwoord` als gewone tekst. Staaf en lijn met Swift Charts, tabel met `Grid`; namen die bij een deelnemer horen krijgen letter en kleur. Onbekende soort = overslaan. Oude antwoorden zonder blokken tonen de tekst. Schermafbeelding `-pouleVraagProef YES` (proefantwoord).
+
+## Crashes voorkomen en vinden (december 2026)
+- **Kleuren die met licht/donker meegaan** altijd via `UIColor.lichtDonker(_:_:)` (in `Gedeeld/PouleGedeeld.swift`), nooit
+  `UIColor { … }` in een `@MainActor`-type: iOS vraagt zo'n kleur bij animaties buiten de hoofddraad op en dan crasht de app
+  (`dispatch_assert_queue`). Test `KleurDraadTests`.
+- **Rondgang** (`PouleUITests/RondgangTests.swift`, stap "Rondgang" in `ios.yml`): tikt in de simulator door alle tabbladen
+  (en "Vergelijk met mij"); crasht de app, dan staan de tik en het crashrapport (`scripts/crashtekst.mjs`) in de uitvoer.
+- **Crashmelder** (`State/Foutmelder.swift`): laatste 20 stappen, vlag "op de voorgrond" → na een crash de melding
+  "Sorry, de app liep vast" en een melding via poule-hulp `POST /fout` naar `beheer/fouten`; crashrapporten van Apple via
+  MetricKit. Lijst in Beheer → Inzicht (`FoutenSectie`). `-pouleSorry YES` toont de melding (schermafbeelding 5h).
+- `scripts/crashes.mjs` / `crashes.yml`: crashrapporten die testers via TestFlight deelden (alleen technisch deel; repository is openbaar).

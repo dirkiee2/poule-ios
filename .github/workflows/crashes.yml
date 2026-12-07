@@ -1,0 +1,28 @@
+name: Crashrapporten ophalen
+
+# Haalt crashrapporten van TestFlight op die testers met de ontwikkelaar hebben gedeeld en toont alleen
+# het technische deel (geen namen, e-mail of opmerkingen: deze repository is openbaar).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crashes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ophalen
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/key.p8"
+          node scripts/crashes.mjs nl.tweededivisiepoule.app "$RUNNER_TEMP/key.p8"
+          rm -f "$RUNNER_TEMP/key.p8"

@@ -153,8 +153,8 @@ struct ZoekScherm: View {
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tertiary)
                             }
-                            .foregroundStyle(.primary)
                         }
+                        .tint(.primary)
                     }
                 }
             }
@@ -175,8 +175,8 @@ struct ZoekScherm: View {
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tertiary)
                             }
-                            .foregroundStyle(.primary)
                         }
+                        .tint(.primary)
                     }
                 }
             }
@@ -214,8 +214,8 @@ struct ZoekScherm: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
-            .foregroundStyle(.primary)
         }
+        .tint(.primary)
     }
 
     private func topscorerRij(_ t: PouleData.Topscorer) -> some View {
@@ -235,8 +235,8 @@ struct ZoekScherm: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
-            .foregroundStyle(.primary)
         }
+        .tint(.primary)
     }
 
     private func wedstrijdRij(_ t: WedstrijdTreffer) -> some View {
@@ -269,7 +269,7 @@ struct ZoekScherm: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
-            .foregroundStyle(.primary)
         }
+        .tint(.primary)
     }
 }

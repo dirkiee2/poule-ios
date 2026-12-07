@@ -217,6 +217,7 @@ extension PouleData {
         let ronde: Int
         let aantal: Int
         let kop: String
+        let punten: String
         let sub: String
         let kort: String
     }
@@ -227,6 +228,7 @@ extension PouleData {
         guard !rijen.isEmpty else { return nil }
         let hoofd = rijen.first(where: { $0.m.isWvdD }) ?? rijen[0]
         let pt = rondePunten(hoofd.r, ik, live: true)
+        let punten = "+\(pt) pt"
         let l = live(hoofd.r, hoofd.m)
         let stand = l.map { $0.score.replacingOccurrences(of: "-", with: "–") } ?? ""
         let status = liveStatusKort(l)
@@ -242,25 +244,25 @@ extension PouleData {
         if !stand.isEmpty {
             if rijen.count == 1 {
                 if !status.isEmpty {
-                    sub = "\(stand) · \(status) · +\(pt) pt"
+                    sub = "\(stand) · \(status)"
                 } else {
-                    sub = "\(stand) · +\(pt) pt"
+                    sub = stand
                 }
             } else {
-                sub = "\(hoofd.m.home) – \(hoofd.m.away) \(stand) · +\(pt) pt"
+                sub = "\(hoofd.m.home) – \(hoofd.m.away) \(stand)"
             }
         } else {
-            sub = "Jouw ronde: +\(pt) pt"
+            sub = "Ronde \(hoofd.r) bezig"
         }
 
         let kort: String
         if rijen.count == 1 && !stand.isEmpty {
-            kort = "\(stand) · +\(pt) pt"
+            kort = "\(stand) · \(punten)"
         } else {
-            kort = "\(rijen.count) live · +\(pt) pt"
+            kort = "\(rijen.count) live · \(punten)"
         }
 
-        return LiveBalkInfo(ronde: hoofd.r, aantal: rijen.count, kop: kop, sub: sub, kort: kort)
+        return LiveBalkInfo(ronde: hoofd.r, aantal: rijen.count, kop: kop, punten: punten, sub: sub, kort: kort)
     }
 
     private func liveStatusKort(_ l: LiveStand?) -> String {

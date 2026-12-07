@@ -27,6 +27,8 @@ struct VerfijningTests {
         #expect(info.ronde == 9)
         #expect(info.aantal >= 1)
         #expect(!info.kop.isEmpty)
+        #expect(info.punten.hasPrefix("+"))
+        #expect(info.punten.hasSuffix(" pt"))
         #expect(!info.sub.isEmpty)
         #expect(!info.kort.isEmpty)
     }

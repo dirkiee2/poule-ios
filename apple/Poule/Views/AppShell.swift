@@ -200,7 +200,7 @@ struct AppShell: View {
             }
             Tab(AppTab.zoeken.titel, systemImage: AppTab.zoeken.icoon, value: AppTab.zoeken, role: .search) {
                 tabInhoud { ZoekScherm(zoek: $zoekTekst) }
-                    .searchable(text: $zoekTekst, prompt: "Club, speler, deelnemer of ronde")
+                    .searchable(text: $zoekTekst, prompt: "Club, speler of deelnemer")
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -315,10 +315,19 @@ private struct LiveOnderBalk: View {
                         .lineLimit(1)
                 } else {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(info.kop)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
+                        HStack(spacing: 5) {
+                            Text(info.kop)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                            Text("·")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text(info.punten)
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(Color.poule)
+                                .fixedSize()
+                        }
                         Text(info.sub)
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
@@ -335,7 +344,7 @@ private struct LiveOnderBalk: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Live: \(info.kop), \(info.sub)")
+        .accessibilityLabel("Live: \(info.kop), \(info.punten), \(info.sub)")
         .accessibilityHint("Opent ronde \(info.ronde)")
     }
 }

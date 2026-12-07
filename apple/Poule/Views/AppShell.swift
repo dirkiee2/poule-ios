@@ -72,6 +72,14 @@ final class Navigatie {
 
     func openDeelnemer(_ p: String) { deelnemer = DeelnemerKeuze(id: p) }
 
+    /// Welke vensters open zijn, als tekst (laatste stappen van de crashmelder).
+    var spoor: String {
+        [deelnemer.map { "deelnemer \($0.id)" }, verslag.map { "verslag r\($0.r) \($0.mid)" }, club.map { "club \($0.id)" },
+         speler.map { "voetballer \($0.naam)" }, vergelijk.map { "vergelijk r\($0.r) \($0.a) – \($0.b ?? "?")" },
+         prijzen.map { "prijzen \($0.id)" }, seizoen.map { "seizoen \($0.p)" }, tekst.map { "tekst \($0.id)" }]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
     /// Open wedstrijdverslag.
     var verslag: VerslagKeuze?
 
@@ -182,7 +190,13 @@ struct AppShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .onChange(of: nav.tab) { _, t in UserDefaults.standard.set(t.rawValue, forKey: "pouleLaatsteTab") }
+        .onChange(of: nav.tab) { _, t in
+            UserDefaults.standard.set(t.rawValue, forKey: "pouleLaatsteTab")
+            Foutmelder.shared.stap("tabblad \(t.rawValue)")
+        }
+        // laatste stappen voor de crashmelder: welk venster er open ging
+        .onChange(of: nav.spoor) { _, s in if !s.isEmpty { Foutmelder.shared.stap("venster " + s) } }
+        .onChange(of: toonInstellingen) { _, aan in if aan { Foutmelder.shared.stap("instellingen") } }
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
         }

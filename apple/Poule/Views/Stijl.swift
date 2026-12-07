@@ -278,9 +278,9 @@ struct PouleStapel<Inhoud: View>: View {
                 }
         }
         .environment(\.vensters, VensterActies(
-            club: { pad.append(Bestemming.club($0)) },
-            speler: { pad.append(Bestemming.speler(club: $0, naam: $1)) },
-            deelnemer: { pad.append(Bestemming.deelnemer($0)) }))
+            club: { Foutmelder.shared.stap("pagina club \($0)"); pad.append(Bestemming.club($0)) },
+            speler: { Foutmelder.shared.stap("pagina voetballer \($1)"); pad.append(Bestemming.speler(club: $0, naam: $1)) },
+            deelnemer: { Foutmelder.shared.stap("pagina deelnemer \($0)"); pad.append(Bestemming.deelnemer($0)) }))
     }
 }
 

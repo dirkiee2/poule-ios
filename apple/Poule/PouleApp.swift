@@ -58,6 +58,8 @@ struct IngelogdScherm: View {
     let naam: String
     @State private var data: PouleData
     @Environment(\.scenePhase) private var fase
+    /// De vorige keer liep de app vast: één keer "Sorry" laten zien.
+    @State private var sorry = Foutmelder.shared.vorigeKeerVastgelopen
 
     init(naam: String, spelers: [String], email: String) {
         self.naam = naam
@@ -78,7 +80,17 @@ struct IngelogdScherm: View {
                 Buitenkant.shared.stop()
             }
             .task { await Meldingen.shared.ingelogd(naam) }
+            // crashmeldingen versturen zodra het adres van poule-hulp bekend is
+            .task(id: data.hulpUrl) { await Foutmelder.shared.verstuur(hulpUrl: data.hulpUrl) }
+            .alert("Sorry, de app liep vast", isPresented: $sorry) {
+                Button("Oké") { Foutmelder.shared.gezien() }
+            } message: {
+                Text("De vorige keer ging er iets mis en sloot de app zich. Dit is automatisch gemeld aan de beheerder, samen met wat je aan het doen was, zodat het opgelost kan worden. Je hoeft zelf niets te doen.")
+            }
             .onChange(of: fase, initial: true) { _, f in
+                // crashmelder: alleen een crash op de voorgrond laat de vlag staan
+                if f == .active { Foutmelder.shared.voorgrond(true) } else if f == .background { Foutmelder.shared.voorgrond(false) }
+                if f == .active { Task { await Foutmelder.shared.verstuur(hulpUrl: data.hulpUrl) } }
                 // widgets en Live Activity bijhouden zolang de app open is; bij weggaan nog één keer bijwerken
                 if f == .active { Buitenkant.shared.volg(data) } else { Buitenkant.shared.controleer(data); Buitenkant.shared.stop() }
                 guard f == .active else { return }

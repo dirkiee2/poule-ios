@@ -171,6 +171,8 @@ struct LinkVerzoek: Equatable, Sendable {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // crashmelder: was de app de vorige keer vastgelopen? (en crashrapporten van Apple opvangen)
+        MainActor.assumeIsolated { Foutmelder.shared.start() }
         UNUserNotificationCenter.current().delegate = self
         Meldingen.registreerKnoppen()
         if Instellingen.heeftFirebase && !Proef.aan {

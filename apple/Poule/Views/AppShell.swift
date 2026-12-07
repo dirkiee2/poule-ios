@@ -136,9 +136,13 @@ final class Navigatie {
     /// Open terugblik of voorbeschouwing (vanuit een melding).
     var tekst: ThuisScherm.TekstKeuze?
 
-    /// Wat een aangetikte melding vraagt: tabblad en eventueel de terugblik of voorbeschouwing.
+    /// Wat een aangetikte melding of link vraagt: tabblad (of ronde) en eventueel de terugblik of voorbeschouwing.
     func voerUit(_ v: LinkVerzoek) {
-        tab = v.tab
+        if let r = v.ronde {
+            openRonde(r)
+        } else {
+            tab = v.tab
+        }
         if let r = v.terugblik {
             tekst = ThuisScherm.TekstKeuze(id: PouleData.terugblikId(r), r: r, soort: "Terugblik")
         } else if let r = v.voorbeschouwing {

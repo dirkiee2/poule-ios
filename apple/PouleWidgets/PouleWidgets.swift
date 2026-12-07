@@ -152,6 +152,9 @@ struct RondeLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RondeLiveAttributes.self) { ctx in
             RondeLiveVergrendel(ronde: ctx.attributes.ronde, staat: ctx.state, accent: Self.accent)
+                .environment(\.colorScheme, .dark)
+                .activityBackgroundTint(Color(red: 0.08, green: 0.11, blue: 0.16).opacity(0.90))
+                .activitySystemActionForegroundColor(.white)
                 .widgetURL(WidgetLink.url("ronde"))
         } dynamicIsland: { ctx in
             let s = ctx.state

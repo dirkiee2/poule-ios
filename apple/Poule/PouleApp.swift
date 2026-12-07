@@ -12,11 +12,15 @@ struct PouleApp: App {
             StartScherm()
                 .environment(sessie)
                 .onOpenURL { url in
-                    // widget of Live Activity: poule://ronde, poule://stand, poule://thuis
-                    if url.scheme == "poule" {
-                        Meldingen.shared.open("./?tab=" + (url.host() ?? "thuis"))
+                    if let v = LinkVerzoek.vanURL(url) {
+                        Meldingen.shared.verzoek = v
                     } else {
                         _ = GIDSignIn.sharedInstance.handle(url)
+                    }
+                }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activiteit in
+                    if let url = activiteit.webpageURL, let v = LinkVerzoek.vanURL(url) {
+                        Meldingen.shared.verzoek = v
                     }
                 }
         }

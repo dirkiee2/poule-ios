@@ -6,6 +6,7 @@ import SwiftUI
 struct VraagBlokWeergave: View {
     @Environment(PouleData.self) private var data
     let blok: PouleData.VraagBlok
+    @ScaledMetric(relativeTo: .largeTitle) private var getalMaat: CGFloat = 40
 
     var body: some View {
         switch blok.soort {
@@ -17,7 +18,9 @@ struct VraagBlokWeergave: View {
                     kop
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(getal(g))
-                            .font(.system(size: 40, weight: .heavy, design: .rounded).monospacedDigit())
+                            .font(.system(size: getalMaat, weight: .heavy, design: .rounded).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Text(blok.label ?? "").font(.headline).foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .combine)

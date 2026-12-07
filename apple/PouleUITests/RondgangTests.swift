@@ -79,7 +79,7 @@ final class RondgangTests: XCTestCase {
     func test3Rondgang() {
         let overslaan = ["Uitloggen", "Wissen", "Verwijder", "Stoppen", "Afmelden", "Deel", "Delen"]
         var crashes: [String] = []
-        for tab in ["thuis", "ronde", "stand", "competitie"] {
+        for tab in ["thuis", "ronde", "stand", "competitie", "zoeken"] {
             var a = start(tab)
             let labels = Self.knoppen(a).filter { l in !overslaan.contains(where: { l.contains($0) }) }
             print("Rondgang \(tab): \(labels.count) knoppen")
@@ -120,7 +120,7 @@ final class RondgangTests: XCTestCase {
     private static func knoppen(_ a: XCUIApplication) -> [String] {
         guard let snap = try? a.snapshot() else { return [] }
         let scherm = a.frame
-        let tabs = Set(["Thuis", "Ronde", "Stand", "Competitie"])
+        let tabs = Set(["Thuis", "Ronde", "Stand", "Competitie", "Zoeken"])
         var gezien = Set<String>(), uit: [String] = []
         var stapel: [XCUIElementSnapshot] = [snap]
         while let e = stapel.popLast(), uit.count < 60 {

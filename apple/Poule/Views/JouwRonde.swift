@@ -13,12 +13,7 @@ struct JouwRondeKaart: View {
     var body: some View {
         if let k = data.jouwRonde(ronde, data.ik) {
             Kaart {
-                HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(Color.poule)
-                        .symbolEffect(.bounce, value: zichtbaar)
-                    Bovenkop(tekst: "Jouw ronde · ronde \(ronde)")
-                }
+                Bovenkop(tekst: "Jouw ronde · ronde \(ronde)")
                 Text(k.kop)
                     .font(.title2.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
@@ -31,10 +26,6 @@ struct JouwRondeKaart: View {
                             .animation(.spring(duration: 0.5, bounce: 0.2).delay(Double(i) * 0.08), value: zichtbaar)
                     }
                 }
-                Text("Samengesteld door Claude, voor jou.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 4)
             }
             .onAppear { zichtbaar = true }
         }
@@ -47,6 +38,8 @@ struct JouwBlokWeergave: View {
     @Environment(\.vensters) private var vensters
     let ronde: Int
     let blok: PouleData.JouwBlok
+    @ScaledMetric(relativeTo: .largeTitle) private var cijferMaat: CGFloat = 44
+    @ScaledMetric(relativeTo: .largeTitle) private var standMaat: CGFloat = 40
 
     var body: some View {
         switch blok.soort {
@@ -93,14 +86,16 @@ struct JouwBlokWeergave: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(toonKleur.opacity(0.1), in: .rect(cornerRadius: 14))
+        .background(toonKleur.opacity(0.1), in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
     }
 
     private var cijfer: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(blok.getal ?? 0)")
-                .font(.system(size: 44, weight: .heavy, design: .rounded).monospacedDigit())
+                .font(.system(size: cijferMaat, weight: .heavy, design: .rounded).monospacedDigit())
                 .foregroundStyle(toonKleur)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .contentTransition(.numericText(value: Double(blok.getal ?? 0)))
             Text(blok.label)
                 .font(.headline)
@@ -131,7 +126,7 @@ struct JouwBlokWeergave: View {
             bijschrift
         }
         .padding(12)
-        .background(Color.vlak, in: .rect(cornerRadius: 14))
+        .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
     }
 
     private func clubRegel(_ c: String) -> some View {
@@ -152,7 +147,9 @@ struct JouwBlokWeergave: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 if let nu {
                     Text("\(nu)e")
-                        .font(.system(size: 40, weight: .heavy, design: .rounded).monospacedDigit())
+                        .font(.system(size: standMaat, weight: .heavy, design: .rounded).monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
                 Text("in het klassement").font(.headline).foregroundStyle(.secondary)
                 Spacer()
@@ -203,7 +200,7 @@ struct JouwBlokWeergave: View {
             bijschrift
         }
         .padding(12)
-        .background(Color.vlak, in: .rect(cornerRadius: 14))
+        .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
     }
 
     private func duelKant(p: String, naam: String, pts: Int, wint: Bool) -> some View {

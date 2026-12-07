@@ -79,7 +79,7 @@ struct NieuwsRegel: View {
             .padding(.vertical, 4)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl())
     }
 }
 

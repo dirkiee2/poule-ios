@@ -146,24 +146,57 @@ final class Meldingen {
     }
 }
 
-/// Wat een aangetikte melding moet openen, uit de link van de webapp (`?tab=…&tb=9&vb=10&pz=half`).
+/// Wat een aangetikte melding, widget of weblink moet openen (`?tab=…&r=9&tb=9&vb=10&pz=half`).
 struct LinkVerzoek: Equatable, Sendable {
     let id = UUID()
     let tab: AppTab
+    /// Specifieke ronde om direct te openen (`r=9`).
+    let ronde: Int?
     /// Terugblik (`tb`) of voorbeschouwing (`vb`) van deze ronde openen.
     let terugblik: Int?
     let voorbeschouwing: Int?
     /// Seizoensprijzen (`pz=half` of `pz=eind`).
     let prijzen: String?
 
+    private static let bekendeSleutels: Set<String> = ["tab", "r", "tb", "vb", "pz"]
+
     init(link: String) {
         let delen = URLComponents(string: link.replacingOccurrences(of: "./", with: "https://poule.app/"))?.queryItems ?? []
+        self.init(queryItems: delen, standaardTab: nil)
+    }
+
+    private init(queryItems delen: [URLQueryItem], standaardTab: String?) {
         func waarde(_ naam: String) -> String? { delen.first { $0.name == naam }?.value }
-        let t = waarde("tab") ?? "thuis"
-        tab = t == "invullen" ? .ronde : (AppTab(rawValue: t) ?? .thuis)
+        let r = waarde("r").flatMap(Int.init)
+        ronde = r
+        let tabTekst = waarde("tab") ?? standaardTab
+        if let tabTekst {
+            tab = tabTekst == "invullen" ? .ronde : (AppTab(rawValue: tabTekst) ?? .thuis)
+        } else if r != nil {
+            tab = .ronde
+        } else {
+            tab = .thuis
+        }
         terugblik = waarde("tb").flatMap(Int.init)
         voorbeschouwing = waarde("vb").flatMap(Int.init)
         prijzen = waarde("pz").flatMap { $0 == "half" || $0 == "eind" ? $0 : nil }
+    }
+
+    /// Herkent `poule://…` (widgets, Live Activity) en webadressen met poule-parameters (`tab`, `r`, `tb`, `vb`, `pz`).
+    static func vanURL(_ url: URL) -> LinkVerzoek? {
+        guard let schema = url.scheme?.lowercased() else { return nil }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        if schema == "poule" {
+            let host = url.host()?.lowercased()
+            let standaard = (host?.isEmpty == false) ? host : nil
+            return LinkVerzoek(queryItems: items, standaardTab: standaard)
+        }
+        if schema == "https" || schema == "http" {
+            let heeftBekend = items.contains { Self.bekendeSleutels.contains($0.name) }
+            guard heeftBekend else { return nil }
+            return LinkVerzoek(queryItems: items, standaardTab: nil)
+        }
+        return nil
     }
 }
 

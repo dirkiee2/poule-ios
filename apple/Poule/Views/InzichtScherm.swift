@@ -365,6 +365,7 @@ struct BeheerVraag: View {
     @State private var fout: String?
     @State private var laatste: PouleData.VraagAntwoord?
     @State private var eerder: [PouleData.VraagAntwoord] = PouleData.eerdereVragen()
+    @State private var tipTik = 0
     @FocusState private var typen: Bool
 
     var body: some View {
@@ -382,13 +383,14 @@ struct BeheerVraag: View {
                         .focused($typen)
                         .disabled(bezig)
                         .onChange(of: vraag) { _, v in if v.count > 600 { vraag = String(v.prefix(600)) } }
+                        .id("vraag")
                     Button {
                         Task { await stel() }
                     } label: {
                         if bezig {
                             HStack(spacing: 8) {
                                 ProgressView()
-                                Text("Claude rekent… (± een halve minuut)")
+                                Text("Even rekenen… (± een halve minuut)")
                             }
                         } else {
                             Text("Vraag het")
@@ -399,11 +401,9 @@ struct BeheerVraag: View {
                     Text("Claude rekent met alle uitslagen en voorspellingen. Alleen jij ziet dit. Een vraag kost ongeveer 5 tot 20 dollarcent.")
                 }
                 Section("Ideeën") {
-                    ForEach(PouleData.vraagTips, id: \.self) { t in
-                        Button(t) { vraag = t }
-                            .font(.subheadline)
-                            .disabled(bezig)
-                    }
+                    tipStrook(PouleData.vraagTips)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                        .listRowBackground(Color.clear)
                 }
                 if let fout {
                     Section {
@@ -411,12 +411,24 @@ struct BeheerVraag: View {
                     }
                 }
                 if let a = laatste {
+                    let vervolg = Array(PouleData.vraagTips.filter { $0 != a.vraag }.prefix(3))
                     Section {
                         AntwoordTekst(a: a, metKosten: true)
+                            .id("antwoord")
+                        if !vervolg.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Nog een vraag?")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                tipStrook(vervolg) {
+                                    withAnimation { proxy.scrollTo("vraag", anchor: .top) }
+                                }
+                            }
+                            .padding(.top, 4)
+                        }
                     } header: {
                         Text("Antwoord")
                     }
-                    .id("antwoord")
                 }
                 let oud = eerder.filter { $0 != laatste }
                 if !oud.isEmpty {
@@ -432,6 +444,7 @@ struct BeheerVraag: View {
                 }
             }
         }
+        .sensoryFeedback(.selection, trigger: tipTik)
         // Na een antwoord meteen erheen, anders staat het onder de rand van het scherm.
         .onChange(of: laatste) { _, a in
             guard a != nil else { return }
@@ -447,6 +460,27 @@ struct BeheerVraag: View {
                 await stel()
             }
         }
+    }
+
+    private func tipStrook(_ tips: [String], naTik: (@MainActor () -> Void)? = nil) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(tips, id: \.self) { t in
+                    Button(t) {
+                        vraag = t
+                        tipTik += 1
+                        naTik?()
+                    }
+                    .font(.subheadline)
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .disabled(bezig)
+                }
+            }
+            .padding(.horizontal, 2)
+        }
+        .scrollIndicators(.hidden)
     }
 
     private func stel() async {

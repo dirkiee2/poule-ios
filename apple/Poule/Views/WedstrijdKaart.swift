@@ -64,10 +64,10 @@ struct WedstrijdKaart: View {
                     .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 11)
-                    .background(Color.vlak, in: .rect(cornerRadius: 12))
+                    .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RijKnopStijl(metVlak: false))
                 .padding(.top, 4)
             }
             if ingeklapt {
@@ -82,9 +82,10 @@ struct WedstrijdKaart: View {
                             .font(.caption.weight(.bold))
                     }
                     .foregroundStyle(Color.poule)
+                    .padding(.vertical, 2)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RijKnopStijl())
                 .padding(.top, 2)
                 .accessibilityLabel("Alle voorspellingen tonen")
             } else {
@@ -102,11 +103,12 @@ struct WedstrijdKaart: View {
                             Image(systemName: "chevron.up")
                         }
                         .font(.subheadline.weight(.medium))
+                        .padding(.vertical, 4)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RijKnopStijl())
                     .foregroundStyle(Color.poule)
-                    .padding(.top, 4)
+                    .padding(.top, 2)
                 }
             }
             if Tijd.begonnen(m, nu: data.tik) && !ingeklapt {
@@ -143,7 +145,7 @@ private struct StatusLabel: View {
         let m = wedstrijd
         if let live, live.status != "klaar" {
             HStack(spacing: 5) {
-                Circle().fill(Color.red).frame(width: 7, height: 7)
+                LiveStipje()
                 Text(live.status == "rust" ? "RUST" : live.minuut.isEmpty ? "LIVE" : "LIVE \(live.minuut)")
             }
             .font(.caption.weight(.bold).monospacedDigit())
@@ -188,8 +190,8 @@ private struct JijPil: View {
         .padding(.leading, 10)
         .padding(.trailing, 4)
         .padding(.vertical, 4)
-        .background(Color.pouleZacht, in: .rect(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.poule.opacity(0.35), lineWidth: 1) }
+        .background(Color.pouleZacht, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: KaartHoek.klein, style: .continuous).strokeBorder(Color.poule.opacity(0.35), lineWidth: 1) }
     }
 }
 
@@ -239,13 +241,13 @@ private struct SpelerVak: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(ik ? Color.pouleZacht : Color.vlak, in: .rect(cornerRadius: 10))
+            .background(ik ? Color.pouleZacht : Color.vlak, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
             .overlay {
-                if ik { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.poule.opacity(0.35), lineWidth: 1) }
+                if ik { RoundedRectangle(cornerRadius: KaartHoek.klein, style: .continuous).strokeBorder(Color.poule.opacity(0.35), lineWidth: 1) }
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl(metVlak: false))
         .contextMenu {
             Button("Bekijk \(ik ? "jezelf" : data.naam(speler))", systemImage: "person.crop.circle") { vensters.deelnemer?(speler) }
             if !ik {

@@ -52,6 +52,8 @@ struct StandScherm: View {
         .pouleAchtergrond()
         .navigationTitle("Stand")
         .animation(.snappy, value: modus)
+        .sensoryFeedback(.selection, trigger: modus)
+        .sensoryFeedback(.selection, trigger: deel)
     }
 
     @ViewBuilder
@@ -275,7 +277,7 @@ private struct StandRegel: View {
         }
         .padding(.vertical, 7)
         .padding(.horizontal, 6)
-        .background(ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 10))
+        .background(ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
         .contentShape(.rect)
         .onTapGesture { vensters.deelnemer?(rij.p) }
         .accessibilityElement(children: .ignore)

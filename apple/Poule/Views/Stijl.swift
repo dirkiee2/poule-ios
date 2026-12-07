@@ -99,11 +99,32 @@ extension View {
     func scrollTitel(_ titel: String) -> some View { modifier(ScrollTitel(titel: titel)) }
 }
 
+/// Pulserend rood stipje voor live wedstrijden; blijft stil bij "Minder beweging".
+struct LiveStipje: View {
+    var maat: CGFloat = 7
+    @Environment(\.accessibilityReduceMotion) private var minderBeweging
+    @State private var puls = false
+
+    private var dekking: Double { (!minderBeweging && puls) ? 0.35 : 1 }
+
+    var body: some View {
+        Circle()
+            .fill(Color.red)
+            .frame(width: maat, height: maat)
+            .opacity(dekking)
+            .animation(minderBeweging ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: puls)
+            .onAppear { puls = !minderBeweging }
+            .onDisappear { puls = false }
+            .onChange(of: minderBeweging) { _, uit in puls = !uit }
+            .accessibilityHidden(true)
+    }
+}
+
 /// "● LIVE" in rood, zoals in de webapp.
 struct LiveLabel: View {
     var body: some View {
         HStack(spacing: 5) {
-            Circle().fill(Color.red).frame(width: 7, height: 7)
+            LiveStipje()
             Text("LIVE").font(.caption.weight(.bold)).tracking(0.6)
         }
         .foregroundStyle(.red)

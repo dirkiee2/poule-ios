@@ -7,6 +7,7 @@ struct TerugblikBlokWeergave: View {
     @Environment(\.vensters) private var vensters
     let ronde: Int
     let blok: PouleData.TerugblikBlok
+    @ScaledMetric(relativeTo: .largeTitle) private var cijferMaat: CGFloat = 44
 
     var body: some View {
         switch blok.soort {
@@ -30,7 +31,9 @@ struct TerugblikBlokWeergave: View {
                 kaart {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("\(g)")
-                            .font(.system(size: 44, weight: .heavy, design: .rounded).monospacedDigit())
+                            .font(.system(size: cijferMaat, weight: .heavy, design: .rounded).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                         Text(blok.label).font(.headline).foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .combine)
@@ -100,7 +103,7 @@ struct TerugblikBlokWeergave: View {
                     .monospacedDigit()
                     .padding(.vertical, 6)
                     .padding(.horizontal, 6)
-                    .background(uitgelicht ? Color.poule.opacity(0.12) : .clear, in: .rect(cornerRadius: 10))
+                    .background(uitgelicht ? Color.poule.opacity(0.12) : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

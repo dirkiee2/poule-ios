@@ -145,7 +145,7 @@ private struct StatusLabel: View {
         let m = wedstrijd
         if let live, live.status != "klaar" {
             HStack(spacing: 5) {
-                Circle().fill(Color.red).frame(width: 7, height: 7)
+                LiveStipje()
                 Text(live.status == "rust" ? "RUST" : live.minuut.isEmpty ? "LIVE" : "LIVE \(live.minuut)")
             }
             .font(.caption.weight(.bold).monospacedDigit())

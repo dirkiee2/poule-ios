@@ -32,7 +32,7 @@ struct DeelnemerVenster: View {
                         Button {
                             nav.seizoenVanuitDeelnemer(SeizoenKeuze(p: p, soort: a.soort, tot: a.tot))
                         } label: {
-                            Label(p == data.ik ? "Jouw seizoen" : "Seizoen van \(data.naam(p))", systemImage: "sparkles")
+                            Label(p == data.ik ? "Jouw seizoen" : "Seizoen van \(data.naam(p))", systemImage: "book.pages")
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                         }
@@ -184,7 +184,7 @@ private struct VormRij: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(achtergrond(x), in: .rect(cornerRadius: 12))
+                        .background(achtergrond(x), in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ronde \(x.r): \(x.pts) punten" + (x.medaille ? ", rondewinst" : ""))
@@ -227,7 +227,7 @@ private struct BesteSlechtste: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(Color.vlak, in: .rect(cornerRadius: 14))
+            .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
         }
         .buttonStyle(.plain)
     }

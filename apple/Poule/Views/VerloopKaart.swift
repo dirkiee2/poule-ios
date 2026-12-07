@@ -63,6 +63,9 @@ struct VerloopKaart: View {
             }
             .font(.subheadline)
         }
+        .sensoryFeedback(.selection, trigger: plekModus)
+        .sensoryFeedback(.selection, trigger: aan)
+        .sensoryFeedback(.selection, trigger: gekozen)
     }
 
     private func chip(_ p: String, _ hl: Set<String>) -> some View {
@@ -199,7 +202,7 @@ struct VerloopKaart: View {
                             }
                             .padding(.vertical, 6)
                             .padding(.horizontal, 8)
-                            .background(gekozen == x.i ? Color.poule.opacity(0.12) : Color.clear, in: .rect(cornerRadius: 10))
+                            .background(gekozen == x.i ? Color.poule.opacity(0.12) : Color.clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)

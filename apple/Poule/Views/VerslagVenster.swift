@@ -106,6 +106,7 @@ private struct VerslagKop: View {
     let r: Int
     let m: Wedstrijd
     let v: PouleData.Verslag?
+    @ScaledMetric(relativeTo: .largeTitle) private var scoreMaat: CGFloat = 40
 
     var body: some View {
         let s = v?.score ?? parseScore(m.result)
@@ -124,16 +125,20 @@ private struct VerslagKop: View {
                         Text("–").font(.title.weight(.regular)).foregroundStyle(.secondary)
                         Text(s.map { "\($0.1)" } ?? "–")
                     }
-                    .font(.system(size: 40, weight: .heavy).monospacedDigit())
+                    .font(.system(size: scoreMaat, weight: .heavy).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     let st = statusTekst
                     if !st.isEmpty {
                         Text(st)
                             .font(.caption.weight(bezig ? .bold : .regular))
                             .foregroundStyle(bezig ? Color.red : Color.secondary)
-                            .fixedSize()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
-                .fixedSize()
+                .layoutPriority(1)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)
                 ploeg(m.away)
             }

@@ -161,6 +161,8 @@ struct RondeScherm: View {
             }
         }
         .sensoryFeedback(.selection, trigger: r)
+        .sensoryFeedback(.selection, trigger: uitgeklapt)
+        .sensoryFeedback(.selection, trigger: allesOpen)
         .safeAreaBar(edge: .bottom) {
             if ms.contains(where: { !Tijd.opSlot($0, nu: data.tik) }) || data.opslag.isFout {
                 OpslagBalk()
@@ -289,7 +291,6 @@ struct RondeKop: View {
 
     var body: some View {
         let ms = data.wedstrijden(ronde)
-        let rs = data.rondeNummers
         let opSlot = ms.contains { Tijd.opSlot($0, nu: data.tik) }
         Kaart {
             if let eerste = open.map(Tijd.aftrap).min() {

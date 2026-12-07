@@ -140,7 +140,7 @@ struct SeizoenDia: Identifiable {
         }
         if d.tweeling != nil || d.tegenpool != nil { voeg(.maten, 0x831843, 0x4c1d95, 0xf9a8d4, "jij & ik") }
         let c = data.seizoenClaude(k.p, soort: k.soort)
-        if c.plaag != nil || c.compliment != nil { voeg(.claude, 0x3b0764, 0xc2410c, 0xfdba74, "claude") }
+        if c.plaag != nil || c.compliment != nil { voeg(.claude, 0x3b0764, 0xc2410c, 0xfdba74, "gezegd") }
         voeg(.slot, 0x1d1b4b, 0xbe185d, 0xc4f042, data.seizoenTitel(k.p, tot: k.tot))
         return uit
     }
@@ -352,7 +352,7 @@ private struct SeizoenDiaInhoud: View {
             }
         case .claude:
             let c = data.seizoenClaude(d.p, soort: keuze.soort)
-            oog("Claude over jou")
+            oog("Over jouw seizoen")
             kop("Uit de terugblikken en voorbeschouwingen")
             if let x = c.plaag { citaat("🔥 Leukste plaagstoot", x, licht: false).rotationEffect(.degrees(-2)) }
             if let x = c.compliment { citaat("💛 Mooiste compliment", x, licht: true).rotationEffect(.degrees(2)) }

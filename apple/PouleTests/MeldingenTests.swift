@@ -29,23 +29,29 @@ struct MeldingenTests {
     }
 
     @Test func urlHerkenning() throws {
-        let widget = try #require(LinkVerzoek.vanURL(try #require(URL(string: "poule://ronde"))))
+        let uWidget = try #require(URL(string: "poule://ronde"))
+        let widget = try #require(LinkVerzoek.vanURL(uWidget))
         #expect(widget.tab == .ronde)
         #expect(widget.ronde == nil)
 
-        let metRonde = try #require(LinkVerzoek.vanURL(try #require(URL(string: "poule://ronde?r=9"))))
+        let uMetRonde = try #require(URL(string: "poule://ronde?r=9"))
+        let metRonde = try #require(LinkVerzoek.vanURL(uMetRonde))
         #expect(metRonde.tab == .ronde)
         #expect(metRonde.ronde == 9)
 
-        let webTerugblik = try #require(LinkVerzoek.vanURL(try #require(URL(string: "https://voorbeeld.test/?tab=thuis&tb=8"))))
+        let uWebTerugblik = try #require(URL(string: "https://voorbeeld.test/?tab=thuis&tb=8"))
+        let webTerugblik = try #require(LinkVerzoek.vanURL(uWebTerugblik))
         #expect(webTerugblik.tab == .thuis)
         #expect(webTerugblik.terugblik == 8)
 
-        let webRonde = try #require(LinkVerzoek.vanURL(try #require(URL(string: "https://voorbeeld.test/?r=10"))))
+        let uWebRonde = try #require(URL(string: "https://voorbeeld.test/?r=10"))
+        let webRonde = try #require(LinkVerzoek.vanURL(uWebRonde))
         #expect(webRonde.tab == .ronde)
         #expect(webRonde.ronde == 10)
 
-        #expect(LinkVerzoek.vanURL(try #require(URL(string: "https://voorbeeld.test/oauth"))) == nil)
-        #expect(LinkVerzoek.vanURL(try #require(URL(string: "com.googleusercontent.apps.12345:/oauthredirect"))) == nil)
+        let uOAuth = try #require(URL(string: "https://voorbeeld.test/oauth"))
+        #expect(LinkVerzoek.vanURL(uOAuth) == nil)
+        let uGoogle = try #require(URL(string: "com.googleusercontent.apps.12345:/oauthredirect"))
+        #expect(LinkVerzoek.vanURL(uGoogle) == nil)
     }
 }

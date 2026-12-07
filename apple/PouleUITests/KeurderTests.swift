@@ -37,4 +37,11 @@ final class KeurderTests: XCTestCase {
         guard leeft(a, "Stoppen") else { return }
         XCTAssertTrue(a.buttons["probeer"].waitForExistence(timeout: 10), "inlogscherm niet terug")
     }
+
+    /// Op het inlogscherm staat de knop van Apple (regel 4.8 van de App Store).
+    @MainActor
+    func testAppleKnopOpInlogscherm() {
+        let a = start(["-pouleProef", "YES", "-pouleScherm", "login"])
+        XCTAssertTrue(a.buttons["appleLogin"].waitForExistence(timeout: 20), "knop Inloggen met Apple ontbreekt")
+    }
 }

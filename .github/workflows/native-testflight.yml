@@ -91,8 +91,8 @@ jobs:
           </plist>
           EOF
 
-          # Pushmeldingen: de mogelijkheid bij Apple aanzetten (één keer nodig; daarna meldt het "staat al aan").
-          node scripts/push-capability.mjs nl.tweededivisiepoule.app "$KEY_PATH" || echo "::warning::Push Notifications aanzetten bij Apple lukte niet (zie hierboven)."
+          # Pushmeldingen en inloggen met Apple: de mogelijkheden bij Apple aanzetten (één keer nodig; daarna meldt het "staat al aan").
+          node scripts/push-capability.mjs nl.tweededivisiepoule.app "$KEY_PATH" PUSH_NOTIFICATIONS APPLE_ID_AUTH || echo "::warning::Push Notifications en inloggen met Apple aanzetten bij Apple lukte niet (zie hierboven)."
 
           # Archiveren zonder ondertekening (anders eist Xcode een geregistreerd testtoestel).
           # Ondertekenen (door Apple beheerd) en uploaden gebeuren in -exportArchive hieronder.

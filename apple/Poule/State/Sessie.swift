@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import AuthenticationServices
 import CryptoKit
 @preconcurrency import FirebaseCore
 @preconcurrency import FirebaseAuth
@@ -176,6 +177,13 @@ final class Sessie {
         }
     }
 
+    func inloggenMetApple() async {
+        await doe {
+            let antwoord = try await AppleLogin().vraag()
+            _ = try await Auth.auth().signIn(with: antwoord.bewijs)
+        }
+    }
+
     /// "Probeer de app": voorbeeldgegevens zonder account (Taak 12 zet hier eerst een toestemmingsscherm voor).
     func startProef() {
         Proef.zetKnop(true)
@@ -240,6 +248,8 @@ final class Sessie {
         melding = nil
         defer { bezig = false }
         do { try await werk() } catch {
+            if error is CancellationError { return }
+            if (error as? ASAuthorizationError)?.code == .canceled { return }
             if (error as NSError).domain == kGIDSignInErrorDomain,
                (error as NSError).code == GIDSignInError.canceled.rawValue { return }
             fout = Self.tekst(error)

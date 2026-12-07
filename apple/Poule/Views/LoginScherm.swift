@@ -1,9 +1,11 @@
 import SwiftUI
+import AuthenticationServices
 
 /// Inloggen, account maken of wachtwoord vergeten, zoals in de webapp (`vLogin`).
 /// Inhoudslaag: de velden (standaard materiaal). Knoppen: glas, de hoofdactie gekleurd.
 struct LoginScherm: View {
     @Environment(Sessie.self) private var sessie
+    @Environment(\.colorScheme) private var schema
 
     enum Modus { case inloggen, aanmaken, herstel }
 
@@ -20,6 +22,7 @@ struct LoginScherm: View {
                 VStack(spacing: 20) {
                     kop
                     if modus != .herstel {
+                        appleKnop
                         googleKnop
                         scheiding
                     }
@@ -63,6 +66,24 @@ struct LoginScherm: View {
                 .multilineTextAlignment(.center)
         }
         .padding(.top, 24)
+    }
+
+    private var appleKnop: some View {
+        SignInWithAppleButton(.signIn) { verzoek in
+            verzoek.requestedScopes = [.fullName, .email]
+        } onCompletion: { _ in }
+        .signInWithAppleButtonStyle(schema == .dark ? .white : .black)
+        .frame(height: 50)
+        .frame(maxWidth: .infinity)
+        .allowsHitTesting(false)
+        .overlay {
+            Color.clear.contentShape(Rectangle())
+                .onTapGesture { Task { await sessie.inloggenMetApple() } }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Inloggen met Apple")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("appleLogin")
     }
 
     private var googleKnop: some View {

@@ -26,7 +26,7 @@ final class RondgangTests: XCTestCase {
 
     /// De melding van Dirk: speler aantikken in Stand, dan "Vergelijk met mij".
     @MainActor
-    func testVergelijkMetMijVanuitStand() {
+    func test1VergelijkMetMijVanuitStand() {
         let a = start("stand")
         let rijen = a.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plek '"))
         XCTAssertTrue(rijen.firstMatch.waitForExistence(timeout: 20), "geen stand-rijen")
@@ -56,7 +56,7 @@ final class RondgangTests: XCTestCase {
 
     /// Lang drukken op een rij in Stand → "Vergelijk met mij" uit het menu.
     @MainActor
-    func testVergelijkUitMenu() {
+    func test2VergelijkUitMenu() {
         let a = start("stand")
         let rijen = a.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plek '"))
         XCTAssertTrue(rijen.firstMatch.waitForExistence(timeout: 20))
@@ -76,7 +76,7 @@ final class RondgangTests: XCTestCase {
 
     /// Rondgang: per tabblad elke knop één keer aantikken, met na elke tik een controle of de app nog draait.
     @MainActor
-    func testRondgang() {
+    func test3Rondgang() {
         let overslaan = ["Uitloggen", "Wissen", "Verwijder", "Stoppen", "Afmelden", "Deel", "Delen"]
         var crashes: [String] = []
         for tab in ["thuis", "ronde", "stand", "competitie"] {
@@ -114,13 +114,21 @@ final class RondgangTests: XCTestCase {
         print("Rondgang klaar. Crashes: \(crashes.isEmpty ? "geen" : crashes.joined(separator: " | "))")
     }
 
+    /// Knoppen op het scherm, in één keer uitgelezen (een momentopname): veel sneller dan elk element apart
+    /// opvragen, waardoor de simulator op drukke schermen niet vastloopt.
     @MainActor
     private static func knoppen(_ a: XCUIApplication) -> [String] {
-        var gezien = Set<String>(), uit: [String] = []
+        guard let snap = try? a.snapshot() else { return [] }
+        let scherm = a.frame
         let tabs = Set(["Thuis", "Ronde", "Stand", "Competitie"])
-        for e in a.buttons.allElementsBoundByIndex.prefix(80) {
+        var gezien = Set<String>(), uit: [String] = []
+        var stapel: [XCUIElementSnapshot] = [snap]
+        while let e = stapel.popLast(), uit.count < 60 {
+            stapel.append(contentsOf: e.children.reversed())
+            guard e.elementType == .button, e.isEnabled else { continue }
             let l = e.label
-            guard !l.isEmpty, !tabs.contains(l), e.isHittable, gezien.insert(l).inserted else { continue }
+            guard !l.isEmpty, !tabs.contains(l), scherm.intersects(e.frame), e.frame.height > 4,
+                  gezien.insert(l).inserted else { continue }
             uit.append(l)
         }
         return uit

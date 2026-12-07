@@ -87,7 +87,7 @@ Video's in het wedstrijdverslag (`VideoKaart` in `VerslagVenster.swift`): groot 
   `UIColor { … }` in een `@MainActor`-type: iOS vraagt zo'n kleur bij animaties buiten de hoofddraad op en dan crasht de app
   (`dispatch_assert_queue`). Test `KleurDraadTests`.
 - **Rondgang** (`PouleUITests/RondgangTests.swift`, stap "Rondgang" in `ios.yml`): tikt in de simulator door alle tabbladen
-  (en "Vergelijk met mij"); crasht de app, dan staan de tik en het crashrapport (`scripts/crashtekst.mjs`) in de uitvoer.
+  (eerst "Vergelijk met mij"); alleen een crash laat de bouw mislukken; crasht de app, dan staan de tik en het crashrapport (`scripts/crashtekst.mjs`) in de uitvoer.
 - **Crashmelder** (`State/Foutmelder.swift`): laatste 20 stappen, vlag "op de voorgrond" → na een crash de melding
   "Sorry, de app liep vast" en een melding via poule-hulp `POST /fout` naar `beheer/fouten`; crashrapporten van Apple via
   MetricKit. Lijst in Beheer → Inzicht (`FoutenSectie`). `-pouleSorry YES` toont de melding (schermafbeelding 5h).

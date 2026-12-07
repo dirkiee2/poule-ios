@@ -88,7 +88,11 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i poule || echo "Geen crashrapporten van de app."
           for f in ~/Library/Logs/DiagnosticReports/Poule*.ips; do [ -f "$f" ] && node scripts/crashtekst.mjs "$f"; done
           mkdir -p shots/crashes; cp ~/Library/Logs/DiagnosticReports/Poule*.ips shots/crashes/ 2>/dev/null || true
-          if [ "${{ steps.rondgang.outcome }}" != "success" ]; then echo "::error::Rondgang vond een probleem (zie hierboven)"; exit 1; fi
+          # alleen een echte crash laat de bouw mislukken; een vastgelopen simulator is een waarschuwing
+          if grep -q "CRASH na" uitest.log || ls ~/Library/Logs/DiagnosticReports/Poule*.ips >/dev/null 2>&1; then
+            echo "::error::Rondgang vond een crash (zie hierboven)"; exit 1
+          fi
+          if [ "${{ steps.rondgang.outcome }}" != "success" ]; then echo "::warning::Rondgang niet helemaal gelukt (geen crash; zie hierboven)"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

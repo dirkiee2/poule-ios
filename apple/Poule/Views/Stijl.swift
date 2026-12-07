@@ -290,7 +290,7 @@ extension EnvironmentValues {
     @Entry var vensters = VensterActies()
 }
 
-struct SpelerKeuze: Identifiable, Hashable {
+struct SpelerKeuze: Identifiable, Hashable, Sendable {
     let club: String
     let naam: String
     var id: String { club + "|" + naam }

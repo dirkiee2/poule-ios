@@ -185,6 +185,90 @@ extension PouleData {
         }
         return uit.sorted { Tijd.aftrap($0.m) < Tijd.aftrap($1.m) }
     }
+
+    // MARK: - Tabbalk-badge & live onderbalk
+
+    /// Aantal open wedstrijden in de eerstvolgende ronde dat jij nog niet compleet hebt ingevuld (voor de badge op Ronde).
+    func openTeVullenAantal() -> Int {
+        guard geladen else { return 0 }
+        let r = openRonde()
+        let open = wedstrijden(r).filter { !Tijd.opSlot($0, nu: tik) && !Tijd.uitgesteld($0) }
+        guard !open.isEmpty else { return 0 }
+        var aantal = 0
+        for m in open {
+            let (sh, sa) = vakjes(r, m)
+            guard let hi = Int(sh), let ai = Int(sa) else {
+                aantal += 1
+                continue
+            }
+            if m.isWvdD {
+                let k = makerKeuze(r, m)
+                let h = k.h.trimmingCharacters(in: .whitespaces)
+                let a = k.a.trimmingCharacters(in: .whitespaces)
+                if (hi > 0 && h.isEmpty) || (ai > 0 && a.isEmpty) {
+                    aantal += 1
+                }
+            }
+        }
+        return aantal
+    }
+
+    struct LiveBalkInfo: Equatable, Sendable {
+        let ronde: Int
+        let aantal: Int
+        let kop: String
+        let sub: String
+        let kort: String
+    }
+
+    /// Samenvatting voor de zwevende live-balk boven de tabbalk; `nil` als er niets live is.
+    func liveBalkInfo() -> LiveBalkInfo? {
+        let rijen = liveWedstrijden()
+        guard !rijen.isEmpty else { return nil }
+        let hoofd = rijen.first(where: { $0.m.isWvdD }) ?? rijen[0]
+        let pt = rondePunten(hoofd.r, ik, live: true)
+        let l = live(hoofd.r, hoofd.m)
+        let stand = l.map { $0.score.replacingOccurrences(of: "-", with: "–") } ?? ""
+        let status = liveStatusKort(l)
+
+        let kop: String
+        if rijen.count == 1 {
+            kop = "\(hoofd.m.home) – \(hoofd.m.away)"
+        } else {
+            kop = "\(rijen.count) wedstrijden live"
+        }
+
+        let sub: String
+        if !stand.isEmpty {
+            if rijen.count == 1 {
+                if !status.isEmpty {
+                    sub = "\(stand) · \(status) · +\(pt) pt"
+                } else {
+                    sub = "\(stand) · +\(pt) pt"
+                }
+            } else {
+                sub = "\(hoofd.m.home) – \(hoofd.m.away) \(stand) · +\(pt) pt"
+            }
+        } else {
+            sub = "Jouw ronde: +\(pt) pt"
+        }
+
+        let kort: String
+        if rijen.count == 1 && !stand.isEmpty {
+            kort = "\(stand) · +\(pt) pt"
+        } else {
+            kort = "\(rijen.count) live · +\(pt) pt"
+        }
+
+        return LiveBalkInfo(ronde: hoofd.r, aantal: rijen.count, kop: kop, sub: sub, kort: kort)
+    }
+
+    private func liveStatusKort(_ l: LiveStand?) -> String {
+        guard let l else { return "" }
+        if l.status == "rust" { return "Rust" }
+        if l.status == "klaar" { return "Afgelopen" }
+        return l.minuut
+    }
 }
 
 extension Tijd {

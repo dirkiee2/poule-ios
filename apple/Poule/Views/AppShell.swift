@@ -1,9 +1,12 @@
 import PhotosUI
 import SwiftUI
 
-/// De vier tabbladen, gelijk aan de webapp (Thuis, Ronde, Stand, Competitie).
+/// De tabbladen van de app: vier hoofdtabbladen (gelijk aan de webapp) plus het losse iOS 26-zoektabblad.
 enum AppTab: String, CaseIterable, Hashable {
-    case thuis, ronde, stand, competitie
+    case thuis, ronde, stand, competitie, zoeken
+
+    /// De vier hoofdtabbladen in de vaste balk (zonder de losse zoekknop).
+    static let hoofdTabbladen: [AppTab] = [.thuis, .ronde, .stand, .competitie]
 
     var titel: String {
         switch self {
@@ -11,6 +14,7 @@ enum AppTab: String, CaseIterable, Hashable {
         case .ronde: "Ronde"
         case .stand: "Stand"
         case .competitie: "Competitie"
+        case .zoeken: "Zoeken"
         }
     }
 
@@ -20,6 +24,7 @@ enum AppTab: String, CaseIterable, Hashable {
         case .ronde: "soccerball"
         case .stand: "list.number"
         case .competitie: "trophy"
+        case .zoeken: "magnifyingglass"
         }
     }
 
@@ -34,8 +39,12 @@ enum AppTab: String, CaseIterable, Hashable {
         let d = UserDefaults.standard
         if let t = d.string(forKey: "pouleTab"), let tab = AppTab(rawValue: t) { return tab }
         let keuze = d.string(forKey: "pouleStartTab") ?? "thuis"
-        if keuze == "last" { return vanStart(d.string(forKey: "pouleLaatsteTab")) }
-        return vanStart(keuze)
+        if keuze == "last" {
+            let laatst = vanStart(d.string(forKey: "pouleLaatsteTab"))
+            return laatst == .zoeken ? .thuis : laatst
+        }
+        let tab = vanStart(keuze)
+        return tab == .zoeken ? .thuis : tab
     }
 }
 
@@ -160,6 +169,7 @@ struct AppShell: View {
     let naam: String
     @State private var nav: Navigatie
     @State private var toonInstellingen = UserDefaults.standard.bool(forKey: "pouleInstellingen")
+    @State private var zoekTekst = ""
     @Environment(PouleData.self) private var data
     private let meldingen = Meldingen.shared
 
@@ -171,27 +181,30 @@ struct AppShell: View {
     var body: some View {
         @Bindable var nav = nav
         TabView(selection: $nav.tab) {
-            ForEach(AppTab.allCases, id: \.self) { item in
-                Tab(item.titel, systemImage: item.icoon, value: item) {
-                    PouleStapel {
-                        inhoud(item)
-                            .toolbar {
-                                ToolbarItem(placement: .topBarTrailing) {
-                                    Button {
-                                        toonInstellingen = true
-                                    } label: {
-                                        EigenKnop(speler: data.ik)
-                                    }
-                                    .accessibilityLabel("Instellingen")
-                                }
-                            }
-                    }
-                }
+            Tab(AppTab.thuis.titel, systemImage: AppTab.thuis.icoon, value: AppTab.thuis) {
+                tabInhoud { ThuisScherm(naam: naam) }
+            }
+            Tab(AppTab.ronde.titel, systemImage: AppTab.ronde.icoon, value: AppTab.ronde) {
+                tabInhoud { RondeScherm() }
+            }
+            .badge(data.openTeVullenAantal())
+            Tab(AppTab.stand.titel, systemImage: AppTab.stand.icoon, value: AppTab.stand) {
+                tabInhoud { StandScherm() }
+            }
+            Tab(AppTab.competitie.titel, systemImage: AppTab.competitie.icoon, value: AppTab.competitie) {
+                tabInhoud { CompetitieScherm() }
+            }
+            Tab(AppTab.zoeken.titel, systemImage: AppTab.zoeken.icoon, value: AppTab.zoeken, role: .search) {
+                tabInhoud { ZoekScherm(zoek: $zoekTekst) }
+                    .searchable(text: $zoekTekst, prompt: "Club, speler, deelnemer of ronde")
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .modifier(LiveBalkModifier(data: data, nav: nav))
         .onChange(of: nav.tab) { _, t in
-            UserDefaults.standard.set(t.rawValue, forKey: "pouleLaatsteTab")
+            if t != .zoeken {
+                UserDefaults.standard.set(t.rawValue, forKey: "pouleLaatsteTab")
+            }
             Foutmelder.shared.stap("tabblad \(t.rawValue)")
         }
         // laatste stappen voor de crashmelder: welk venster er open ging
@@ -243,17 +256,83 @@ struct AppShell: View {
 
 extension AppShell {
     @ViewBuilder
-    func inhoud(_ item: AppTab) -> some View {
-        switch item {
-        case .ronde:
-            RondeScherm()
-        case .stand:
-            StandScherm()
-        case .thuis:
-            ThuisScherm(naam: naam)
-        case .competitie:
-            CompetitieScherm()
+    private func tabInhoud<Inhoud: View>(@ViewBuilder _ inhoud: () -> Inhoud) -> some View {
+        PouleStapel {
+            inhoud()
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            toonInstellingen = true
+                        } label: {
+                            EigenKnop(speler: data.ik)
+                        }
+                        .accessibilityLabel("Instellingen")
+                    }
+                }
         }
+    }
+}
+
+/// Zwevende live-balk boven de tabbalk tijdens live wedstrijden (iOS 26.1+).
+private struct LiveBalkModifier: ViewModifier {
+    let data: PouleData
+    let nav: Navigatie
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let info = data.liveBalkInfo()
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: info != nil) {
+                if let info {
+                    LiveOnderBalk(info: info) { nav.openRonde(info.ronde) }
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Inhoud van de zwevende live-balk: past zich aan `.inline` en `.expanded` aan.
+/// De balk zelf is al Liquid Glass, dus de knop gebruikt `.buttonStyle(.plain)` (geen glas op glas).
+private struct LiveOnderBalk: View {
+    @Environment(\.tabViewBottomAccessoryPlacement) private var plaats
+    let info: PouleData.LiveBalkInfo
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 10) {
+                LiveStipje(maat: 8)
+                if plaats == .inline {
+                    Text(info.kort)
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                } else {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(info.kop)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text(info.sub)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Live: \(info.kop), \(info.sub)")
+        .accessibilityHint("Opent ronde \(info.ronde)")
     }
 }
 

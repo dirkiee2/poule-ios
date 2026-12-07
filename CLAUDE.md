@@ -14,6 +14,9 @@ database (`CLAUDE.md`). Werk je aan deze app, vraag dan om allebei de repositori
 - **Geen geheimen** in de code of in commits. Sleutels staan alleen in GitHub → Settings → Secrets.
   Het Firebase-bestand `GoogleService-Info.plist` en de spelersnamen worden bij het bouwen ingevoegd
   vanuit GitHub, en staan in `.gitignore`.
+  `scripts/instellen.py` zet ook `webadres` (`https://<PROJECT_ID>.web.app`) en `codeHash` (sha256 van de uitnodigingscode uit het optionele geheim `POULE_CODE`, in kleine letters, zonder spaties aan de kanten) in `PouleInstellingen.json`; de code zelf staat nooit in de app. In Swift: `Instellingen.webadres`, `.link(.privacy|.voorwaarden|.contact)`, `.codeHash` (opstartparameter `pouleCodeHash` gaat voor, voor tests) en `.hash(_:)`.
+- **Privacy-manifest**: `apple/Poule/PrivacyInfo.xcprivacy` (geen tracking; UserDefaults met reden `CA92.1`; verzamelde gegevens precies gelijk aan de App Privacy-antwoorden in App Store Connect, bijlage B van het plan) en `apple/PouleWidgets/PrivacyInfo.xcprivacy` (leeg: de widgets gebruiken geen UserDefaults). `ios.yml` controleert ze met `plutil -lint` en kijkt of ze in de app en in de widget-extensie zitten. Verandert er iets aan wat de app verzamelt, pas dan ook de manifesten en App Privacy aan.
+- Versie: `MARKETING_VERSION` 1.0 in `apple/project.yml`.
 - Vormgeving volgens de liquid-glass-skill: glas alleen voor bediening die boven de inhoud zweeft
   (tabbalk, bovenbalk, zwevende balken, vensters), nooit voor kaarten. `tools/liquid-glass/check_glass.py`
   moet schoon blijven (`--target 26.0 --strict`).

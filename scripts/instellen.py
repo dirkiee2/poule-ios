@@ -4,14 +4,16 @@
 Leest uit omgevingsvariabelen (in GitHub: geheimen):
   GOOGLE_SERVICE_INFO_PLIST  hele inhoud van GoogleService-Info.plist (Firebase, iOS-app)
   POULE_SPELERS              namen van de deelnemers, gescheiden door komma's
+  POULE_CODE                 (optioneel) de uitnodigingscode; alleen de afdruk (sha256) komt in de app
 
 Schrijft (alle drie in .gitignore of alleen op de bouwmachine):
   apple/Poule/GoogleService-Info.plist
-  apple/Poule/Resources/PouleInstellingen.json   {"spelers": [...]}
+  apple/Poule/Resources/PouleInstellingen.json   {"spelers": [...], "webadres": "...", "codeHash": "..."}
   apple/Poule/Info.plist                         + adresschema voor inloggen met Google (REVERSED_CLIENT_ID)
 
 Druk nooit de inhoud af: de verslagen van deze openbare repository zijn voor iedereen te lezen.
 """
+import hashlib
 import json
 import os
 import plistlib
@@ -49,9 +51,14 @@ def main() -> None:
     if len(spelers) != len(set(spelers)):
         fout("POULE_SPELERS bevat een naam twee keer.")
 
+    instellingen = {"spelers": spelers, "webadres": f"https://{firebase['PROJECT_ID']}.web.app"}
+    code = os.environ.get("POULE_CODE", "").strip().lower()
+    if code:
+        instellingen["codeHash"] = hashlib.sha256(code.encode("utf-8")).hexdigest()
+
     (APP / "GoogleService-Info.plist").write_bytes(plistlib.dumps(firebase))
     (APP / "Resources" / "PouleInstellingen.json").write_text(
-        json.dumps({"spelers": spelers}, ensure_ascii=False), encoding="utf-8")
+        json.dumps(instellingen, ensure_ascii=False), encoding="utf-8")
 
     reversed_id = firebase.get("REVERSED_CLIENT_ID")
     if reversed_id:
@@ -67,7 +74,8 @@ def main() -> None:
               "Zet Google aan bij Firebase → Authentication en download het bestand opnieuw.")
         google = "uit (geen REVERSED_CLIENT_ID)"
 
-    print(f"Ingesteld: Firebase-project gevonden, {len(spelers)} deelnemers, inloggen met Google {google}.")
+    print(f"Ingesteld: Firebase-project gevonden, {len(spelers)} deelnemers, "
+          f"uitnodigingscode {'ingesteld' if code else 'niet ingesteld'}, inloggen met Google {google}.")
 
 
 if __name__ == "__main__":

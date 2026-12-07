@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import CryptoKit
 @preconcurrency import FirebaseCore
 @preconcurrency import FirebaseAuth
 @preconcurrency import FirebaseFirestore
@@ -8,20 +9,53 @@ import UIKit
 
 /// Instellingen die pas bij het bouwen in de app komen (uit GitHub-geheimen), nooit in de openbare code.
 enum Instellingen {
+    /// De pagina's die op de website van de poule staan (zie `public/privacy.html` e.d. van de webapp).
+    enum Pagina: String { case privacy, voorwaarden, contact }
+
     /// De deelnemers, in dezelfde volgorde als `players` in `public/config.js` van de webapp.
-    static let spelers: [String] = {
-        guard let url = Bundle.main.url(forResource: "PouleInstellingen", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let json = try? JSONDecoder().decode(Bestand.self, from: data) else { return [] }
-        return json.spelers
-    }()
+    static var spelers: [String] { bestand?.spelers ?? [] }
+
+    /// Het webadres van de poule (`https://<projectID>.web.app`), bij het bouwen ingevuld.
+    static var webadres: URL? {
+        guard let tekst = bestand?.webadres, !tekst.isEmpty else { return nil }
+        return URL(string: tekst)
+    }
+
+    /// Adres van een pagina op de website, of `nil` zonder webadres.
+    static func link(_ p: Pagina, basis: URL? = webadres) -> URL? {
+        basis?.appendingPathComponent("\(p.rawValue).html")
+    }
+
+    /// Afdruk van de uitnodigingscode (de code zelf staat nooit in de app). Eerst de opstartparameter
+    /// `pouleCodeHash` (voor tests), dan `PouleInstellingen.json`.
+    static var codeHash: String? {
+        if let h = UserDefaults.standard.string(forKey: "pouleCodeHash"), !h.isEmpty { return h }
+        guard let h = bestand?.codeHash, !h.isEmpty else { return nil }
+        return h
+    }
+
+    /// sha256 (hex, kleine letters) van de code zonder spaties aan begin en eind, in kleine letters.
+    static func hash(_ code: String) -> String {
+        let schoon = code.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return SHA256.hash(data: Data(schoon.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
 
     /// Is het Firebase-bestand bij het bouwen meegegeven?
     static var heeftFirebase: Bool {
         Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
     }
 
-    private struct Bestand: Decodable { let spelers: [String] }
+    private static let bestand: Bestand? = {
+        guard let url = Bundle.main.url(forResource: "PouleInstellingen", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Bestand.self, from: data)
+    }()
+
+    private struct Bestand: Decodable {
+        let spelers: [String]
+        let webadres: String?
+        let codeHash: String?
+    }
 }
 
 /// Opstartparameters voor de schermafbeeldingen in de simulator (verzonnen gegevens, geen database).

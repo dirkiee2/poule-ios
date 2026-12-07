@@ -60,7 +60,13 @@ enum Instellingen {
 
 /// Opstartparameters voor de schermafbeeldingen in de simulator (verzonnen gegevens, geen database).
 enum Proef {
-    static var aan: Bool { UserDefaults.standard.bool(forKey: "pouleProef") }
+    /// Opstartparameter `-pouleProef YES` (tests en schermafbeeldingen): geen balk, geen Stoppen.
+    static var opstart: Bool { UserDefaults.standard.bool(forKey: "pouleProef") }
+    /// Aangezet met de knop "Probeer de app" op het inlogscherm (bewaard onder `poule.proefKnop`).
+    static var viaKnop: Bool { UserDefaults.standard.bool(forKey: "poule.proefKnop") }
+    static func zetKnop(_ aan: Bool) { UserDefaults.standard.set(aan, forKey: "poule.proefKnop") }
+    /// Verzonnen gegevens in gebruik, door de opstartparameter of door de knop. Wordt telkens opnieuw gelezen.
+    static var aan: Bool { opstart || viaKnop }
     static var scherm: String { UserDefaults.standard.string(forKey: "pouleScherm") ?? "" }
     static let spelers = (1...8).map { "Speler \($0)" }
 }
@@ -83,10 +89,12 @@ final class Sessie {
     var fout: String?
     var melding: String?
 
-    let spelers: [String]
+    private(set) var spelers: [String]
     private var luisteraar: AuthStateDidChangeListenerHandle?
 
     init() {
+        // de knop geldt alleen zolang de app open is: bij een nieuwe start weer het gewone inlogscherm
+        if !Proef.opstart { Proef.zetKnop(false) }
         if Proef.aan {
             spelers = Proef.spelers
             email = "speler1@voorbeeld.nl"
@@ -116,6 +124,7 @@ final class Sessie {
     // MARK: - Na inloggen: welke deelnemer?
 
     private func accountVeranderd(uid: String?, email: String) async {
+        if Proef.viaKnop { return }   // tijdens "Probeer de app" blijft het account buiten beeld
         self.email = email
         guard let uid else {
             fase = .uitgelogd
@@ -167,7 +176,36 @@ final class Sessie {
         }
     }
 
+    /// "Probeer de app": voorbeeldgegevens zonder account (Taak 12 zet hier eerst een toestemmingsscherm voor).
+    func startProef() {
+        Proef.zetKnop(true)
+        spelers = Proef.spelers
+        email = "speler1@voorbeeld.nl"
+        fout = nil
+        melding = nil
+        fase = .ingelogd(naam: Proef.spelers[0])
+    }
+
+    /// Stoppen: terug naar de gewone stand (meestal het inlogscherm), zonder voorbeeldgegevens.
+    func stopProef() {
+        Proef.zetKnop(false)
+        if Proef.opstart {
+            fase = .uitgelogd   // opstartparameter (tests): spelers blijven de verzonnen namen
+            return
+        }
+        spelers = Instellingen.spelers
+        email = ""
+        guard Instellingen.heeftFirebase, FirebaseApp.app() != nil, let user = Auth.auth().currentUser else {
+            fase = Instellingen.heeftFirebase ? .uitgelogd : .nietIngesteld
+            return
+        }
+        let uid = user.uid, mail = user.email ?? ""
+        fase = .laden
+        Task { await accountVeranderd(uid: uid, email: mail) }
+    }
+
     func uitloggen() {
+        if Proef.viaKnop { stopProef(); return }
         if Proef.aan { fase = .uitgelogd; return }
         GIDSignIn.sharedInstance.signOut()
         do { try Auth.auth().signOut() } catch { fout = "Uitloggen lukte niet: \(Self.tekst(error))" }

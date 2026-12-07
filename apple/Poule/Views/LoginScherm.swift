@@ -27,6 +27,7 @@ struct LoginScherm: View {
                     berichten
                     hoofdknop
                     wisselLinks
+                    proefDeel
                 }
                 .padding(24)
                 .frame(maxWidth: 480)
@@ -162,6 +163,30 @@ struct LoginScherm: View {
         }
         .buttonStyle(.borderless)
         .font(.callout.weight(.medium))
+    }
+
+    private var proefDeel: some View {
+        VStack(spacing: 10) {
+            Divider().padding(.vertical, 4)
+            Button { sessie.startProef() } label: {
+                Text("Probeer de app")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .accessibilityIdentifier("probeer")
+            Text("Bekijk de app met voorbeeldgegevens, zonder account.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            HStack(spacing: 16) {
+                if let u = Instellingen.link(.privacy) { Link("Privacybeleid", destination: u) }
+                if let u = Instellingen.link(.contact) { Link("Contact", destination: u) }
+            }
+            .font(.footnote)
+        }
+        .padding(.top, 8)
     }
 
     private func wissel(_ nieuw: Modus) {

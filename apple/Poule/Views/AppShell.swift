@@ -204,6 +204,9 @@ struct AppShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if Proef.viaKnop { ProefBalk() }
+        }
         .modifier(LiveBalkModifier(data: data, nav: nav))
         .onChange(of: nav.tab) { _, t in
             if t != .zoeken {

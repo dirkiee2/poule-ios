@@ -53,7 +53,8 @@ jobs:
           print((pick or devs)[-1]["udid"])
           ')
           echo "Test-simulator: $SIM_UDID"
-          xcodebuild test -project apple/Poule.xcodeproj -scheme Poule \
+          echo "SIM_UDID=$SIM_UDID" >> "$GITHUB_ENV"
+          xcodebuild test -project apple/Poule.xcodeproj -scheme Poule -only-testing:PouleTests \
             -destination "platform=iOS Simulator,id=$SIM_UDID" \
             -derivedDataPath build-native > test.log 2>&1 || {
               # bij een fout: eerst de foutregels met bestand en regelnummer, dan het einde van het verslag
@@ -70,6 +71,23 @@ jobs:
             -derivedDataPath build-native ARCHS=arm64 ONLY_ACTIVE_ARCH=YES | tail -n 80
       - name: Schermafbeeldingen (licht & donker)
         run: bash scripts/simulator-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app shots
+      - name: Rondgang (tikt door de app en zoekt crashes)
+        id: rondgang
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          rm -f ~/Library/Logs/DiagnosticReports/Poule*.ips
+          xcodebuild test -project apple/Poule.xcodeproj -scheme Poule -only-testing:PouleUITests \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -derivedDataPath build-native > uitest.log 2>&1
+      - name: Uitslag rondgang en crashrapporten
+        if: always()
+        run: |
+          grep -E "CRASH na|Rondgang|error:|✘|✔|Test Case .*(passed|failed)" uitest.log | grep -v "^ *-" | sort -u | head -n 80 || true
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i poule || echo "Geen crashrapporten van de app."
+          for f in ~/Library/Logs/DiagnosticReports/Poule*.ips; do [ -f "$f" ] && node scripts/crashtekst.mjs "$f"; done
+          mkdir -p shots/crashes; cp ~/Library/Logs/DiagnosticReports/Poule*.ips shots/crashes/ 2>/dev/null || true
+          if [ "${{ steps.rondgang.outcome }}" != "success" ]; then echo "::error::Rondgang vond een probleem (zie hierboven)"; exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -96,18 +96,32 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: nl.tweededivisiepoule.app.tests
         SWIFT_STRICT_CONCURRENCY: complete
+  PouleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PouleUITests
+    dependencies:
+      - target: Poule
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: nl.tweededivisiepoule.app.uitests
+        TEST_TARGET_NAME: Poule
 schemes:
   Poule:
     build:
       targets:
         Poule: all
         PouleTests: [test]
+        PouleUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - name: PouleTests
+        - name: PouleUITests
     profile:
       config: Release
     archive:

@@ -4,6 +4,7 @@
 // Gebruik: node scripts/crashes.mjs <bundle-id> <pad naar .p8>
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { technisch } from './crashtekst.mjs';
 
 const [bundle, keyPath] = process.argv.slice(2);
 const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss } = process.env;
@@ -20,31 +21,6 @@ const api = async pad => {
   if (!r.ok) throw new Error(`${pad.split('?')[0]}: ${r.status} ${JSON.stringify(j.errors?.map(e => e.detail || e.title) || j)}`);
   return j;
 };
-
-/** Alleen technische regels uit een crashrapport (oud tekstformaat of nieuw .ips/JSON). */
-export function technisch(tekst) {
-  const uit = [];
-  const t = String(tekst || '');
-  for (const re of [/^Exception Type:.*$/m, /^Exception Codes:.*$/m, /^Termination Reason:.*$/m, /^Crashed Thread:.*$/m, /^Application Specific Information:[\s\S]*?\n\n/m]) {
-    const m = t.match(re); if (m) uit.push(m[0].trim().slice(0, 400));
-  }
-  // vastgelopen draad: "Thread 0 Crashed:" t/m de lege regel
-  const draad = t.match(/^Thread \d+ Crashed:[^\n]*\n([\s\S]*?)\n\s*\n/m);
-  if (draad) uit.push('Vastgelopen draad:', ...draad[1].split('\n').slice(0, 40).map(r => '  ' + r.replace(/\s+/g, ' ').trim()));
-  // JSON-vorm (.ips): tweede deel is JSON met exception en threads
-  if (!draad) {
-    const i = t.indexOf('\n{');
-    try {
-      const j = JSON.parse(i >= 0 ? t.slice(i + 1) : t);
-      if (j.exception) uit.push('Fout: ' + JSON.stringify(j.exception));
-      if (j.asi) uit.push('Uitleg: ' + JSON.stringify(j.asi).slice(0, 600));
-      const imgs = j.usedImages || [];
-      const th = (j.threads || []).find(x => x.triggered);
-      if (th) uit.push('Vastgelopen draad:', ...(th.frames || []).slice(0, 40).map(f => `  ${imgs[f.imageIndex]?.name || '?'}  ${f.symbol || ''}${f.sourceFile ? ` (${f.sourceFile}:${f.sourceLine})` : ''} +${f.imageOffset}`));
-    } catch { /* geen JSON */ }
-  }
-  return uit.length ? uit : ['(geen technische regels gevonden in het rapport)'];
-}
 
 const apps = await api(`/v1/apps?filter[bundleId]=${encodeURIComponent(bundle)}&limit=5`);
 const app = apps.data.find(d => d.attributes.bundleId === bundle);

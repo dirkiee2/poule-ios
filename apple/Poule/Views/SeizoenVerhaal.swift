@@ -75,7 +75,7 @@ struct SeizoenVerhaal: View {
             .padding(.top, 8)
         }
         .foregroundStyle(.white)
-        .statusBarHidden()
+        .preferredColorScheme(.dark)
         .onAppear { if dias.isEmpty { dias = SeizoenDia.maak(data, keuze) } }
         .task { data.volgSeizoen(PouleData.prijzenId(keuze.soort)) }
         .task(id: i) { await loop() }

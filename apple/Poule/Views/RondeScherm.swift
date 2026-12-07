@@ -78,14 +78,14 @@ struct RondeScherm: View {
                                 .buttonStyle(.borderedProminent)
                         }
                         .padding(14)
-                        .background(Color.pouleZacht, in: .rect(cornerRadius: 16))
+                        .background(Color.pouleZacht, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
                     }
                     if ms.count > 1 && ms.allSatisfy(\.isWvdD) {
                         (Text("Superronde! ").bold() + Text("Alle wedstrijden zijn deze ronde een Wedstrijd van de Dag: 12 punten voor een exacte uitslag en bij elke wedstrijd +4 per goede eerste doelpuntenmaker."))
                             .font(.subheadline)
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.pouleZacht, in: .rect(cornerRadius: 16))
+                            .background(Color.pouleZacht, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
                     }
                     if !open.isEmpty {
                         Text("Voorspellingen van anderen zie je pas na de aftrap.")
@@ -339,13 +339,11 @@ struct RondeKop: View {
             if opSlot && !alleUitslagen {
                 HStack(spacing: 10) {
                     Link(destination: URL(string: "https://www.flashscore.nl/voetbal/nederland/tweede-divisie/")!) {
-                        Text("Live volgen op Flashscore ↗")
+                        Label("Live volgen op Flashscore", systemImage: "arrow.up.right")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(Color.vlak, in: .capsule)
                     }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     if ms.contains(where: { data.magTussenstand($0) }) {
                         Text("Tussenstand bekend? Tik op het potloodje.")
                             .font(.footnote)
@@ -432,7 +430,7 @@ struct RondeKop: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background((kleur ?? .gray).opacity(kleur == nil ? 0.09 : 0.13), in: .rect(cornerRadius: 14))
+        .background((kleur ?? .gray).opacity(kleur == nil ? 0.09 : 0.13), in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
     }
 
     /// "za 5 dec · 14:30".
@@ -516,8 +514,8 @@ private struct OpenKaart: View {
                     if m.isWvdD {
                         InvulRij(ronde: ronde, wedstrijd: m, veld: veld, volgende: volgende)
                             .padding(12)
-                            .background(Color.pouleZacht, in: .rect(cornerRadius: 16))
-                            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.poule.opacity(0.6), lineWidth: 1) }
+                            .background(Color.pouleZacht, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
+                            .overlay { RoundedRectangle(cornerRadius: KaartHoek.binnen, style: .continuous).strokeBorder(Color.poule.opacity(0.6), lineWidth: 1) }
                             .padding(.vertical, 4)
                     } else {
                         InvulRij(ronde: ronde, wedstrijd: m, veld: veld, volgende: volgende)
@@ -575,7 +573,7 @@ private struct InvulRij: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-                .buttonBorderShape(.roundedRectangle(radius: 12))
+                .buttonBorderShape(.roundedRectangle(radius: KaartHoek.klein))
                 .tint(.primary)
             }
             HStack(spacing: 6) {
@@ -638,10 +636,10 @@ private struct InvulRij: View {
             .multilineTextAlignment(.center)
             .font(.title3.weight(.semibold).monospacedDigit())
             .frame(width: 46, height: 44)
-            .background(Color.vlak, in: .rect(cornerRadius: 12))
+            .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
             .overlay {
                 if veld.wrappedValue == v {
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(Color.poule, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: KaartHoek.klein, style: .continuous).strokeBorder(Color.poule, lineWidth: 2)
                 }
             }
             .sensoryFeedback(.selection, trigger: waarde)
@@ -670,7 +668,7 @@ private struct MakerKeuzes: View {
             keuze(club: wedstrijd.away, thuis: false, waarde: k.a, goals: uitGoals)
         }
         .padding(12)
-        .background(Color.pouleZacht, in: .rect(cornerRadius: 14))
+        .background(Color.pouleZacht, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
         .alert("Andere speler", isPresented: Binding(get: { anders != nil }, set: { if !$0 { anders = nil } }), presenting: anders) { a in
             TextField("Naam van de speler", text: $andersNaam)
                 .textInputAutocapitalization(.words)
@@ -739,9 +737,9 @@ private struct MakerKeuzes: View {
                     .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 11)
-                    .background(Color.vlak, in: .rect(cornerRadius: 12))
+                    .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 12)
+                        RoundedRectangle(cornerRadius: KaartHoek.klein, style: .continuous)
                             .strokeBorder(waarde.isEmpty && goals != nil ? Color.orange.opacity(0.6) : Color.clear, lineWidth: 1.5)
                     }
                     .contentShape(.rect)
@@ -793,10 +791,10 @@ private struct RondePunten: View {
                         }
                         .padding(.vertical, 6)
                         .padding(.horizontal, 6)
-                        .background(x.0 == data.ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 10))
+                        .background(x.0 == data.ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RijKnopStijl())
                 }
             }
         }
@@ -965,7 +963,7 @@ private struct RondeTitel: View {
                     Image(systemName: "chevron.down.circle.fill")
                         .font(.title2)
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.poule)
                 }
                 .foregroundStyle(.primary)
             }

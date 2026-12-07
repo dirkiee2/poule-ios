@@ -2,9 +2,15 @@ import SwiftUI
 import UIKit
 @preconcurrency import FirebaseCore
 
-// Vormgeving van de inhoudslaag, gelijk aan "rustig en strak" in de webapp (laatste blok van style.css):
-// één rustige achtergrond met bovenaan een zachte gloed in de accentkleur, dekkende kaarten met een dunne
-// rand en een zachte schaduw. Glas blijft voor wat erboven zweeft (balken, tabbalk, knoppen in de balk).
+// Vormgeving van de inhoudslaag in Apple-stijl: gegroepeerde systeemachtergrond met effen kaarten
+// (ronde hoeken zonder rand of schaduw). Glas blijft voor wat erboven zweeft (balken, tabbalk, zwevende knoppen).
+
+/// Vaste, concentrische hoekmaten voor kaarten en binnenvakken.
+enum KaartHoek {
+    static let buiten: CGFloat = 26
+    static let binnen: CGFloat = 14
+    static let klein: CGFloat = 10
+}
 
 extension Color {
     /// Kaart: zoals een groep in Instellingen (systeemkleur, licht en donker vanzelf goed).
@@ -44,8 +50,24 @@ extension View {
     }
 
     /// Kaartvorm zoals een groep in een iOS-lijst: effen, ronde hoeken, geen rand of schaduw. Inhoudslaag, dus geen glas.
-    func kaartStijl(hoek: CGFloat = 26) -> some View {
+    func kaartStijl(hoek: CGFloat = KaartHoek.buiten) -> some View {
         background(Color.kaart, in: .rect(cornerRadius: hoek, style: .continuous))
+    }
+}
+
+/// Subtiele druk-feedback voor klikbare rijen of vakken binnen een kaart (zoals in een Apple-lijst).
+/// Gebruik `metVlak: false` als de knop zelf al een achtergrondvlak heeft.
+struct RijKnopStijl: ButtonStyle {
+    var metVlak = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                metVlak && configuration.isPressed ? Color.vlak.opacity(0.75) : .clear,
+                in: .rect(cornerRadius: KaartHoek.klein, style: .continuous)
+            )
+            .opacity(!metVlak && configuration.isPressed ? 0.72 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 

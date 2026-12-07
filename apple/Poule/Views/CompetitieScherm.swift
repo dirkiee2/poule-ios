@@ -99,7 +99,7 @@ private struct ZoekResultaten: View {
             .padding(.vertical, 6)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl())
     }
 }
 
@@ -352,10 +352,25 @@ private struct TopscorerLijst: View {
                             .lineLimit(1)
                     }
                     .buttonStyle(.bordered)
-                    TextField("Zoek speler", text: $zoek)
-                        .textFieldStyle(.roundedBorder)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.words)
+                    HStack(spacing: 6) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        TextField("Zoek speler", text: $zoek)
+                            .font(.subheadline)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.words)
+                        if !zoek.isEmpty {
+                            Button("Wis", systemImage: "xmark.circle.fill") { zoek = "" }
+                                .labelStyle(.iconOnly)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                 }
                 Kaart {
                     TopKop()
@@ -501,7 +516,7 @@ private struct ExtraVoorspellingen: View {
             }
             .padding(.horizontal, 4)
             .padding(.top, 4)
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(data.spelers, id: \.self) { p in
                         spelerKnop(p, gekozen: p == sel)
@@ -509,6 +524,7 @@ private struct ExtraVoorspellingen: View {
                 }
                 .padding(.horizontal, 2)
             }
+            .scrollIndicators(.hidden)
             .scrollClipDisabled()
             ExtraTopscorer(p: sel, definitief: definitief)
             ExtraEindstand(p: sel, volgorde: volgorde, definitief: definitief)

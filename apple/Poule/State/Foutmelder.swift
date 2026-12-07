@@ -31,7 +31,8 @@ final class Foutmelder: NSObject {
     func start() {
         guard !gestart else { return }
         gestart = true
-        if d.bool(forKey: Self.kActief), !Self.inTest {
+        // proefmodus (tests, rondgang, schermafbeeldingen): die sluiten de app hard af; dat is geen crash
+        if d.bool(forKey: Self.kActief), !Self.inTest, !Proef.aan {
             vorigeKeerVastgelopen = true
             zetInWachtrij(soort: "Vastgelopen", tekst: "De app ging de vorige keer niet netjes dicht (crash of gestopt door iOS).",
                           stappen: stappen)

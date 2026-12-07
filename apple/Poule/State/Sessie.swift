@@ -344,7 +344,7 @@ final class Sessie {
         Buitenkant.shared.afmelden()
         // 4. server: alleen als het account aan een deelnemer gekoppeld is
         if Self.isGekoppeld(fase) {
-            guard await Self.verwijderOpServer(hulpUrl: hulpUrl, ookVoorspellingen: ookVoorspellingen, user: user) else { return false }
+            guard await verwijderOpServer(hulpUrl: hulpUrl, ookVoorspellingen: ookVoorspellingen, user: user) else { return false }
         }
         // 5. Apple: de koppeling intrekken
         if let appleCode {

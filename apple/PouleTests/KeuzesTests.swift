@@ -28,6 +28,18 @@ struct KeuzesTests {
         #expect(Keuzes.samen(lokaal: lokaal, server: ["ai": false]).ai == false)
         #expect(Keuzes.samen(lokaal: lokaal, server: ["ai": false]).akkoord == "2026-12")
         #expect(Keuzes.samen(lokaal: lokaal, server: nil) == lokaal)
-        #expect(Keuzes.samen(lokaal: Keuzes(["verborgen": ["Speler 2"]]), server: ["verborgen": [String]()]).verborgen.isEmpty)
+        // de server wint voor verborgen, tenzij het lokaal bewust gezet is en de database het nog niet heeft
+        #expect(Keuzes.samen(lokaal: Keuzes(["akkoord": "2026-12"]), server: ["verborgen": [String]()]).verborgen.isEmpty)
+        #expect(Keuzes.samen(lokaal: Keuzes(["akkoord": "2026-12"]), server: ["verborgen": ["Speler 2"]]).verborgen == ["Speler 2"])
+        #expect(Keuzes.samen(lokaal: Keuzes(["verborgen": [String]()]), server: ["verborgen": ["Speler 2"]]).verborgen.isEmpty)
+    }
+
+    @Test func legeLijstGaatNaarDeDatabase() {
+        var k = Keuzes(["akkoord": "2026-12"])
+        #expect(k.velden["verborgen"] == nil)
+        k.verborgen = []
+        k.verborgenGezet = true
+        #expect((k.velden["verborgen"] as? [String]) == [])
+        #expect(Keuzes(json: k.json).verborgenGezet)
     }
 }

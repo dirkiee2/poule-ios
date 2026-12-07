@@ -30,6 +30,34 @@ struct ReactieTests {
         #expect(data.opmerkingen(8, "08-2").isEmpty)
     }
 
+    @Test func verborgenSpeler() {
+        let d = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
+        defer { d.stop() }
+        d.verborgen = ["Speler 2"]
+        #expect(d.opmerkingen(8, "08-1").allSatisfy { $0.p != "Speler 2" })
+        #expect(d.opmerkingen(8, "08-1").map(\.p) == ["Speler 3"])
+        #expect(d.naam("Speler 2") == "Speler 2")
+        #expect(d.fotoBeeld("Speler 2") == nil)
+    }
+
+    @Test func scheldwoordGeweigerd() async {
+        let d = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
+        defer { d.stop() }
+        await #expect(throws: InhoudFout.scheldwoord) { try await d.zetOpmerking(8, "08-1", "wat een klootzak") }
+        await #expect(throws: InhoudFout.scheldwoord) { try await d.slaProfielOp(["nick": "Klootzak"]) }
+    }
+
+    @Test func verbergenHooguitTwintig() async {
+        let d = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
+        defer { d.stop() }
+        d.verborgen = Set((1...20).map { "Naam \($0)" })
+        #expect(await d.verberg("Speler 2", true) == false)
+        #expect(!d.verborgen.contains("Speler 2"))
+        #expect(await d.verberg("Naam 1", false))
+        #expect(await d.verberg("Speler 2", true))
+        #expect(d.verborgen.contains("Speler 2"))
+    }
+
     @Test func documentnaam() {
         #expect(PouleData.reactieId(8, "Speler 2") == "08_Speler 2")
         #expect(PouleData.reactieId(12, "X") == "12_X")

@@ -77,7 +77,7 @@ final class RondgangTests: XCTestCase {
     /// Rondgang: per tabblad elke knop één keer aantikken, met na elke tik een controle of de app nog draait.
     @MainActor
     func test3Rondgang() {
-        let overslaan = ["Uitloggen", "Wissen", "Verwijder", "Account verwijderen", "Stoppen", "Afmelden", "Deel", "Delen", "Privacybeleid", "Spelregels en voorwaarden", "Contact"]
+        let overslaan = ["Uitloggen", "Wissen", "Verwijder", "Account verwijderen", "Stoppen", "Afmelden", "Deel", "Delen", "Privacybeleid", "Spelregels en voorwaarden", "Contact", "Melden", "melden", "Verberg", "Toon", "Meer"]
         var crashes: [String] = []
         for tab in ["thuis", "ronde", "stand", "competitie", "zoeken"] {
             var a = start(tab)

@@ -28,7 +28,7 @@ extension PouleData {
 
     /// De kleine foto als plaatje (onthouden zolang de foto hetzelfde is).
     func fotoBeeld(_ p: String) -> UIImage? {
-        guard let f = fotos[p] else { return nil }
+        guard !verborgen.contains(p), let f = fotos[p] else { return nil }
         let k = Self.fotoSleutel(f)
         if let c = fotoBeelden[p], c.k == k { return c.img }
         guard let img = Self.beeld(f) else { return nil }
@@ -38,7 +38,7 @@ extension PouleData {
 
     /// De scherpe versie uit `fotos/<naam>`, alleen als hij bij de huidige kleine foto hoort.
     func groteFoto(_ p: String) async -> UIImage? {
-        guard !proef, let f = fotos[p] else { return nil }
+        guard !proef, !verborgen.contains(p), let f = fotos[p] else { return nil }
         let k = Self.fotoSleutel(f)
         let ref = Firestore.firestore().collection("fotos").document(p)
         let groot: String? = await withCheckedContinuation { (c: CheckedContinuation<String?, Never>) in

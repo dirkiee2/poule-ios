@@ -180,7 +180,7 @@ final class Sessie {
                 keuzes = k
                 fase = k.klaar ? .ingelogd(naam: naam) : .toestemming(naam: naam)
                 // de database weigerde het eerder (regels nog niet gepubliceerd): nu nog eens proberen
-                if k.klaar, !Keuzes(doc.data()).klaar { Task { await self.bewaarKeuzes(k) } }
+                if k.klaar, !Keuzes(doc.data()).klaar || k.verborgen != Keuzes(doc.data()).verborgen { Task { await self.bewaarKeuzes(k) } }
             } else {
                 fase = .koppelen
             }
@@ -425,6 +425,14 @@ final class Sessie {
     }
 
     // MARK: - Keuzes (spelregels, Claude, verborgen)
+
+    /// Verborgen deelnemers vervangen en bewaren; ook een lege lijst gaat naar de database.
+    func zetVerborgen(_ v: Set<String>) async {
+        var k = keuzes
+        k.verborgen = v
+        k.verborgenGezet = true
+        await bewaarKeuzes(k)
+    }
 
     /// Bewaart de keuzes. Proefmodus: alleen op het toestel. Anders samenvoegen in `users/<uid>`; lukt dat niet
     /// (bijvoorbeeld omdat de databaseregels nog niet zijn bijgewerkt), dan bewaart de app ze op dit toestel en

@@ -3,6 +3,7 @@ import SwiftUI
 /// Instellingen → Privacy: mag Claude je naam gebruiken, de pagina's op de website en de verborgen deelnemers.
 struct PrivacySectie: View {
     @Environment(Sessie.self) private var sessie
+    @Environment(PouleData.self) private var data
     @Environment(\.openURL) private var openURL
 
     private var claudeMag: Binding<Bool> {
@@ -29,12 +30,19 @@ struct PrivacySectie: View {
             if let url = Instellingen.link(.contact) {
                 Button("Contact") { openURL(url) }
             }
-            if !sessie.keuzes.verborgen.isEmpty {
+            if !data.verborgen.isEmpty {
                 NavigationLink {
-                    List(sessie.keuzes.verborgen.sorted(), id: \.self) { Text($0) }
-                        .navigationTitle("Verborgen deelnemers")
+                    List(data.verborgen.sorted(), id: \.self) { p in
+                        HStack {
+                            Text(p)
+                            Spacer()
+                            Button("Toon weer") { Task { await data.verberg(p, false) } }
+                                .buttonStyle(.borderless)
+                        }
+                    }
+                    .navigationTitle("Verborgen deelnemers")
                 } label: {
-                    LabeledContent("Verborgen deelnemers", value: "\(sessie.keuzes.verborgen.count)")
+                    LabeledContent("Verborgen deelnemers", value: "\(data.verborgen.count)")
                 }
             }
         } header: {

@@ -12,7 +12,7 @@ struct ReactieBalk: View {
         let n = data.aantalReacties(ronde, wedstrijd.id)
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(cs.suffix(2).enumerated()), id: \.offset) { _, x in
-                OpmerkingRegel(p: x.p, t: x.t)
+                OpmerkingRegel(p: x.p, t: x.t, ronde: ronde, mid: wedstrijd.id)
             }
             Button {
                 open = true
@@ -56,11 +56,41 @@ private struct OpmerkingRegel: View {
     @Environment(PouleData.self) private var data
     let p: String
     let t: String
+    let ronde: Int
+    let mid: String
+    @State private var uitleg: String?
 
     var body: some View {
-        Text("\(Text(p == data.ik ? "Jij" : data.naam(p)).bold()) \(t)")
-            .font(.subheadline)
-            .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text("\(Text(p == data.ik ? "Jij" : data.naam(p)).bold()) \(t)")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            if p != data.ik {
+                Spacer(minLength: 0)
+                Menu {
+                    Button("Melden", systemImage: "exclamationmark.bubble") { meld() }
+                    Button("Verberg \(data.naam(p))", systemImage: "eye.slash") {
+                        Task { uitleg = await data.verbergMetUitleg(p, true) }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 24)
+                        .contentShape(.rect)
+                        .accessibilityHidden(true)
+                }
+                .accessibilityLabel("Meer")
+            }
+        }
+        .meldAlert($uitleg)
+    }
+
+    private func meld() {
+        // de echte tekst melden, niet de afgeschermde
+        let echt = data.reacties[ronde]?[p]?.c[mid]?.t ?? t
+        let m = InhoudMelding(soort: "opmerking", van: p, ronde: ronde, wedstrijd: mid, tekst: echt)
+        Task { uitleg = await data.meldMetUitleg(m) }
     }
 }
 
@@ -87,7 +117,7 @@ struct ReactieVenster: View {
                         Text("Nog geen opmerkingen.").foregroundStyle(.secondary)
                     }
                     ForEach(Array(cs.enumerated()), id: \.offset) { _, x in
-                        OpmerkingRegel(p: x.p, t: x.t)
+                        OpmerkingRegel(p: x.p, t: x.t, ronde: ronde, mid: wedstrijd.id)
                     }
                     HStack {
                         TextField("Jouw opmerking", text: $tekst, axis: .vertical)
@@ -139,7 +169,13 @@ struct ReactieVenster: View {
         fout = nil
         let t = tekst
         Task {
-            do { try await data.zetOpmerking(ronde, wedstrijd.id, t) } catch { fout = "Opslaan lukte niet. Probeer het opnieuw." }
+            do {
+                try await data.zetOpmerking(ronde, wedstrijd.id, t)
+            } catch InhoudFout.scheldwoord {
+                fout = "Dit woord mag niet."
+            } catch {
+                fout = "Opslaan lukte niet. Probeer het opnieuw."
+            }
         }
     }
 

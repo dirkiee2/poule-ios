@@ -63,6 +63,7 @@ struct StartScherm: View {
 struct IngelogdScherm: View {
     let naam: String
     @State private var data: PouleData
+    @Environment(Sessie.self) private var sessie
     @Environment(\.scenePhase) private var fase
     /// De vorige keer liep de app vast: één keer "Sorry" laten zien.
     @State private var sorry = Foutmelder.shared.vorigeKeerVastgelopen
@@ -86,6 +87,11 @@ struct IngelogdScherm: View {
                 Buitenkant.shared.stop()
             }
             .task { await Meldingen.shared.ingelogd(naam) }
+            // verborgen deelnemers: één lijst voor de sessie (`users/<uid>`) en de gegevens van de poule
+            .onChange(of: sessie.keuzes.verborgen, initial: true) { _, v in
+                if data.verborgen != v { data.verborgen = v }
+            }
+            .task { data.bewaarVerborgen = { [sessie] v in await sessie.zetVerborgen(v) } }
             // crashmeldingen versturen zodra het adres van poule-hulp bekend is
             .task(id: data.hulpUrl) { await Foutmelder.shared.verstuur(hulpUrl: data.hulpUrl) }
             .alert("Sorry, de app liep vast", isPresented: $sorry) {

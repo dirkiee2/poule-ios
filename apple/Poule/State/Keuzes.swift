@@ -10,11 +10,15 @@ struct Keuzes: Equatable, Sendable {
     var akkoord: String?
     var ai: Bool?
     var verborgen: Set<String> = []
+    /// `verborgen` is bewust gezet (ook als de lijst leeg is): dan gaat hij altijd mee naar de database en wint hij
+    /// van een oudere lijst op de server.
+    var verborgenGezet = false
 
     init(_ d: [String: Any]? = nil) {
         akkoord = d?["akkoord"] as? String
         ai = d?["ai"] as? Bool
         verborgen = Set((d?["verborgen"] as? [String]) ?? [])
+        verborgenGezet = d?["verborgen"] != nil
     }
 
     /// Alles ingevuld: akkoord met de huidige spelregels en een keuze voor Claude.
@@ -28,7 +32,7 @@ struct Keuzes: Equatable, Sendable {
             v["ai"] = ai
             v["aiAt"] = FieldValue.serverTimestamp()
         }
-        if !verborgen.isEmpty { v["verborgen"] = verborgen.sorted() }
+        if verborgenGezet || !verborgen.isEmpty { v["verborgen"] = verborgen.sorted() }
         return v
     }
 
@@ -39,7 +43,7 @@ struct Keuzes: Equatable, Sendable {
         var v: [String: Any] = [:]
         if let akkoord { v["akkoord"] = akkoord }
         if let ai { v["ai"] = ai }
-        if !verborgen.isEmpty { v["verborgen"] = verborgen.sorted() }
+        if verborgenGezet || !verborgen.isEmpty { v["verborgen"] = verborgen.sorted() }
         return try? JSONSerialization.data(withJSONObject: v)
     }
 
@@ -48,13 +52,14 @@ struct Keuzes: Equatable, Sendable {
         self.init(d)
     }
 
-    /// Lokale keuzes samengevoegd met het serverdocument: de server wint als hij het veld heeft.
+    /// Lokale keuzes samengevoegd met het serverdocument: de server wint als hij het veld heeft, behalve voor
+    /// `verborgen` als dat lokaal bewust gezet is maar de database het nog niet heeft aangenomen.
     static func samen(lokaal: Keuzes, server: [String: Any]?) -> Keuzes {
         let s = Keuzes(server)
         var k = lokaal
         if let a = s.akkoord { k.akkoord = a }
         if let a = s.ai { k.ai = a }
-        if server?["verborgen"] != nil { k.verborgen = s.verborgen }
+        if !lokaal.verborgenGezet, server?["verborgen"] != nil { k.verborgen = s.verborgen }
         return k
     }
 }

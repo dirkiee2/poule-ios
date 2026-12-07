@@ -48,6 +48,10 @@ final class PouleData {
     /// Kleine profielfoto per deelnemer (`profiles/<naam>.foto`, jpeg als tekst), zie FotoGegevens.swift.
     var fotos: [String: String] = [:]
     @ObservationIgnored var fotoBeelden: [String: (k: String, img: UIImage)] = [:]
+    /// Verborgen deelnemers (hooguit 20): zelfde lijst als `Sessie.keuzes.verborgen` (`users/<uid>`), zie Melden.swift.
+    /// `IngelogdScherm` houdt ze gelijk; `verberg` bewaart via `bewaarVerborgen`.
+    var verborgen: Set<String> = [] { didSet { versie &+= 1 } }
+    @ObservationIgnored var bewaarVerborgen: (@MainActor (Set<String>) async -> Void)?
     /// Beheerder (mag `beheer/` lezen; zo staat er geen e-mailadres in de app), zie BeheerGegevens.swift.
     var isBeheerder = false
     /// Webadres van poule-hulp bij Cloudflare (`season/app.hulpUrl`), voor herinneringen en testmeldingen.
@@ -153,8 +157,9 @@ final class PouleData {
     func voorspelling(_ r: Int, _ p: String) -> Voorspelling? { voorspellingen[Self.sleutel(r, p)] }
 
     func naam(_ p: String) -> String {
+        if verborgen.contains(p) { return p }
         let n = (bijnamen[p] ?? "").trimmingCharacters(in: .whitespaces)
-        return n.isEmpty ? p : n
+        return n.isEmpty || Woordfilter.bevat(n) ? p : n
     }
 
     /// De ronde met de eerstvolgende open wedstrijd (`openRound`).
@@ -706,6 +711,7 @@ final class PouleData {
 
     /// Eigen profiel bijwerken (`saveProfile` in de webapp): alleen velden die de databaseregels toestaan.
     func slaProfielOp(_ velden: [String: Any]) async throws {
+        if let n = velden["nick"] as? String, Woordfilter.bevat(n) { throw InhoudFout.scheldwoord }
         var nieuw = mijnProfiel
         for (k, v) in velden { nieuw[k] = v }
         mijnProfiel = nieuw

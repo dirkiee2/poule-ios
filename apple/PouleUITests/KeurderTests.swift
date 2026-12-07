@@ -114,6 +114,25 @@ final class KeurderTests: XCTestCase {
         XCTAssertTrue(a.buttons["Account verwijderen"].exists, "knop Account verwijderen ontbreekt bij de namen")
     }
 
+    /// Een opmerking van een ander melden: Meer → Melden → bedankvenstertje (proefmodus, geen netwerk).
+    @MainActor
+    func testMelden() {
+        let a = start(["-pouleProef", "YES", "-pouleTab", "ronde", "-pouleRonde", "8", "-pouleReacties", "08-1"])
+        let alle = a.buttons.matching(identifier: "Meer")
+        XCTAssertTrue(alle.firstMatch.waitForExistence(timeout: 20), "menu Meer ontbreekt bij de opmerking")
+        // het venster ligt over de kaart: neem een knop die echt aan te tikken is
+        let meer = (0..<alle.count).map { alle.element(boundBy: $0) }.first { $0.isHittable } ?? alle.firstMatch
+        meer.tap()
+        let melden = a.buttons["Melden"].firstMatch
+        XCTAssertTrue(melden.waitForExistence(timeout: 5), "knop Melden ontbreekt")
+        melden.tap()
+        let venster = a.alerts.firstMatch
+        XCTAssertTrue(venster.waitForExistence(timeout: 10), "bedankvenstertje ontbreekt")
+        let bedankt = venster.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Bedankt voor je melding"))
+        XCTAssertGreaterThan(bedankt.count, 0, "tekst Bedankt voor je melding ontbreekt")
+        guard leeft(a, "Melden") else { return }
+    }
+
     /// sha256 van "test" (de code in testgegevens is altijd "test").
     private static let hashTest = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 }

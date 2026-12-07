@@ -608,6 +608,8 @@ private struct ProfielSectie: View {
             do {
                 try await data.slaProfielOp(velden)
                 melding = "Opgeslagen."
+            } catch InhoudFout.scheldwoord {
+                melding = "Dit woord mag niet."
             } catch {
                 melding = "Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw."
             }

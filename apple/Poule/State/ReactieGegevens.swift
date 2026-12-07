@@ -67,11 +67,13 @@ extension PouleData {
         return uit
     }
 
-    /// Opmerkingen bij een wedstrijd, oudste eerst (`rxComments`).
+    /// Opmerkingen bij een wedstrijd, oudste eerst (`rxComments`). Verborgen deelnemers ontbreken, scheldwoorden
+    /// zijn afgeschermd met sterretjes.
     func opmerkingen(_ r: Int, _ mid: String) -> [(p: String, t: String, at: Date?)] {
         let lijst: [(p: String, t: String, at: Date?)] = spelers.compactMap { p in
+            guard !verborgen.contains(p) else { return nil }
             guard let o = reacties[r]?[p]?.c[mid] else { return nil }
-            return (p, o.t, o.at)
+            return (p, Woordfilter.maskeer(o.t), o.at)
         }
         return lijst.sorted { ($0.at ?? .distantFuture) < ($1.at ?? .distantFuture) }
     }
@@ -100,6 +102,7 @@ extension PouleData {
     /// Opmerking plaatsen of wijzigen (hooguit 140 tekens); leeg = weghalen.
     func zetOpmerking(_ r: Int, _ mid: String, _ tekst: String) async throws {
         let t = String(tekst.trimmingCharacters(in: .whitespacesAndNewlines).prefix(140))
+        if Woordfilter.bevat(t) { throw InhoudFout.scheldwoord }
         var mijn = reacties[r]?[ik] ?? Reactie()
         mijn.c[mid] = t.isEmpty ? nil : Reactie.Opmerking(t: t, at: .now)
         zetLokaal(r, mijn)

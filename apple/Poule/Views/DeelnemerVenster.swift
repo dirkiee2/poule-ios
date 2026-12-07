@@ -8,6 +8,7 @@ struct DeelnemerVenster: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
     let p: String
+    @State private var uitleg: String?
 
     var body: some View {
         let st = data.deelnemerStats(p)
@@ -76,10 +77,46 @@ struct DeelnemerVenster: View {
             }
             .pouleAchtergrond()
             .scrollTitel(data.naam(p))
+            .toolbar {
+                if p != data.ik {
+                    ToolbarItem(placement: .topBarTrailing) { meerMenu }
+                }
+            }
+            .meldAlert($uitleg)
             .navigationDestination(for: RondeKeuze.self) { k in
                 DeelnemerRondeScherm(p: k.p, r: k.r)
             }
         }
+    }
+
+    /// Bijnaam of foto melden, of deze deelnemer verbergen of weer tonen.
+    private var meerMenu: some View {
+        let verborgen = data.verborgen.contains(p)
+        return Menu {
+            Button("Bijnaam melden", systemImage: "exclamationmark.bubble") {
+                let m = InhoudMelding(soort: "bijnaam", van: p, ronde: nil, wedstrijd: nil, tekst: nil)
+                Task { uitleg = await data.meldMetUitleg(m) }
+            }
+            if data.fotos[p] != nil {
+                Button("Foto melden", systemImage: "exclamationmark.bubble") {
+                    let m = InhoudMelding(soort: "foto", van: p, ronde: nil, wedstrijd: nil, tekst: nil)
+                    Task { uitleg = await data.meldMetUitleg(m) }
+                }
+            }
+            if verborgen {
+                Button("Toon \(data.naam(p)) weer", systemImage: "eye") {
+                    Task { uitleg = await data.verbergMetUitleg(p, false) }
+                }
+            } else {
+                Button("Verberg \(data.naam(p))", systemImage: "eye.slash") {
+                    Task { uitleg = await data.verbergMetUitleg(p, true) }
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .accessibilityHidden(true)
+        }
+        .accessibilityLabel("Meer")
     }
 
     private func vormTitel(_ st: PouleData.DeelnemerStats) -> String {

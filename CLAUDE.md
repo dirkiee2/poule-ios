@@ -79,7 +79,13 @@ Lokaal kan alleen de Liquid Glass-controle draaien:
 Opstartparameters voor de schermafbeeldingen (`scripts/simulator-screens.sh`): `-pouleProef YES`,
 `-pouleTab`, `-pouleRonde`, `-pouleStand officieel`, `-pouleStandDeel statistieken|weetjes`,
 `-pouleCompetitie topscorers|extra`, `-pouleDeelnemer "Speler 2"`, `-pouleVerslag 08-1`, `-pouleClub "<club>"`,
-`-pouleInstellingen YES`, `-pouleScherm login|koppelen`.
+`-pouleInstellingen YES`, `-pouleScherm login|koppelen|toestemming`.
+
+Voor de App Store: `scripts/appstore-screens.sh` (stap "App Store-schermafbeeldingen" in `ios.yml`, artefact met dezelfde naam) maakt
+in licht 8 afbeeldingen op de nieuwste iPhone Pro Max (moeten 1320×2868 zijn, anders stopt het script) en 2 op de nieuwste iPad
+(`ipad-login`, `ipad-thuis`). Het gebruikt `-pouleZonderLogos YES` (`ClubLogo` toont altijd de beginletters: geen echte clublogo's op
+de afbeeldingen). Voor tests: `-pouleWebadres https://voorbeeld.web.app` vervangt `Instellingen.webadres`, zodat de Privacy-links in de
+CI-bouw (zonder instellingenbestand) bestaan. `KeurderTests.testKeurderPad` loopt het pad van de keurder van Apple na.
 
 Swift-compiler bij GitHub: houd uitdrukkingen klein (geen geneste `?:` in tekst, geen gemengde
 getallen in één som, geen gemengde woordenboeken zonder type), anders "unable to type-check".

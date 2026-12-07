@@ -16,8 +16,10 @@ enum Instellingen {
     /// De deelnemers, in dezelfde volgorde als `players` in `public/config.js` van de webapp.
     static var spelers: [String] { bestand?.spelers ?? [] }
 
-    /// Het webadres van de poule (`https://<projectID>.web.app`), bij het bouwen ingevuld.
+    /// Het webadres van de poule (`https://<projectID>.web.app`), bij het bouwen ingevuld. De opstartparameter
+    /// `pouleWebadres` (voor tests) gaat voor.
     static var webadres: URL? {
+        if let t = UserDefaults.standard.string(forKey: "pouleWebadres"), !t.isEmpty { return URL(string: t) }
         guard let tekst = bestand?.webadres, !tekst.isEmpty else { return nil }
         return URL(string: tekst)
     }

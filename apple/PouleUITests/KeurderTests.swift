@@ -21,16 +21,16 @@ final class KeurderTests: XCTestCase {
         return false
     }
 
-    /// Zet het vinkje, kiest "Nee, noem mij niet bij naam" en tikt op Verder.
+    /// Zet het vinkje, kiest "Nee, noem mij niet bij naam" (of met `claudeMag` "Ja, dat is goed") en tikt op Verder.
     @MainActor
-    private func rondToestemmingAf(_ a: XCUIApplication) {
+    private func rondToestemmingAf(_ a: XCUIApplication, claudeMag: Bool = false) {
         let schakelaar = a.switches["tmAkkoord"]
         XCTAssertTrue(schakelaar.waitForExistence(timeout: 10), "schakelaar akkoord ontbreekt")
         // de schakelaar zelf zit rechts in de rij: daar tikken werkt altijd
         schakelaar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        let nee = a.buttons["aiNee"]
-        XCTAssertTrue(nee.waitForExistence(timeout: 5), "keuze Nee ontbreekt")
-        nee.tap()
+        let keuze = a.buttons[claudeMag ? "aiJa" : "aiNee"]
+        XCTAssertTrue(keuze.waitForExistence(timeout: 5), "keuze over Claude ontbreekt")
+        keuze.tap()
         let verder = a.buttons["tmVerder"]
         XCTAssertTrue(verder.isEnabled, "Verder blijft uitgeschakeld")
         verder.tap()
@@ -112,6 +112,47 @@ final class KeurderTests: XCTestCase {
         XCTAssertTrue(a.buttons["Speler 2"].waitForExistence(timeout: 10), "namen ontbreken na de goede code")
         XCTAssertTrue(a.buttons["probeer"].exists, "knop Probeer de app ontbreekt bij de namen")
         XCTAssertTrue(a.buttons["Account verwijderen"].exists, "knop Account verwijderen ontbreekt bij de namen")
+    }
+
+    /// Het hele pad van de keurder van Apple: inlogscherm → Probeer de app → toestemming (Ja) → tabbalk →
+    /// Instellingen (Privacybeleid, Contact, Account verwijderen) → tabblad Ronde met een opmerking (Meer).
+    @MainActor
+    func testKeurderPad() {
+        let a = start(["-pouleProef", "YES", "-pouleScherm", "login", "-pouleWebadres", "https://voorbeeld.web.app",
+                       "-pouleRonde", "8", "-pouleReacties", "08-1"])
+        XCTAssertTrue(a.buttons["appleLogin"].waitForExistence(timeout: 20), "knop Inloggen met Apple ontbreekt")
+        let probeer = a.buttons["probeer"]
+        XCTAssertTrue(probeer.exists, "knop Probeer de app ontbreekt")
+        probeer.tap()
+        guard leeft(a, "Probeer de app") else { return }
+        XCTAssertTrue(a.staticTexts["Voordat je begint"].waitForExistence(timeout: 10), "toestemmingsscherm ontbreekt")
+        rondToestemmingAf(a, claudeMag: true)
+        guard leeft(a, "Verder op het toestemmingsscherm") else { return }
+        XCTAssertTrue(a.tabBars.firstMatch.waitForExistence(timeout: 10), "geen tabbalk na Verder")
+        let instellingen = a.buttons["Instellingen"]
+        XCTAssertTrue(instellingen.waitForExistence(timeout: 10), "knop Instellingen ontbreekt")
+        instellingen.tap()
+        guard leeft(a, "Instellingen openen") else { return }
+        for naam in ["Privacybeleid", "Contact", "Account verwijderen"] {
+            let knop = a.buttons[naam]
+            var pogingen = 0
+            while !knop.exists && pogingen < 6 {
+                a.swipeUp()
+                pogingen += 1
+            }
+            XCTAssertTrue(knop.waitForExistence(timeout: 5), "\(naam) ontbreekt in Instellingen")
+            guard leeft(a, naam) else { return }
+        }
+        let klaar = a.buttons["Klaar"]
+        XCTAssertTrue(klaar.waitForExistence(timeout: 5), "knop Klaar in Instellingen ontbreekt")
+        klaar.tap()
+        guard leeft(a, "Instellingen sluiten") else { return }
+        let ronde = a.tabBars.buttons["Ronde"]
+        XCTAssertTrue(ronde.waitForExistence(timeout: 10), "tabblad Ronde ontbreekt")
+        ronde.tap()
+        guard leeft(a, "tabblad Ronde") else { return }
+        XCTAssertTrue(a.buttons.matching(identifier: "Meer").firstMatch.waitForExistence(timeout: 20), "menu Meer ontbreekt bij een opmerking in ronde 8")
+        _ = leeft(a, "Meer zoeken")
     }
 
     /// Een opmerking van een ander melden: Meer → Melden → bedankvenstertje (proefmodus, geen netwerk).

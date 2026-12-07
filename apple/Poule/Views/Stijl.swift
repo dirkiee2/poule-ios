@@ -168,10 +168,12 @@ struct ClubLogo: View {
     let club: String
     var maat: CGFloat = 22
     @State private var beeld: UIImage?
+    /// `-pouleZonderLogos YES` (schermafbeeldingen voor de App Store): altijd de beginletters.
+    private static let zonderLogos = UserDefaults.standard.bool(forKey: "pouleZonderLogos")
 
     var body: some View {
         Group {
-            if let beeld = beeld ?? ClubLogos.shared.uitGeheugen(club) {
+            if !Self.zonderLogos, let beeld = beeld ?? ClubLogos.shared.uitGeheugen(club) {
                 Image(uiImage: beeld)
                     .resizable()
                     .interpolation(.high)
@@ -189,7 +191,7 @@ struct ClubLogo: View {
         .frame(width: maat, height: maat)
         .accessibilityHidden(true)
         .task(id: club) {
-            if beeld == nil { beeld = await ClubLogos.shared.laad(club) }
+            if !Self.zonderLogos, beeld == nil { beeld = await ClubLogos.shared.laad(club) }
         }
     }
 }

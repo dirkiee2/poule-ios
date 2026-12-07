@@ -79,6 +79,9 @@ jobs:
           test -f "$APP/PlugIns/PouleWidgets.appex/PrivacyInfo.xcprivacy"
       - name: Schermafbeeldingen (licht & donker)
         run: bash scripts/simulator-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app shots
+      - name: App Store-schermafbeeldingen
+        timeout-minutes: 15
+        run: bash scripts/appstore-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app appstore-shots
       - name: Rondgang (tikt door de app en zoekt crashes)
         id: rondgang
         continue-on-error: true
@@ -106,4 +109,10 @@ jobs:
         with:
           name: Schermafbeeldingen
           path: shots
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: App Store-schermafbeeldingen
+          path: appstore-shots
           retention-days: 14

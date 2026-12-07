@@ -88,6 +88,7 @@ shot 7-ronde-donker dark ronde
 shot 8-inloggen light thuis -pouleScherm login
 shot 9-inloggen-donker dark thuis -pouleScherm login
 shot 10-wie-ben-jij light thuis -pouleScherm koppelen
+shot 0-toestemming light thuis -pouleScherm toestemming
 xcrun simctl ui "$DEVICE" appearance light || true
 
 # Eerst in een variabele: met pipefail geeft "launchctl | grep -q" anders een vals alarm

@@ -81,6 +81,8 @@ final class Sessie {
         case nietIngesteld
         case uitgelogd
         case koppelen
+        /// Gekoppeld, maar het eerste scherm (spelregels en keuze voor Claude) is nog niet afgerond.
+        case toestemming(naam: String)
         case ingelogd(naam: String)
     }
 
@@ -94,9 +96,16 @@ final class Sessie {
     /// Is de uitnodigingscode op dit toestel ingevuld? Altijd `true` zonder code in de app. Anders bewaren we de
     /// afdruk van de goede code (`poule.codeOk`); verandert de code in een nieuwe versie, dan vraagt de app er weer om.
     private(set) var codeOk = true
+    /// Keuzes uit `users/<uid>` (akkoord, Claude, verborgen), samengevoegd met wat lokaal bewaard is.
+    private(set) var keuzes = Keuzes()
     private var luisteraar: AuthStateDidChangeListenerHandle?
 
     private static let codeOkSleutel = "poule.codeOk"
+    private static let proefKeuzesSleutel = "poule.proef.keuzes"
+    private static func keuzesSleutel(_ uid: String) -> String { "poule.keuzes.\(uid)" }
+    private static func leesLokaal(_ uid: String) -> Keuzes {
+        Keuzes(json: UserDefaults.standard.data(forKey: keuzesSleutel(uid)))
+    }
 
     private static func leesCodeOk() -> Bool {
         guard let nu = Instellingen.codeHash else { return true }
@@ -127,7 +136,14 @@ final class Sessie {
             switch Proef.scherm {
             case "login": fase = .uitgelogd
             case "koppelen": fase = .koppelen
-            default: fase = .ingelogd(naam: Proef.spelers[0])
+            case "toestemming":
+                keuzes = Keuzes()   // altijd als nieuwe keurder
+                fase = .toestemming(naam: Proef.spelers[0])
+            default:
+                // schermafbeeldingen en tests slaan het toestemmingsscherm over
+                let bewaard = Keuzes(json: UserDefaults.standard.data(forKey: Self.proefKeuzesSleutel))
+                keuzes = bewaard.klaar ? bewaard : Keuzes(["akkoord": Keuzes.versie, "ai": false])
+                fase = .ingelogd(naam: Proef.spelers[0])
             }
             return
         }
@@ -160,7 +176,11 @@ final class Sessie {
         do {
             let doc = try await Firestore.firestore().collection("users").document(uid).getDocument()
             if let naam = doc.data()?["player"] as? String, !naam.isEmpty {
-                fase = .ingelogd(naam: naam)
+                let k = Keuzes.samen(lokaal: Self.leesLokaal(uid), server: doc.data())
+                keuzes = k
+                fase = k.klaar ? .ingelogd(naam: naam) : .toestemming(naam: naam)
+                // de database weigerde het eerder (regels nog niet gepubliceerd): nu nog eens proberen
+                if k.klaar, !Keuzes(doc.data()).klaar { Task { await self.bewaarKeuzes(k) } }
             } else {
                 fase = .koppelen
             }
@@ -209,14 +229,16 @@ final class Sessie {
         }
     }
 
-    /// "Probeer de app": voorbeeldgegevens zonder account (Taak 12 zet hier eerst een toestemmingsscherm voor).
+    /// "Probeer de app": voorbeeldgegevens zonder account, eerst met het toestemmingsscherm (elke keer als nieuwe keurder).
     func startProef() {
         Proef.zetKnop(true)
         spelers = Proef.spelers
         email = "speler1@voorbeeld.nl"
         fout = nil
         melding = nil
-        fase = .ingelogd(naam: Proef.spelers[0])
+        UserDefaults.standard.removeObject(forKey: Self.proefKeuzesSleutel)
+        keuzes = Keuzes()
+        fase = .toestemming(naam: Proef.spelers[0])
     }
 
     /// Stoppen: terug naar de gewone stand (meestal het inlogscherm), zonder voorbeeldgegevens.
@@ -228,6 +250,7 @@ final class Sessie {
         }
         spelers = Instellingen.spelers
         email = ""
+        keuzes = Keuzes()
         guard Instellingen.heeftFirebase, FirebaseApp.app() != nil, let user = Auth.auth().currentUser else {
             fase = Instellingen.heeftFirebase ? .uitgelogd : .nietIngesteld
             return
@@ -318,7 +341,7 @@ final class Sessie {
         await Meldingen.shared.afmelden()
         Buitenkant.shared.afmelden()
         // 4. server: alleen als het account aan een deelnemer gekoppeld is
-        if case .ingelogd = fase {
+        if Self.isGekoppeld(fase) {
             guard await Self.verwijderOpServer(hulpUrl: hulpUrl, ookVoorspellingen: ookVoorspellingen, user: user) else { return false }
         }
         // 5. Apple: de koppeling intrekken
@@ -335,6 +358,21 @@ final class Sessie {
         fase = .uitgelogd
         melding = "Je account is verwijderd."
         return true
+    }
+
+    /// Hoort dit account al bij een deelnemer? Ook tijdens het toestemmingsscherm.
+    private static func isGekoppeld(_ f: Fase) -> Bool {
+        switch f {
+        case .ingelogd, .toestemming: return true
+        default: return false
+        }
+    }
+
+    /// Webadres van poule-hulp (`season/app.hulpUrl`), voor het scherm waar nog geen gegevens geladen zijn.
+    func leesHulpUrl() async -> String? {
+        if Proef.aan || !Instellingen.heeftFirebase || FirebaseApp.app() == nil { return nil }
+        let doc = try? await Firestore.firestore().collection("season").document("app").getDocument()
+        return doc?.data()?["hulpUrl"] as? String
     }
 
     /// `POST <hulpUrl>/verwijder`; toont de `fout` van de server als die er is, anders de algemene tekst.
@@ -367,6 +405,7 @@ final class Sessie {
     func koppel(_ naam: String) async {
         if Proef.aan { fase = .ingelogd(naam: naam); return }
         guard let user = Auth.auth().currentUser else { return }
+        let uid = user.uid
         await doe {
             let db = Firestore.firestore()
             let batch = db.batch()
@@ -379,7 +418,56 @@ final class Sessie {
                 throw NSError(domain: "Poule", code: 2, userInfo: [NSLocalizedDescriptionKey:
                     "\(naam) is al aan een ander account gekoppeld, of je mag dit niet. Vraag de beheerder om hulp."])
             }
-            self.fase = .ingelogd(naam: naam)
+            let k = Self.leesLokaal(uid)
+            self.keuzes = k
+            self.fase = k.klaar ? .ingelogd(naam: naam) : .toestemming(naam: naam)
+        }
+    }
+
+    // MARK: - Keuzes (spelregels, Claude, verborgen)
+
+    /// Bewaart de keuzes. Proefmodus: alleen op het toestel. Anders samenvoegen in `users/<uid>`; lukt dat niet
+    /// (bijvoorbeeld omdat de databaseregels nog niet zijn bijgewerkt), dan bewaart de app ze op dit toestel en
+    /// probeert hij het bij de volgende start opnieuw. Na het eerste scherm gaat `.toestemming` naar `.ingelogd`.
+    func bewaarKeuzes(_ k: Keuzes) async {
+        keuzes = k
+        if Proef.aan {
+            UserDefaults.standard.set(k.json, forKey: Self.proefKeuzesSleutel)
+        } else if let uid = Auth.auth().currentUser?.uid {
+            let gelukt = await Self.schrijfKeuzes(uid: uid, velden: k.velden)
+            if gelukt {
+                UserDefaults.standard.removeObject(forKey: Self.keuzesSleutel(uid))
+            } else {
+                UserDefaults.standard.set(k.json, forKey: Self.keuzesSleutel(uid))
+            }
+        }
+        if case .toestemming(let naam) = fase, k.klaar { fase = .ingelogd(naam: naam) }
+    }
+
+    /// Schrijft en geeft `true` als de database het binnen 8 seconden bevestigt. Zonder verbinding wacht Firestore
+    /// eindeloos; dan blijft de schrijfactie wel in de wachtrij van het toestel staan.
+    private nonisolated static func schrijfKeuzes(uid: String, velden: [String: Any]) async -> Bool {
+        nonisolated(unsafe) let v = velden
+        return await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            let eenmalig = Eenmalig(c)
+            Firestore.firestore().collection("users").document(uid).setData(v, merge: true) { fout in
+                eenmalig.klaar(fout == nil)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { eenmalig.klaar(false) }
+        }
+    }
+
+    /// Geeft het antwoord van een voortzetting hooguit één keer door.
+    private final class Eenmalig: @unchecked Sendable {
+        private let slot = NSLock()
+        private var voortzetting: CheckedContinuation<Bool, Never>?
+        init(_ c: CheckedContinuation<Bool, Never>) { voortzetting = c }
+        func klaar(_ ok: Bool) {
+            slot.lock()
+            let c = voortzetting
+            voortzetting = nil
+            slot.unlock()
+            c?.resume(returning: ok)
         }
     }
 

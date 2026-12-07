@@ -50,6 +50,8 @@ struct StartScherm: View {
             LoginScherm()
         case .koppelen:
             KoppelScherm()
+        case .toestemming(let naam):
+            ToestemmingScherm(naam: naam)
         case .ingelogd(let naam):
             IngelogdScherm(naam: naam, spelers: sessie.spelers, email: sessie.email)
                 .id(naam)

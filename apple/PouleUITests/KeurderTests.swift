@@ -21,7 +21,35 @@ final class KeurderTests: XCTestCase {
         return false
     }
 
-    /// Inlogscherm → Probeer de app → voorbeeldgegevens met balk → Stoppen → weer het inlogscherm.
+    /// Zet het vinkje, kiest "Nee, noem mij niet bij naam" en tikt op Verder.
+    @MainActor
+    private func rondToestemmingAf(_ a: XCUIApplication) {
+        let schakelaar = a.switches["tmAkkoord"]
+        XCTAssertTrue(schakelaar.waitForExistence(timeout: 10), "schakelaar akkoord ontbreekt")
+        // de schakelaar zelf zit rechts in de rij: daar tikken werkt altijd
+        schakelaar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        let nee = a.buttons["aiNee"]
+        XCTAssertTrue(nee.waitForExistence(timeout: 5), "keuze Nee ontbreekt")
+        nee.tap()
+        let verder = a.buttons["tmVerder"]
+        XCTAssertTrue(verder.isEnabled, "Verder blijft uitgeschakeld")
+        verder.tap()
+    }
+
+    /// Eerste keer openen: het toestemmingsscherm, Verder pas na akkoord en een keuze, daarna de app.
+    @MainActor
+    func testToestemming() {
+        let a = start(["-pouleProef", "YES", "-pouleScherm", "toestemming"])
+        XCTAssertTrue(a.staticTexts["Voordat je begint"].waitForExistence(timeout: 20), "kop Voordat je begint ontbreekt")
+        let verder = a.buttons["tmVerder"]
+        XCTAssertTrue(verder.waitForExistence(timeout: 5), "knop Verder ontbreekt")
+        XCTAssertFalse(verder.isEnabled, "Verder moet uit staan zonder keuzes")
+        rondToestemmingAf(a)
+        guard leeft(a, "Verder op het toestemmingsscherm") else { return }
+        XCTAssertTrue(a.tabBars.firstMatch.waitForExistence(timeout: 10), "geen tabbalk na Verder")
+    }
+
+    /// Inlogscherm → Probeer de app → toestemming → voorbeeldgegevens met balk → Stoppen → weer het inlogscherm.
     @MainActor
     func testProberenVanafInloggen() {
         let a = start(["-pouleProef", "YES", "-pouleScherm", "login"])
@@ -29,6 +57,8 @@ final class KeurderTests: XCTestCase {
         XCTAssertTrue(probeer.waitForExistence(timeout: 20), "knop Probeer de app ontbreekt")
         probeer.tap()
         guard leeft(a, "Probeer de app") else { return }
+        XCTAssertTrue(a.staticTexts["Voordat je begint"].waitForExistence(timeout: 10), "toestemmingsscherm ontbreekt")
+        rondToestemmingAf(a)
         XCTAssertTrue(a.staticTexts["Voorbeeldgegevens"].waitForExistence(timeout: 10), "balk Voorbeeldgegevens ontbreekt")
         XCTAssertTrue(a.tabBars.firstMatch.waitForExistence(timeout: 10), "geen tabbalk")
         let stop = a.buttons["Stoppen"]

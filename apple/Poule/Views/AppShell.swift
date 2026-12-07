@@ -474,6 +474,7 @@ struct InstellingenScherm: View {
                 FotoSectie()
                 ProfielSectie()
                 MeldingenSectie()
+                PrivacySectie()
                 Section("Over de app") {
                     LabeledContent("Versie", value: Bundle.main.versieTekst)
                 }

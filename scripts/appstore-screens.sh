@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Maakt de schermafbeeldingen voor de App Store: 8 van de iPhone Pro Max (1320×2868) en 2 van de iPad.
+# Maakt de schermafbeeldingen voor de App Store: 8 van de iPhone Pro Max (1320×2868). De app is alleen voor iPhone.
 # De app draait in proefmodus (-pouleProef YES, verzonnen gegevens) in licht, zonder clublogo's en zonder beheerschermen.
 # Gebruik: scripts/appstore-screens.sh <pad/naar/Poule.app> <uitvoermap>
 set -euo pipefail
@@ -8,23 +8,19 @@ OUT="$2"
 mkdir -p "$OUT"
 BUNDLE=nl.tweededivisiepoule.app
 
-# kies <iphone|ipad>: de nieuwste iPhone Pro Max, of de nieuwste iPad
+# kies iphone: de nieuwste iPhone Pro Max
 kies() {
   xcrun simctl list devices available -j | python3 -c '
 import json, sys
-soort = sys.argv[1]
 devs = [(rt, d) for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
-if soort == "iphone":
-    pick = [(rt, d) for rt, d in devs if d["name"].startswith("iPhone") and "Pro Max" in d["name"]]
-else:
-    pick = [(rt, d) for rt, d in devs if d["name"].startswith("iPad")]
+pick = [(rt, d) for rt, d in devs if d["name"].startswith("iPhone") and "Pro Max" in d["name"]]
 if not pick:
     sys.exit(1)
 import re
 pick.sort(key=lambda x: (tuple(int(n) for n in re.findall(r"\d+", x[0].split(".")[-1])), tuple(int(n) for n in re.findall(r"\d+", x[1]["name"]))))
 rt, d = pick[-1]
 print(d["udid"] + "|" + d["name"] + "|" + rt)
-' "$1"
+'
 }
 
 # start <toestel>: opstarten, statusbalk opruimen, app installeren, licht
@@ -74,14 +70,4 @@ xcrun simctl terminate "$DEVICE" "$BUNDLE" 2>/dev/null || true
 xcrun simctl shutdown "$DEVICE" || true
 [ "$FOUT" = 0 ] || exit 1
 
-PAD_INFO=$(kies ipad) || { echo "Geen iPad-simulator gevonden"; exit 1; }
-IFS="|" read -r DEVICE DEVICE_NAME RUNTIME <<< "$PAD_INFO"
-echo "iPad: $DEVICE_NAME ($DEVICE) · $RUNTIME"
-start "$DEVICE"
-shot ipad-login thuis -pouleScherm login
-shot ipad-thuis thuis
-for n in ipad-login ipad-thuis; do
-  [ -s "$OUT/$n.png" ] || { echo "FOUT: $n.png ontbreekt"; exit 1; }
-done
-xcrun simctl terminate "$DEVICE" "$BUNDLE" 2>/dev/null || true
 echo "Klaar: $(ls "$OUT" | wc -l | tr -d ' ') afbeeldingen in $OUT"

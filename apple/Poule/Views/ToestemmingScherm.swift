@@ -85,7 +85,7 @@ struct ToestemmingScherm: View {
             hulpUrl = await sessie.leesHulpUrl()
         }
         .sheet(isPresented: $toonVerwijderen) {
-            AccountVerwijderen(hulpUrl: hulpUrl, metSchakelaar: false)
+            AccountVerwijderen(hulpUrl: hulpUrl, metSchakelaar: true)
         }
     }
 

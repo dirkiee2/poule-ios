@@ -6,10 +6,24 @@ struct BeheerInzicht: View {
     @Environment(PouleData.self) private var data
 
     var body: some View {
+        ScrollViewReader { lezer in
+            lijst
+                // `-pouleBeheerPlek gemeld` (schermafbeelding): scroll naar de gemelde inhoud
+                .onAppear {
+                    guard UserDefaults.standard.string(forKey: "pouleBeheerPlek") == "gemeld" else { return }
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(600))
+                        lezer.scrollTo("gemeld", anchor: .top)
+                    }
+                }
+        }
+    }
+
+    private var lijst: some View {
         List {
             GezondheidSectie()
             FoutenSectie()
-            GemeldSectie()
+            GemeldSectie().id("gemeld")
             if let inz = data.inzicht {
                 betrokkenheid(inz)
                 feiten()

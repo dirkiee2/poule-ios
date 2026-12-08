@@ -40,6 +40,24 @@ struct ReactieTests {
         #expect(d.fotoBeeld("Speler 2") == nil)
     }
 
+    @Test func emojiVanVerborgenSpelerTelenNietMee() {
+        let d = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
+        defer { d.stop() }
+        let voor = d.aantalReacties(8, "08-1")
+        var vanTwee = 0
+        for naar in Proef.spelers {
+            for groep in d.reactiesOp(8, "08-1", naar: naar) where groep.van.contains("Speler 2") { vanTwee += 1 }
+        }
+        #expect(vanTwee > 0, "de proefgegevens hebben emoji van Speler 2")
+        d.verborgen = ["Speler 2"]
+        for naar in Proef.spelers {
+            #expect(d.reactiesOp(8, "08-1", naar: naar).allSatisfy { !$0.van.contains("Speler 2") })
+        }
+        // de opmerking van Speler 2 valt ook weg
+        let opmerkingVanTwee = 1
+        #expect(d.aantalReacties(8, "08-1") == voor - vanTwee - opmerkingVanTwee)
+    }
+
     @Test func scheldwoordGeweigerd() async {
         let d = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
         defer { d.stop() }

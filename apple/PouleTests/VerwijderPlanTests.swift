@@ -43,4 +43,9 @@ struct VerwijderPlanTests {
             #expect(VerwijderPlan.volgorde(s, appleCode: false) == [.afmelden, .verwijderen])
         }
     }
+
+    @Test func opruimSleutelsVanHetAccount() {
+        #expect(VerwijderPlan.opruimSleutels(uid: "abc") == ["poule.codeOk", "poule.keuzes.abc"])
+        #expect(VerwijderPlan.opruimSleutels(uid: "") == ["poule.codeOk"])
+    }
 }

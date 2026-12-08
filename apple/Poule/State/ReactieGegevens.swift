@@ -54,10 +54,11 @@ extension PouleData {
         }
     }
 
-    /// Emoji's op de voorspelling van `naar` bij wedstrijd `mid`, in de vaste volgorde (`rxOn`).
+    /// Emoji's op de voorspelling van `naar` bij wedstrijd `mid`, in de vaste volgorde (`rxOn`). Emoji van
+    /// verborgen deelnemers ontbreken.
     func reactiesOp(_ r: Int, _ mid: String, naar: String) -> [(emoji: String, van: [String])] {
         var per: [String: [String]] = [:]
-        for p in spelers {
+        for p in spelers where !verborgen.contains(p) {
             if let e = reacties[r]?[p]?.e["\(mid)|\(naar)"] { per[e, default: []].append(p) }
         }
         var uit: [(emoji: String, van: [String])] = []

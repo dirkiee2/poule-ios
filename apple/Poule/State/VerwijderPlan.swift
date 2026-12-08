@@ -45,4 +45,13 @@ enum VerwijderPlan {
         stappen.append(.verwijderen)
         return stappen
     }
+
+    /// UserDefaults-sleutels die bij één account horen en na het verwijderen weg moeten: de lokaal bewaarde keuzes
+    /// (`poule.keuzes.<uid>`) en de onthouden uitnodigingscode (`poule.codeOk`). Algemene voorkeuren (thema,
+    /// accentkleur, starttabblad) blijven staan.
+    static func opruimSleutels(uid: String) -> [String] {
+        var sleutels = ["poule.codeOk"]
+        if !uid.isEmpty { sleutels.append("poule.keuzes.\(uid)") }
+        return sleutels
+    }
 }

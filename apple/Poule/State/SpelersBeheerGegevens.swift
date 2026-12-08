@@ -6,6 +6,8 @@ extension PouleData {
     struct Koppeling: Sendable, Equatable {
         let email: String
         let uid: String
+        /// Grafsteen na "Account verwijderen": `{uid: '', email: '', verwijderd: <tijd>}`. De naam is bewust nog niet vrij.
+        var verwijderd = false
     }
 
     func laadKoppelingen() async -> [String: Koppeling] {
@@ -20,7 +22,8 @@ extension PouleData {
                 var o: [String: Koppeling] = [:]
                 for d in snap?.documents ?? [] {
                     let x = d.data()
-                    o[d.documentID] = Koppeling(email: x["email"] as? String ?? "", uid: x["uid"] as? String ?? "")
+                    o[d.documentID] = Koppeling(email: x["email"] as? String ?? "", uid: x["uid"] as? String ?? "",
+                                                  verwijderd: x["verwijderd"] != nil)
                 }
                 c.resume(returning: o)
             }

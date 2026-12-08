@@ -47,6 +47,16 @@ jobs:
           POULE_CODE: ${{ secrets.POULE_CODE }}
         run: python3 scripts/instellen.py
 
+      - name: Waarschuwing als de uitnodigingscode ontbreekt
+        env:
+          POULE_CODE: ${{ secrets.POULE_CODE }}
+        run: |
+          if [ -z "${POULE_CODE// /}" ]; then
+            TEKST="POULE_CODE ontbreekt: de app vraagt geen uitnodigingscode en de keurder van Apple ziet de echte namen. Zet POULE_CODE vóór je de app indient."
+            echo "::warning::$TEKST"
+            echo "$TEKST" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: XcodeGen & Swift-pakketten ophalen
         run: |
           xcodebuild -version

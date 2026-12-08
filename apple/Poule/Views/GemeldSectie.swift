@@ -9,6 +9,7 @@ struct GemeldSectie: View {
     @State private var geladen = false
     @State private var bezig: String?
     @State private var fout: String?
+    @State private var luisteraar: ListenerRegistration?
 
     var body: some View {
         let open = lijst.filter { !$0.klaar }
@@ -30,7 +31,8 @@ struct GemeldSectie: View {
         } footer: {
             if geladen && !open.isEmpty { Text("Haal gemelde inhoud binnen 24 uur weg.") }
         }
-        .task { await laad() }
+        .onAppear { volg() }
+        .onDisappear { stop() }
     }
 
     private func soortNaam(_ s: String) -> String {
@@ -82,21 +84,33 @@ struct GemeldSectie: View {
             if data.proef {
                 lijst = lijst.map { $0.id == m.id ? m.afgehandeld : $0 }
                 lijst = GemeldItem.lees(["lijst": lijst.map(\.ruw)])
-            } else {
-                await laad()
             }
+            // buiten de proefmodus komt de nieuwe stand vanzelf binnen via de luisteraar
         } catch {
             self.fout = "Dat lukte niet. Probeer het nog eens."
         }
     }
 
-    private func laad() async {
+    /// Luistert naar `beheer/meldingen`, zodat nieuwe meldingen en afgehandelde meldingen meteen verschijnen.
+    private func volg() {
         if data.proef {
             if !geladen { lijst = GemeldItem.lees(Self.proef) }
-        } else if let d = try? await Firestore.firestore().collection("beheer").document("meldingen").getDocument() {
-            lijst = GemeldItem.lees(d.data())
+            geladen = true
+            return
         }
-        geladen = true
+        guard luisteraar == nil else { return }
+        luisteraar = Firestore.firestore().collection("beheer").document("meldingen").addSnapshotListener { snap, _ in
+            let d = snap?.data()
+            MainActor.assumeIsolated {
+                lijst = GemeldItem.lees(d)
+                geladen = true
+            }
+        }
+    }
+
+    private func stop() {
+        luisteraar?.remove()
+        luisteraar = nil
     }
 
     /// Nepvoorbeeld voor de proefmodus.

@@ -30,4 +30,11 @@ struct SpelersBeheerTests {
             #expect(data.rondeNummers.contains(l.r))
         }
     }
+
+    @Test func grafsteenIsAccountVerwijderd() {
+        #expect(BeheerSpelers.koppelTekst(nil) == "nog niet gekoppeld")
+        #expect(BeheerSpelers.koppelTekst(PouleData.Koppeling(email: "", uid: "")) == "gekoppeld")
+        #expect(BeheerSpelers.koppelTekst(PouleData.Koppeling(email: "a@voorbeeld.nl", uid: "u")) == "a@voorbeeld.nl")
+        #expect(BeheerSpelers.koppelTekst(PouleData.Koppeling(email: "", uid: "", verwijderd: true)) == "account verwijderd")
+    }
 }

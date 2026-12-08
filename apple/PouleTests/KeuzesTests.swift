@@ -12,9 +12,22 @@ struct KeuzesTests {
 
     @Test func verborgenEnVelden() {
         #expect(Keuzes(["verborgen": ["Speler 2"]]).verborgen == ["Speler 2"])
-        #expect(Keuzes(["akkoord": "2026-12"]).velden["aiAt"] == nil)
-        #expect(Keuzes(["akkoord": "2026-12", "ai": true]).velden["aiAt"] != nil)
-        #expect(Keuzes().velden.isEmpty)
+        #expect(Keuzes(["akkoord": "2026-12"]).velden(serverAi: nil)["aiAt"] == nil)
+        #expect(Keuzes(["akkoord": "2026-12", "ai": true]).velden(serverAi: nil)["aiAt"] != nil)
+        #expect(Keuzes().velden(serverAi: nil).isEmpty)
+    }
+
+    @Test func aiAtAlleenAlsAiVerandert() {
+        let k = Keuzes(["akkoord": "2026-12", "ai": true, "verborgen": ["Speler 2"]])
+        // voor het eerst gezet, of veranderd: wel een tijdstip
+        #expect(k.velden(serverAi: nil)["aiAt"] != nil)
+        #expect(k.velden(serverAi: false)["aiAt"] != nil)
+        // ongewijzigd (alleen `verborgen` of `akkoord` verandert): geen tijdstip, `ai` zelf gaat wel mee
+        #expect(k.velden(serverAi: true)["aiAt"] == nil)
+        #expect(k.velden(serverAi: true)["ai"] as? Bool == true)
+        #expect((k.velden(serverAi: true)["verborgen"] as? [String]) == ["Speler 2"])
+        // nog geen keuze voor Claude: nooit een tijdstip
+        #expect(Keuzes(["akkoord": "2026-12"]).velden(serverAi: true)["aiAt"] == nil)
     }
 
     @Test func jsonHeenEnWeer() {
@@ -36,10 +49,10 @@ struct KeuzesTests {
 
     @Test func legeLijstGaatNaarDeDatabase() {
         var k = Keuzes(["akkoord": "2026-12"])
-        #expect(k.velden["verborgen"] == nil)
+        #expect(k.velden(serverAi: nil)["verborgen"] == nil)
         k.verborgen = []
         k.verborgenGezet = true
-        #expect((k.velden["verborgen"] as? [String]) == [])
+        #expect((k.velden(serverAi: nil)["verborgen"] as? [String]) == [])
         #expect(Keuzes(json: k.json).verborgenGezet)
     }
 }

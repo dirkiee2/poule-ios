@@ -93,9 +93,12 @@ struct DeelnemerVenster: View {
     private var meerMenu: some View {
         let verborgen = data.verborgen.contains(p)
         return Menu {
-            Button("Bijnaam melden", systemImage: "exclamationmark.bubble") {
-                let m = InhoudMelding(soort: "bijnaam", van: p, ronde: nil, wedstrijd: nil, tekst: nil)
-                Task { uitleg = await data.meldMetUitleg(m) }
+            let bijnaam = (data.bijnamen[p] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !bijnaam.isEmpty {
+                Button("Bijnaam melden", systemImage: "exclamationmark.bubble") {
+                    let m = InhoudMelding(soort: "bijnaam", van: p, ronde: nil, wedstrijd: nil, tekst: bijnaam)
+                    Task { uitleg = await data.meldMetUitleg(m) }
+                }
             }
             if data.fotos[p] != nil {
                 Button("Foto melden", systemImage: "exclamationmark.bubble") {

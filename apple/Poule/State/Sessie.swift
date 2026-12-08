@@ -100,6 +100,8 @@ final class Sessie {
     private(set) var codeOk = true
     /// Keuzes uit `users/<uid>` (akkoord, Claude, verborgen), samengevoegd met wat lokaal bewaard is.
     private(set) var keuzes = Keuzes()
+    /// Wat `users/<uid>.ai` in de database nu is (`nil` = nog niets): `aiAt` gaat alleen mee als `ai` daarvan afwijkt.
+    private var serverAi: Bool?
     private var luisteraar: AuthStateDidChangeListenerHandle?
 
     private static let codeOkSleutel = "poule.codeOk"
@@ -171,6 +173,7 @@ final class Sessie {
         if Proef.viaKnop { return }   // tijdens "Probeer de app" blijft het account buiten beeld
         self.email = email
         guard let uid else {
+            serverAi = nil
             fase = .uitgelogd
             return
         }
@@ -179,6 +182,7 @@ final class Sessie {
             let doc = try await Firestore.firestore().collection("users").document(uid).getDocument()
             if let naam = doc.data()?["player"] as? String, !naam.isEmpty {
                 let k = Keuzes.samen(lokaal: Self.leesLokaal(uid), server: doc.data())
+                serverAi = Keuzes(doc.data()).ai
                 keuzes = k
                 fase = k.klaar ? .ingelogd(naam: naam) : .toestemming(naam: naam)
                 // de database weigerde het eerder (regels nog niet gepubliceerd): nu nog eens proberen
@@ -407,7 +411,10 @@ final class Sessie {
         }
         // uitloggen en melden
         GIDSignIn.sharedInstance.signOut()
+        for sleutel in VerwijderPlan.opruimSleutels(uid: user.uid) { UserDefaults.standard.removeObject(forKey: sleutel) }
+        codeOk = Self.leesCodeOk()
         keuzes = Keuzes()
+        serverAi = nil
         spelers = Instellingen.spelers
         email = ""
         fase = .uitgelogd
@@ -511,8 +518,9 @@ final class Sessie {
         if Proef.aan {
             UserDefaults.standard.set(k.json, forKey: Self.proefKeuzesSleutel)
         } else if let uid = Auth.auth().currentUser?.uid {
-            let gelukt = await Self.schrijfKeuzes(uid: uid, velden: k.velden)
+            let gelukt = await Self.schrijfKeuzes(uid: uid, velden: k.velden(serverAi: serverAi))
             if gelukt {
+                serverAi = k.ai ?? serverAi
                 UserDefaults.standard.removeObject(forKey: Self.keuzesSleutel(uid))
             } else {
                 UserDefaults.standard.set(k.json, forKey: Self.keuzesSleutel(uid))

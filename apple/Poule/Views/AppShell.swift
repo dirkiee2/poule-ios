@@ -391,12 +391,12 @@ struct InstellingenScherm: View {
     @State private var vraagUitloggen = false
     @State private var toonVerwijderen = false
     /// `-pouleBeheer 8` opent Beheer → Uitslagen van die ronde (schermafbeeldingen).
-    /// `-pouleBeheerPlek inzicht|claude` opent dat onderdeel.
+    /// `-pouleBeheerPlek inzicht|gemeld|claude` opent dat onderdeel.
     @State private var pad: [BeheerPlek] = {
         let d = UserDefaults.standard
         if d.integer(forKey: "pouleBeheer") > 0 { return [.uitslagen(d.integer(forKey: "pouleBeheer"))] }
         switch d.string(forKey: "pouleBeheerPlek") {
-        case "inzicht": return [.inzicht]
+        case "inzicht", "gemeld": return [.inzicht]
         case "claude": return [.claude]
         case "vraag": return [.vraag]
         case "extra": return [.extra]

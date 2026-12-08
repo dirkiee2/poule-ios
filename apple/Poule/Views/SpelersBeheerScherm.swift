@@ -50,10 +50,10 @@ struct BeheerSpelers: View {
                         .controlSize(.small)
                 }
             }
-            Text(k.map { $0.email.isEmpty ? "gekoppeld" : $0.email } ?? "nog niet gekoppeld")
+            Text(Self.koppelTekst(k))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            if let k {
+            if let k, !k.verwijderd {
                 let l = data.laatstIngevuld(p, koppeling: k)
                 Text("Laatst ingevuld: " + (l.map { Tijd.wanneer($0.ms) + " (ronde \($0.r))" } ?? "nog nooit"))
                     .font(.footnote)
@@ -64,6 +64,13 @@ struct BeheerSpelers: View {
                 .foregroundStyle(n == 0 ? Color.secondary : Color.primary)
         }
         .padding(.vertical, 2)
+    }
+
+    /// Zoals de webapp: `verwijderd ? 'account verwijderd' : (email || 'gekoppeld')`.
+    static func koppelTekst(_ k: PouleData.Koppeling?) -> String {
+        guard let k else { return "nog niet gekoppeld" }
+        if k.verwijderd { return "account verwijderd" }
+        return k.email.isEmpty ? "gekoppeld" : k.email
     }
 
     private func laad() async {

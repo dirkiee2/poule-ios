@@ -24,13 +24,15 @@ struct Keuzes: Equatable, Sendable {
     /// Alles ingevuld: akkoord met de huidige spelregels en een keuze voor Claude.
     var klaar: Bool { akkoord == Self.versie && ai != nil }
 
-    /// Alleen de gezette velden, om samen te voegen in `users/<uid>`; `aiAt` erbij als `ai` gezet is.
-    var velden: [String: Any] {
+    /// Alleen de gezette velden, om samen te voegen in `users/<uid>`. `serverAi` = wat de database nu als `ai` heeft
+    /// (`nil` = nog niets). `aiAt` (servertijd) gaat alleen mee als `ai` verandert of voor het eerst gezet wordt:
+    /// de databaseregel eist dat `aiAt`, als hij verandert, precies de servertijd is.
+    func velden(serverAi: Bool?) -> [String: Any] {
         var v: [String: Any] = [:]
         if let akkoord { v["akkoord"] = akkoord }
         if let ai {
             v["ai"] = ai
-            v["aiAt"] = FieldValue.serverTimestamp()
+            if ai != serverAi { v["aiAt"] = FieldValue.serverTimestamp() }
         }
         if verborgenGezet || !verborgen.isEmpty { v["verborgen"] = verborgen.sorted() }
         return v

@@ -148,7 +148,8 @@ final class KeurderTests: XCTestCase {
         XCTAssertTrue(instellingen.waitForExistence(timeout: 10), "knop Instellingen ontbreekt")
         instellingen.tap()
         guard leeft(a, "Instellingen openen") else { return }
-        for naam in ["Privacybeleid", "Contact", "Account verwijderen"] {
+        // in volgorde van boven naar beneden: Account staat boven Privacy (een lijst tekent alleen wat in beeld is)
+        for naam in ["Account verwijderen", "Privacybeleid", "Contact"] {
             let knop = a.buttons[naam]
             var pogingen = 0
             while !knop.exists && pogingen < 6 {

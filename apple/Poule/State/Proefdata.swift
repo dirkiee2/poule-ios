@@ -291,19 +291,19 @@ enum Proefdata {
         // verzonnen nieuws (geen echte berichten of bronnen)
         let nuMs = Tijd.nuMs()
         func bericht(_ i: Int, _ kop: String, _ uur: Double, _ cs: [String]) -> [String: Any] {
-            ["id": "proef\(i)", "kop": kop, "sam": "Verzonnen samenvatting voor de proefmodus.\nTweede alinea van het bericht.",
+            ["id": "proef\(i)", "kop": kop, "sam": "De club bevestigde het nieuws na de training van dinsdag.\nDe trainer verwacht dat het nieuws de selectie rust geeft voor de komende weken.",
              "bron": "Proefomroep", "url": "https://example.com/nieuws/\(i)", "at": nuMs - uur * 3_600_000, "clubs": cs]
         }
         // verzonnen seizoensprijzen halverwege (teksten zijn nep)
         let pz: [String: Any] = [
             "state": "ok", "titel": "De herfst van de poule", "upto": 8,
             "at": Timestamp(date: Date.now.addingTimeInterval(-2 * 86_400)),
-            "inleiding": ["Halverwege het seizoen delen we de eerste prijzen uit.", "Tweede alinea van de inleiding."],
+            "inleiding": ["Halverwege het seizoen delen we de eerste prijzen uit.", "Bovenin is het nog lang niet beslist: de top drie staat binnen tien punten."],
             "prijzen": [
                 ["naam": "Herfstkampioen", "uitleg": "Bovenaan na de eerste helft", "winnaars": [Proef.spelers[0]], "waarde": 132,
-                 "tekst": "Verzonnen tekst bij deze prijs."],
+                 "tekst": "Vanaf ronde 3 stond hij bovenaan en daar kwam niemand meer voorbij."],
                 ["naam": "Exactkoning", "uitleg": "De meeste exacte uitslagen", "winnaars": [Proef.spelers[2], Proef.spelers[4]],
-                 "waarde": "9 exact", "tekst": "Nog een verzonnen tekst."],
+                 "waarde": "9 exact", "tekst": "Samen negen keer de uitslag precies goed: een gedeelde eerste plaats."],
             ] as [[String: Any]],
         ]
         let nieuws: [String: Any] = ["items": [
@@ -330,12 +330,12 @@ enum Proefdata {
             let ander = Proef.spelers[(i + 1) % Proef.spelers.count]
             var b: [[String: Any]] = [
                 blok("cijfer", ["getal": 12 + i * 3, "label": "punten deze ronde", "toon": "positief"]),
-                blok("tekst", ["tekst": "Verzonnen alinea voor de proefmodus: zo ziet een korte uitleg bij jouw ronde eruit."]),
+                blok("tekst", ["tekst": "Een degelijke ronde: drie keer de goede winnaar en één uitslag precies goed. Alleen de Wedstrijd van de Dag liet je punten liggen."]),
             ]
-            if let m = gespeeld8.first { b.append(blok("wedstrijd", ["wedstrijd": m.id, "tekst": "Verzonnen zin over deze voorspelling."])) }
-            b += [blok("stand", ["tekst": "Verzonnen zin over je plek."]), blok("duel", ["speler": ander, "tekst": "Verzonnen zin over dit duel."]),
-                  blok("verloop", [:]), blok("citaat", ["tekst": "Verzonnen plaagstoot voor de proefmodus.", "toon": "negatief"])]
-            jouw8[p] = ["kop": "Verzonnen kop voor \(p)", "blokken": Array(b.prefix(6))]
+            if let m = gespeeld8.first { b.append(blok("wedstrijd", ["wedstrijd": m.id, "tekst": "Je zat er dichtbij, maar de late treffer kostte je de volle punten."])) }
+            b += [blok("stand", ["tekst": "Je blijft in het linkerrijtje, met de top vijf binnen bereik."]), blok("duel", ["speler": ander, "tekst": "Deze ronde ging het duel nipt verloren; volgende week een nieuwe kans."]),
+                  blok("verloop", [:]), blok("citaat", ["tekst": "Gelijkspel voorspellen bij de koploper? Dapper, maar niet slim.", "toon": "negatief"])]
+            jouw8[p] = ["kop": "Een degelijke ronde voor \(p)", "blokken": Array(b.prefix(6))]
         }
         var proefSeizoen: [String: [String: Any]] = [
             PouleData.jouwrondeId(8): ["state": "ok", "round": 8, "spelers": jouw8],

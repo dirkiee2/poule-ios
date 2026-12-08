@@ -33,13 +33,9 @@ final class KeurderTests: XCTestCase {
         return el.exists
     }
 
-    /// Zet het vinkje, kiest "Nee, noem mij niet bij naam" (of met `claudeMag` "Ja, dat is goed") en tikt op Verder.
+    /// Kiest "Nee, noem mij niet bij naam" (of met `claudeMag` "Ja, dat is goed") en tikt op Verder.
     @MainActor
     private func rondToestemmingAf(_ a: XCUIApplication, claudeMag: Bool = false) {
-        let schakelaar = a.switches["tmAkkoord"]
-        XCTAssertTrue(schakelaar.waitForExistence(timeout: 10), "schakelaar akkoord ontbreekt")
-        // de schakelaar zelf zit rechts in de rij: daar tikken werkt altijd
-        schakelaar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         let keuze = a.buttons[claudeMag ? "aiJa" : "aiNee"]
         XCTAssertTrue(scrollNaar(keuze, a), "keuze over Claude ontbreekt")
         keuze.tap()
@@ -49,7 +45,7 @@ final class KeurderTests: XCTestCase {
         verder.tap()
     }
 
-    /// Eerste keer openen: het toestemmingsscherm, Verder pas na akkoord en een keuze, daarna de app.
+    /// Eerste keer openen: het toestemmingsscherm, Verder pas na een keuze, daarna de app.
     @MainActor
     func testToestemming() {
         let a = start(["-pouleProef", "YES", "-pouleScherm", "toestemming"])
@@ -57,7 +53,7 @@ final class KeurderTests: XCTestCase {
         let verder = a.buttons["tmVerder"]
         XCTAssertTrue(scrollNaar(verder, a), "knop Verder ontbreekt")
         XCTAssertFalse(verder.isEnabled, "Verder moet uit staan zonder keuzes")
-        // terug naar boven: het vinkje staat bovenaan
+        // terug naar boven: de keuzes over Claude staan boven Verder
         for _ in 0..<4 { a.swipeDown() }
         rondToestemmingAf(a)
         guard leeft(a, "Verder op het toestemmingsscherm") else { return }

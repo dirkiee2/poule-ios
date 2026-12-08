@@ -7,13 +7,21 @@ struct ToestemmingScherm: View {
     let naam: String
     @Environment(Sessie.self) private var sessie
     @Environment(\.openURL) private var openURL
-    @State private var akkoord = false
     @State private var ai: Bool?
     @State private var bezig = false
     @State private var hulpUrl: String?
     @State private var toonVerwijderen = false
 
-    private var kanVerder: Bool { akkoord && ai != nil && !bezig }
+    private var kanVerder: Bool { ai != nil && !bezig }
+
+    /// "Met Verder ga je akkoord met de spelregels en voorwaarden." met een link op het laatste stuk.
+    private var akkoordTekst: AttributedString {
+        var tekst = AttributedString("Met Verder ga je akkoord met de spelregels en voorwaarden.")
+        if let url = Instellingen.link(.voorwaarden), let bereik = tekst.range(of: "spelregels en voorwaarden") {
+            tekst[bereik].link = url
+        }
+        return tekst
+    }
 
     var body: some View {
         List {
@@ -26,12 +34,7 @@ struct ToestemmingScherm: View {
             }
 
             Section {
-                Text("In deze poule gaan we netjes met elkaar om. Scheldwoorden, beledigingen, discriminatie en ongepaste foto's zijn niet toegestaan. Zie je iets wat niet kan, meld het dan: de beheerder bekijkt elke melding binnen 24 uur, haalt ongepaste inhoud weg en kan een deelnemer uit de poule zetten. Je kunt ook iemand verbergen: dan zie jij zijn opmerkingen, bijnaam en foto niet meer.")
-                Toggle("Ik ga akkoord met de spelregels en voorwaarden", isOn: $akkoord)
-                    .accessibilityIdentifier("tmAkkoord")
-                if let url = Instellingen.link(.voorwaarden) {
-                    Button("Spelregels en voorwaarden lezen") { openURL(url) }
-                }
+                Text("In deze poule gaan we netjes met elkaar om: geen scheldwoorden, beledigingen, discriminatie of ongepaste foto's. Zie je iets wat niet kan, meld het dan. De beheerder kijkt binnen 24 uur, haalt ongepaste inhoud weg en kan iemand uit de poule zetten. Je kunt ook iemand verbergen.")
             } header: {
                 Text("Spelregels")
             }
@@ -62,6 +65,10 @@ struct ToestemmingScherm: View {
                 .accessibilityIdentifier("tmVerder")
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+            } footer: {
+                Text(akkoordTekst)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
             }
 
             // altijd een uitweg, ook voor de keurder van Apple
@@ -74,7 +81,6 @@ struct ToestemmingScherm: View {
         }
         .disabled(bezig)
         .task {
-            akkoord = sessie.keuzes.akkoord == Keuzes.versie
             ai = sessie.keuzes.ai
             hulpUrl = await sessie.leesHulpUrl()
         }

@@ -204,9 +204,6 @@ struct AppShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if Proef.viaKnop { ProefBalk() }
-        }
         .modifier(LiveBalkModifier(data: data, nav: nav))
         .onChange(of: nav.tab) { _, t in
             if t != .zoeken {
@@ -266,6 +263,10 @@ extension AppShell {
     private func tabInhoud<Inhoud: View>(@ViewBuilder _ inhoud: () -> Inhoud) -> some View {
         PouleStapel {
             inhoud()
+                // Balk "Voorbeeldgegevens · Stoppen" onder de navigatiebalk (niet erboven: dan viel hij over de knop Instellingen)
+                .safeAreaBar(edge: .top) {
+                    if Proef.viaKnop { ProefBalk() }
+                }
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {

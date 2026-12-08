@@ -41,6 +41,7 @@ shot() {
 }
 
 shot 1-thuis light thuis
+shot 1g-proefbalk dark thuis -poule.proefKnop YES
 shot 2-ronde light ronde
 shot 2b-ronde-gespeeld light ronde -pouleRonde 8
 shot 2c-ronde-volgende light ronde -pouleRonde 10

@@ -584,6 +584,7 @@ final class Sessie {
             case .networkError: return "Geen verbinding. Probeer het zo nog eens."
             case .tooManyRequests: return "Te veel pogingen. Wacht even en probeer het opnieuw."
             case .accountExistsWithDifferentCredential: return "Dit e-mailadres hoort bij een andere manier van inloggen. Probeer de andere knop."
+            case .adminRestrictedOperation: return "Nieuwe accounts maken staat nu uit. Vraag de beheerder van de poule om hulp."
             default: break
             }
         }

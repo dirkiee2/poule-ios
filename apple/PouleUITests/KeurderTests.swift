@@ -21,6 +21,18 @@ final class KeurderTests: XCTestCase {
         return false
     }
 
+    /// Lijsten tekenen alleen wat in beeld is: veeg omhoog tot het element bestaat.
+    @MainActor
+    private func scrollNaar(_ el: XCUIElement, _ a: XCUIApplication, _ pogingen: Int = 8) -> Bool {
+        if el.waitForExistence(timeout: 2) && el.isHittable { return true }
+        var n = 0
+        while !(el.exists && el.isHittable) && n < pogingen {
+            a.swipeUp()
+            n += 1
+        }
+        return el.exists
+    }
+
     /// Zet het vinkje, kiest "Nee, noem mij niet bij naam" (of met `claudeMag` "Ja, dat is goed") en tikt op Verder.
     @MainActor
     private func rondToestemmingAf(_ a: XCUIApplication, claudeMag: Bool = false) {
@@ -29,9 +41,10 @@ final class KeurderTests: XCTestCase {
         // de schakelaar zelf zit rechts in de rij: daar tikken werkt altijd
         schakelaar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         let keuze = a.buttons[claudeMag ? "aiJa" : "aiNee"]
-        XCTAssertTrue(keuze.waitForExistence(timeout: 5), "keuze over Claude ontbreekt")
+        XCTAssertTrue(scrollNaar(keuze, a), "keuze over Claude ontbreekt")
         keuze.tap()
         let verder = a.buttons["tmVerder"]
+        XCTAssertTrue(scrollNaar(verder, a), "knop Verder ontbreekt")
         XCTAssertTrue(verder.isEnabled, "Verder blijft uitgeschakeld")
         verder.tap()
     }
@@ -42,8 +55,10 @@ final class KeurderTests: XCTestCase {
         let a = start(["-pouleProef", "YES", "-pouleScherm", "toestemming"])
         XCTAssertTrue(a.staticTexts["Voordat je begint"].waitForExistence(timeout: 20), "kop Voordat je begint ontbreekt")
         let verder = a.buttons["tmVerder"]
-        XCTAssertTrue(verder.waitForExistence(timeout: 5), "knop Verder ontbreekt")
+        XCTAssertTrue(scrollNaar(verder, a), "knop Verder ontbreekt")
         XCTAssertFalse(verder.isEnabled, "Verder moet uit staan zonder keuzes")
+        // terug naar boven: het vinkje staat bovenaan
+        for _ in 0..<4 { a.swipeDown() }
         rondToestemmingAf(a)
         guard leeft(a, "Verder op het toestemmingsscherm") else { return }
         XCTAssertTrue(a.tabBars.firstMatch.waitForExistence(timeout: 10), "geen tabbalk na Verder")
@@ -83,10 +98,10 @@ final class KeurderTests: XCTestCase {
         XCTAssertTrue(instellingen.waitForExistence(timeout: 20), "knop Instellingen ontbreekt")
         instellingen.tap()
         let verwijder = a.buttons["Account verwijderen"]
-        XCTAssertTrue(verwijder.waitForExistence(timeout: 10), "knop Account verwijderen ontbreekt")
+        XCTAssertTrue(verwijder.waitForExistence(timeout: 10) || scrollNaar(verwijder, a), "knop Account verwijderen ontbreekt")
         verwijder.tap()
         let definitief = a.buttons["Verwijder mijn account"]
-        XCTAssertTrue(definitief.waitForExistence(timeout: 10), "knop Verwijder mijn account ontbreekt")
+        XCTAssertTrue(definitief.waitForExistence(timeout: 10) || scrollNaar(definitief, a), "knop Verwijder mijn account ontbreekt")
         definitief.tap()
         let ja = a.buttons["Ja, verwijder mijn account"]
         XCTAssertTrue(ja.waitForExistence(timeout: 10), "bevestiging ontbreekt")

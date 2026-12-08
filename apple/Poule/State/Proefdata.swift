@@ -359,6 +359,12 @@ enum Proefdata {
                            c: ["08-1": .init(t: "Volgende week beter 🙈", at: nuDatum.addingTimeInterval(-3600))]),
             sp[3]: Reactie(e: ["08-1|\(sp[0])": "👏"]),
         ]
+        // en bij de wedstrijd die nu bezig is (ronde 9): daar ziet de keurder meteen opmerkingen met "…" (Melden, Verberg)
+        data.reacties[9] = [
+            sp[4]: Reactie(e: ["09-3|\(sp[0])": "😂"],
+                           c: ["09-3": .init(t: "Die gelijkmaker gaat nog komen, let maar op.", at: nuDatum.addingTimeInterval(-900))]),
+            sp[5]: Reactie(c: ["09-3": .init(t: "Mooie aanval zeg!", at: nuDatum.addingTimeInterval(-600))]),
+        ]
         data.zetProefFotos([sp[1], sp[2], sp[4]])
     }
 }

@@ -117,7 +117,8 @@ struct RondeScherm: View {
                             OpenKaart(ronde: r, aftrap: aftrap, wedstrijden: groep, veld: $veld, volgende: volgende)
                         case .dicht(let m):
                             WedstrijdKaart(ronde: r, wedstrijd: m,
-                                           ingeklapt: parseScore(m.result) != nil && !allesOpen && !uitgeklapt.contains(m.id)) {
+                                           ingeklapt: parseScore(m.result) != nil && !allesOpen && !uitgeklapt.contains(m.id)
+                                               && UserDefaults.standard.string(forKey: "pouleReacties") != m.id) {
                                 withAnimation(.snappy) {
                                     if uitgeklapt.contains(m.id) { uitgeklapt.remove(m.id) } else { uitgeklapt.insert(m.id) }
                                 }

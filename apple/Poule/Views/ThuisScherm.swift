@@ -24,6 +24,8 @@ struct ThuisScherm: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 60)
                 } else {
+                    // Probeer de app: bovenaan Thuis zeggen dat dit voorbeeldgegevens zijn (niet in de navigatiebalk: daar verdwijnt de groet)
+                    if Proef.viaKnop { ProefBalk() }
                     ForEach(volgorde(), id: \.self) { k in
                         kaart(k)
                     }

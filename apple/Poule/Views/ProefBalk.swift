@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Dunne balk bovenaan zolang "Probeer de app" aanstaat. Inhoud, geen glas: effen systeemvlak.
+/// Kaartje bovenaan Thuis zolang "Probeer de app" aanstaat. Inhoud, geen glas: effen kaart.
+/// Stoppen kan ook bij Instellingen ("Voorbeeld stoppen").
 struct ProefBalk: View {
     @Environment(Sessie.self) private var sessie
 
@@ -15,8 +16,8 @@ struct ProefBalk: View {
                 .buttonStyle(.borderless)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
-        .background(Color.kaart)
+        .padding(.vertical, 10)
+        .background(Color.kaart, in: .rect(cornerRadius: 14))
         .accessibilityElement(children: .contain)
     }
 }

@@ -263,10 +263,6 @@ extension AppShell {
     private func tabInhoud<Inhoud: View>(@ViewBuilder _ inhoud: () -> Inhoud) -> some View {
         PouleStapel {
             inhoud()
-                // Balk "Voorbeeldgegevens · Stoppen" onder de navigatiebalk (niet erboven: dan viel hij over de knop Instellingen)
-                .safeAreaBar(edge: .top) {
-                    if Proef.viaKnop { ProefBalk() }
-                }
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
@@ -459,17 +455,22 @@ struct InstellingenScherm: View {
                     if !sessie.email.isEmpty {
                         LabeledContent("E-mailadres", value: sessie.email)
                     }
-                    Button("Uitloggen", role: .destructive) { vraagUitloggen = true }
-                        .confirmationDialog("Wil je uitloggen?", isPresented: $vraagUitloggen, titleVisibility: .visible) {
-                            Button("Uitloggen", role: .destructive) {
-                                sluit()
-                                Task {
-                                    await Meldingen.shared.afmelden()
-                                    Buitenkant.shared.afmelden()
-                                    sessie.uitloggen()
+                    if Proef.viaKnop {
+                        // Probeer de app: geen echt account, dus geen vraag; terug naar het inlogscherm
+                        Button("Voorbeeld stoppen", role: .destructive) { sluit(); sessie.stopProef() }
+                    } else {
+                        Button("Uitloggen", role: .destructive) { vraagUitloggen = true }
+                            .confirmationDialog("Wil je uitloggen?", isPresented: $vraagUitloggen, titleVisibility: .visible) {
+                                Button("Uitloggen", role: .destructive) {
+                                    sluit()
+                                    Task {
+                                        await Meldingen.shared.afmelden()
+                                        Buitenkant.shared.afmelden()
+                                        sessie.uitloggen()
+                                    }
                                 }
                             }
-                        }
+                    }
                     Button("Account verwijderen", role: .destructive) { toonVerwijderen = true }
                 }
                 FotoSectie()

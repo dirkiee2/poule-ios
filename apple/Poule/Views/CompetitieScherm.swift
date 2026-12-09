@@ -151,10 +151,10 @@ private struct ClubStand: View {
 }
 
 private enum ClubMaat {
-    static let plek: CGFloat = 24
+    static let plek: CGFloat = 32
     static let getal: CGFloat = 24
-    static let saldo: CGFloat = 32
-    static let punten: CGFloat = 30
+    static let saldo: CGFloat = 34
+    static let punten: CGFloat = 36
     static let pijl: CGFloat = 8
 }
 
@@ -170,6 +170,7 @@ private struct ClubKop: View {
             Color.clear.frame(width: ClubMaat.pijl, height: 1)
         }
         .font(.caption.weight(.medium))
+        .lineLimit(1)
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
     }
@@ -210,6 +211,8 @@ private struct ClubRegel: View {
                 Text("\(rij.pos)")
                     .font(.cijfer(.title3))
                     .foregroundStyle(rij.pos == 1 ? PodiumKleur.goud : Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .frame(width: ClubMaat.plek, alignment: .leading)
                 ClubLogo(club: rij.club, maat: 24)
                 VStack(alignment: .leading, spacing: 2) {
@@ -233,14 +236,20 @@ private struct ClubRegel: View {
                 Spacer(minLength: 2)
                 Text("\(rij.gs)")
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(width: ClubMaat.getal, alignment: .trailing)
                 Text(saldoTekst)
                     .font(.caption.monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(width: ClubMaat.saldo, alignment: .trailing)
                     .foregroundStyle(.secondary)
                 Text("\(rij.pts)")
                     .font(.cijfer(.title3))
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .frame(width: ClubMaat.punten, alignment: .trailing)
                     .contentTransition(.numericText(value: Double(rij.pts)))
                 Image(systemName: "chevron.right")
@@ -400,7 +409,7 @@ private struct TopscorerLijst: View {
 private struct TopKop: View {
     var body: some View {
         HStack(spacing: 6) {
-            Text("#").frame(width: 24, alignment: .leading)
+            Text("#").frame(width: 28, alignment: .leading)
             Text("Speler")
             Spacer()
             Text("Goals").frame(width: 44, alignment: .trailing)
@@ -408,6 +417,7 @@ private struct TopKop: View {
             Color.clear.frame(width: 10)
         }
         .font(.caption.weight(.medium))
+        .lineLimit(1)
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
     }
@@ -426,7 +436,9 @@ private struct TopRegel: View {
                 Text("\(rij.plek)")
                     .font(.cijfer(.subheadline, weight: .semibold))
                     .foregroundStyle(PodiumKleur.voor(rij.plek) ?? Color.primary)
-                    .frame(width: 24, alignment: .leading)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: 28, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(rij.naam)
                         .font(.subheadline.weight(.semibold))
@@ -454,10 +466,14 @@ private struct TopRegel: View {
                 Text("\(rij.goals)")
                     .font(.cijfer(.subheadline))
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(width: 44, alignment: .trailing)
                 Text("\(rij.assists)")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(width: 50, alignment: .trailing)
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary).frame(width: 10)
             }
@@ -674,7 +690,7 @@ private struct EindstandKop: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("#").frame(width: 28, alignment: .leading)
+            Text("#").frame(width: 32, alignment: .leading)
             Text("Voorspelling")
             Spacer()
             if vergelijk {
@@ -683,6 +699,7 @@ private struct EindstandKop: View {
             }
         }
         .font(.caption.weight(.medium))
+        .lineLimit(1)
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
     }
@@ -699,8 +716,10 @@ private struct EindstandRegel: View {
         let pts: Int? = PouleData.regelPunten(voorspeld, volgorde, i)
         HStack(spacing: 6) {
             Text("\(i + 1)")
-                .font(.title3.weight(.bold).monospacedDigit())
-                .frame(width: 28, alignment: .leading)
+                .font(.cijfer(.title3))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(width: 32, alignment: .leading)
             if club.isEmpty {
                 Text("–").font(.subheadline).foregroundStyle(.secondary)
             } else {
@@ -784,7 +803,9 @@ private struct ExtraOverzicht: View {
         return HStack(spacing: 8) {
             Text(ingevuld ? "\(x.rank)" : "")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
-                .frame(width: 22, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 26, alignment: .leading)
             Letter(speler: x.p)
             Text(ik ? "Jij" : data.naam(x.p))
                 .font(.subheadline.weight(ik ? .semibold : .regular))

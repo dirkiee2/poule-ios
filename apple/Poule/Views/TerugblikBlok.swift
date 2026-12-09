@@ -91,7 +91,9 @@ struct TerugblikBlokWeergave: View {
                 } label: {
                     HStack(spacing: 8) {
                         Text("\(r.plek)").font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
-                            .frame(width: 22, alignment: .trailing)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(width: 26, alignment: .trailing)
                         beweging(r)
                         if clubs { ClubLogo(club: r.naam, maat: 22) } else { Letter(speler: r.naam, maat: 22) }
                         Text(clubs ? r.naam : (r.naam == data.ik ? "Jij" : data.naam(r.naam)))

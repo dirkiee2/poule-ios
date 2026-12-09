@@ -253,10 +253,10 @@ private struct OfficieleStandKaart: View {
 // MARK: - Regels van de tabel
 
 private enum Maat {
-    static let plek: CGFloat = 26
+    static let plek: CGFloat = 32
     static let verschil: CGFloat = 30
     static let kolom: CGFloat = 44
-    static let totaal: CGFloat = 44
+    static let totaal: CGFloat = 48
 }
 
 private struct StandKop: View {
@@ -275,6 +275,7 @@ private struct StandKop: View {
             Color.clear.frame(width: 7, height: 1)
         }
         .font(.caption.weight(.medium))
+        .lineLimit(1)
         .foregroundStyle(.secondary)
         .padding(.bottom, 2)
         .accessibilityHidden(true)
@@ -297,6 +298,8 @@ private struct StandRegel: View {
                 Text("\(rij.rank)")
                     .font(.cijfer(.title3))
                     .foregroundStyle(PodiumKleur.voor(rij.rank) ?? Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .frame(width: Maat.plek, alignment: .leading)
                 VerschilLabel(verschil: verschil, tonen: toonVerschil)
                     .frame(width: Maat.verschil, alignment: .leading)
@@ -313,11 +316,15 @@ private struct StandRegel: View {
                     Text(k)
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(width: Maat.kolom, alignment: .trailing)
                 }
                 Text("\(rij.pts)")
                     .font(.cijfer(.title3))
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .frame(width: Maat.totaal, alignment: .trailing)
                     .contentTransition(.numericText(value: Double(rij.pts)))
                 Image(systemName: "chevron.right")

@@ -20,7 +20,7 @@ struct WatAlsKaart: View {
                 .foregroundStyle(.secondary)
             Spacer().frame(height: 4)
             HStack(spacing: 6) {
-                Text("#").frame(width: 26, alignment: .leading)
+                Text("#").frame(width: 28, alignment: .leading)
                 Spacer().frame(width: 30)
                 Text("Speler")
                 Spacer(minLength: 4)
@@ -29,6 +29,7 @@ struct WatAlsKaart: View {
                 Text("Totaal").frame(width: 48, alignment: .trailing)
             }
             .font(.caption.weight(.semibold))
+            .lineLimit(1)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
             ForEach(w.rijen) { x in regel(x) }
@@ -59,7 +60,9 @@ struct WatAlsKaart: View {
         return HStack(spacing: 6) {
             Text("\(x.rank)")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
-                .frame(width: 26, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 28, alignment: .leading)
             Group {
                 if x.verschil > 0 {
                     Text("▲\(x.verschil)").foregroundStyle(.green)
@@ -78,13 +81,19 @@ struct WatAlsKaart: View {
             Text("\(x.nu)")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(width: 40, alignment: .trailing)
             Text("+\(x.extra)")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(width: 44, alignment: .trailing)
             Text("\(x.pts)")
                 .font(.subheadline.weight(.bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(width: 48, alignment: .trailing)
         }
         .padding(.vertical, 6)

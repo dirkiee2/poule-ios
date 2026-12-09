@@ -480,6 +480,7 @@ enum BeheerPlek: Hashable {
     case inzicht
     case claude
     case vraag
+    case voorspellingen(Int)
     case extra
     case selecties
     case spelers

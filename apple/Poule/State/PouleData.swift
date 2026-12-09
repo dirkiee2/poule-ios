@@ -344,67 +344,81 @@ final class PouleData {
         }
     }
 
-    private func slaOp(ronde r: Int, concept: Concept) async {
-        let ms = wedstrijden(r)
-        let cur = voorspelling(r, ik) ?? Voorspelling()
-        var scores: [String: Any] = [:]
+    /// Wat er verandert als `scores`/`makers` de voorspelling van `huidig` worden (zelfde regels als `savePreds`).
+    struct VoorspellingVerschil {
+        /// nieuwe uitslag per wedstrijd; `.some(nil)` = verwijderen
         var nieuweScores: [String: String?] = [:]
         var sc: [String: Voorspelling.Makers] = [:]
         var gewijzigd = Set<String>()
+        /// wedstrijden met maar één vakje ingevuld (die worden niet opgeslagen)
         var half = 0
-        // wat na deze ronde uit het concept mag: alles behalve een half ingevulde wedstrijd
-        // (die blijft staan tot ook het tweede vakje is ingevuld)
+        /// wat na het opslaan uit het concept mag
         var afgehandeld = Concept()
-        afgehandeld.makers = concept.makers
+    }
 
-        for m in ms where !Tijd.opSlot(m, nu: .now) {
-            guard let paar = concept.scores[m.id] else { continue }
+    /// Pure verschilberekening. Met `negeerSlot` (beheerder) telt ook een wedstrijd die al op slot staat mee.
+    static func verschil(huidig cur: Voorspelling, wedstrijden ms: [Wedstrijd],
+                         scores: [String: (String, String)], makers: [String: Voorspelling.Makers],
+                         negeerSlot: Bool = false, nu: Date = .now) -> VoorspellingVerschil {
+        var v = VoorspellingVerschil()
+        v.afgehandeld.makers = makers
+        let open: (Wedstrijd) -> Bool = { negeerSlot || !Tijd.opSlot($0, nu: nu) }
+
+        for m in ms where open(m) {
+            guard let paar = scores[m.id] else { continue }
             let (h, a) = paar
             if h.isEmpty && a.isEmpty {
-                afgehandeld.scores[m.id] = paar
-                if cur.scores[m.id] != nil { scores[m.id] = FieldValue.delete(); nieuweScores[m.id] = .some(nil); gewijzigd.insert(m.id) }
+                v.afgehandeld.scores[m.id] = paar
+                if cur.scores[m.id] != nil { v.nieuweScores[m.id] = .some(nil); v.gewijzigd.insert(m.id) }
                 continue
             }
-            guard let hi = Int(h), let ai = Int(a) else { half += 1; continue }
-            afgehandeld.scores[m.id] = paar
-            let v = "\(hi)-\(ai)"
-            if cur.scores[m.id] != v { scores[m.id] = v; nieuweScores[m.id] = v; gewijzigd.insert(m.id) }
+            guard let hi = Int(h), let ai = Int(a) else { v.half += 1; continue }
+            v.afgehandeld.scores[m.id] = paar
+            let s = "\(hi)-\(ai)"
+            if cur.scores[m.id] != s { v.nieuweScores[m.id] = s; v.gewijzigd.insert(m.id) }
         }
         let wvs = ms.filter(\.isWvdD)
-        for m in wvs where !Tijd.opSlot(m, nu: .now) {
-            guard let k = concept.makers[m.id] else { continue }
+        for m in wvs where open(m) {
+            guard let k = makers[m.id] else { continue }
             let nv = Voorspelling.Makers(h: k.h.trimmingCharacters(in: .whitespaces), a: k.a.trimmingCharacters(in: .whitespaces))
             let ov = cur.makers(m)
             if nv.h != ov.h.trimmingCharacters(in: .whitespaces) || nv.a != ov.a.trimmingCharacters(in: .whitespaces) {
-                sc[m.id] = nv
-                gewijzigd.insert(m.id)
+                v.sc[m.id] = nv
+                v.gewijzigd.insert(m.id)
             }
         }
         // oud document met alleen sh/sa: bij de eerste wijziging alle doelpuntenmakers overzetten naar sc
-        if !sc.isEmpty && !cur.heeftSc { for m in wvs where sc[m.id] == nil { sc[m.id] = cur.makers(m) } }
+        if !v.sc.isEmpty && !cur.heeftSc { for m in wvs where v.sc[m.id] == nil { v.sc[m.id] = cur.makers(m) } }
+        return v
+    }
 
-        if scores.isEmpty && sc.isEmpty {
-            wisConcept(r, afgehandeld)
-            opslag = half > 0 ? .half(half) : (cur.scores.isEmpty ? .rust : .opgeslagen(.now))
-            return
-        }
-        if proef {
-            var v = cur
-            for (mid, s) in nieuweScores { v.scores[mid] = s ?? nil }
-            for (mid, k) in sc { v.sc[mid] = k }
-            if !sc.isEmpty { v.heeftSc = true }
-            voorspellingen[Self.sleutel(r, ik)] = v
-            wisConcept(r, afgehandeld)
-            opslag = half > 0 ? .half(half) : .opgeslagen(.now)
-            return
-        }
+    /// Voorspelling lokaal bijwerken (proefmodus).
+    private func zetLokaal(_ r: Int, _ p: String, _ cur: Voorspelling, _ v: VoorspellingVerschil) {
+        var n = cur
+        for (mid, s) in v.nieuweScores { n.scores[mid] = s ?? nil }
+        for (mid, k) in v.sc { n.sc[mid] = k }
+        if !v.sc.isEmpty { n.heeftSc = true }
+        voorspellingen[Self.sleutel(r, p)] = n
+    }
 
-        opslag = .bezig
+    /// De schrijfacties voor één speler en ronde: de batch voor `preds` en de losse schrijfacties voor
+    /// `matchpreds` en `predstatus` (die los gaan: wordt er één geweigerd, dan blijft de rest staan).
+    private struct Schrijfplan {
+        let batch: WriteBatch
+        let losse: () -> Void
+    }
+
+    private func schrijfplan(ronde r: Int, speler p: String, wedstrijden ms: [Wedstrijd],
+                             huidig cur: Voorspelling, verschil v: VoorspellingVerschil) -> Schrijfplan {
         let db = Firestore.firestore()
+        let wvs = ms.filter(\.isWvdD)
+        let nieuweScores = v.nieuweScores, sc = v.sc, gewijzigd = v.gewijzigd
         let eerste = wvs.first
         let fsc = eerste.map { sc[$0.id] ?? cur.makers($0) } ?? .init()
+        var scores: [String: Any] = [:]
+        for (mid, s) in nieuweScores { scores[mid] = s.map { $0 as Any } ?? FieldValue.delete() }
         var docData: [String: Any] = [
-            "rk": pad2(r), "round": r, "player": ik,
+            "rk": pad2(r), "round": r, "player": p,
             "sh": fsc.h, "sa": fsc.a,
             "updatedAt": FieldValue.serverTimestamp(),
             "updatedBy": email.isEmpty ? ik : email,
@@ -420,23 +434,21 @@ final class PouleData {
         for m in wvs { samenSc[m.id] = sc[m.id] ?? cur.makers(m) }
 
         let batch = db.batch()
-        batch.setData(docData, forDocument: db.collection("preds").document(Self.sleutel(r, ik)), merge: true)
+        batch.setData(docData, forDocument: db.collection("preds").document(Self.sleutel(r, p)), merge: true)
 
-        // matchpreds + predstatus los versturen, zoals de webapp: wordt er één geweigerd (bijv. nieuwe regels nog
-        // niet gepubliceerd), dan blijft de rest staan en staat de voorspelling in elk geval in preds
-        let losseSchrijfacties: () -> Void = { [ik] in
+        let losse: () -> Void = {
             for mid in gewijzigd {
                 guard let m = ms.first(where: { $0.id == mid }) else { continue }
                 let ko = self.aftrapTs[r]?[mid]
                     ?? Timestamp(date: Date(timeIntervalSince1970: Tijd.slotMoment(m) / 1000))
                 let s = samenScores[mid] ?? ""
                 let mk = m.isWvdD ? (samenSc[mid] ?? .init()) : .init()
-                let ref = db.collection("matchpreds").document("\(mid)_\(ik)")
+                let ref = db.collection("matchpreds").document("\(mid)_\(p)")
                 if s.isEmpty && mk.h.isEmpty && mk.a.isEmpty {
                     ref.delete()
                 } else {
                     var d: [String: Any] = [
-                        "round": r, "rk": pad2(r), "matchId": mid, "player": ik,
+                        "round": r, "rk": pad2(r), "matchId": mid, "player": p,
                         "kickoff": ko, "score": s, "updatedAt": FieldValue.serverTimestamp(),
                     ]
                     if m.isWvdD { d["scH"] = mk.h; d["scA"] = mk.a }
@@ -445,17 +457,41 @@ final class PouleData {
             }
             var filled: [String] = [], scOk: [String] = []
             for m in ms {
-                guard let p = parseScore(samenScores[m.id]) else { continue }
+                guard let pr = parseScore(samenScores[m.id]) else { continue }
                 filled.append(m.id)
                 if m.isWvdD {
                     let mk = samenSc[m.id] ?? .init()
-                    if (p.0 == 0 || !mk.h.isEmpty) && (p.1 == 0 || !mk.a.isEmpty) { scOk.append(m.id) }
+                    if (pr.0 == 0 || !mk.h.isEmpty) && (pr.1 == 0 || !mk.a.isEmpty) { scOk.append(m.id) }
                 }
             }
-            db.collection("predstatus").document(Self.sleutel(r, ik)).setData(
-                ["round": r, "rk": pad2(r), "player": ik, "filled": filled, "scOk": scOk,
+            db.collection("predstatus").document(Self.sleutel(r, p)).setData(
+                ["round": r, "rk": pad2(r), "player": p, "filled": filled, "scOk": scOk,
                  "updatedAt": FieldValue.serverTimestamp()], merge: true)
         }
+        return Schrijfplan(batch: batch, losse: losse)
+    }
+
+    private func slaOp(ronde r: Int, concept: Concept) async {
+        let ms = wedstrijden(r)
+        let cur = voorspelling(r, ik) ?? Voorspelling()
+        let v = Self.verschil(huidig: cur, wedstrijden: ms, scores: concept.scores, makers: concept.makers)
+        let half = v.half
+        let afgehandeld = v.afgehandeld
+
+        if v.nieuweScores.isEmpty && v.sc.isEmpty {
+            wisConcept(r, afgehandeld)
+            opslag = half > 0 ? .half(half) : (cur.scores.isEmpty ? .rust : .opgeslagen(.now))
+            return
+        }
+        if proef {
+            zetLokaal(r, ik, cur, v)
+            wisConcept(r, afgehandeld)
+            opslag = half > 0 ? .half(half) : .opgeslagen(.now)
+            return
+        }
+
+        opslag = .bezig
+        let plan = schrijfplan(ronde: r, speler: ik, wedstrijden: ms, huidig: cur, verschil: v)
 
         // het toestel bewaart het meteen (ook zonder verbinding); de database bevestigt later.
         // Zonder internet komt die bevestiging pas veel later: na 5 seconden zeggen we dat het op het toestel staat.
@@ -467,9 +503,9 @@ final class PouleData {
             guard let self, self.opslagNr == nr, self.opslag == .bezig else { return }
             self.opslag = .offline
         }
-        losseSchrijfacties()
+        plan.losse()
         do {
-            try await batch.commit()
+            try await plan.batch.commit()
             // matchpreds/predstatus apart: als die (nog) worden geweigerd, blijft de voorspelling in preds staan
             if opslagNr == nr { opslag = half > 0 ? .half(half) : .opgeslagen(.now) }
         } catch {
@@ -485,6 +521,22 @@ final class PouleData {
                 opslag = .fout(Sessie.tekst(error))
             }
         }
+    }
+
+    /// Beheerder: voorspellingen van een andere deelnemer invullen of aanpassen, ook na de aftrap
+    /// (`actSel` in de webapp). Geen controle op slot; de databaseregels laten de beheerder alles schrijven.
+    /// Raakt `opslag` en de concepten van de eigen voorspellingen niet. Wacht tot `preds` bevestigd is.
+    func slaOpVoor(speler p: String, ronde r: Int, scores: [String: (String, String)],
+                   makers: [String: Voorspelling.Makers]) async throws {
+        let ms = wedstrijden(r)
+        let cur = voorspelling(r, p) ?? Voorspelling()
+        let v = Self.verschil(huidig: cur, wedstrijden: ms, scores: scores, makers: makers, negeerSlot: true)
+        if v.half > 0 { throw BeheerFout.melding("Vul bij elke wedstrijd beide vakjes in (of laat ze allebei leeg).") }
+        if v.nieuweScores.isEmpty && v.sc.isEmpty { return }
+        if proef { zetLokaal(r, p, cur, v); return }
+        let plan = schrijfplan(ronde: r, speler: p, wedstrijden: ms, huidig: cur, verschil: v)
+        plan.losse()
+        try await plan.batch.commit()
     }
 
     private func wisConcept(_ r: Int, _ verstuurd: Concept) {

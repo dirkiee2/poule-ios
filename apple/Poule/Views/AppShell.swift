@@ -388,7 +388,7 @@ struct InstellingenScherm: View {
     @State private var vraagUitloggen = false
     @State private var toonVerwijderen = false
     /// `-pouleBeheer 8` opent Beheer → Uitslagen van die ronde (schermafbeeldingen).
-    /// `-pouleBeheerPlek inzicht|gemeld|claude` opent dat onderdeel.
+    /// `-pouleBeheerPlek inzicht|gemeld|claude|voorspellingen` opent dat onderdeel.
     @State private var pad: [BeheerPlek] = {
         let d = UserDefaults.standard
         if d.integer(forKey: "pouleBeheer") > 0 { return [.uitslagen(d.integer(forKey: "pouleBeheer"))] }
@@ -396,6 +396,7 @@ struct InstellingenScherm: View {
         case "inzicht", "gemeld": return [.inzicht]
         case "claude": return [.claude]
         case "vraag": return [.vraag]
+        case "voorspellingen": return [.voorspellingen(0)]   // 0 = standaardronde (hier is `data` nog niet beschikbaar)
         case "extra": return [.extra]
         case "selecties": return [.selecties]
         case "spelers": return [.spelers]
@@ -416,6 +417,9 @@ struct InstellingenScherm: View {
                     Section {
                         NavigationLink(value: BeheerPlek.uitslagen(data.beheerStandaardRonde())) {
                             Label("Uitslagen en programma", systemImage: "list.bullet.clipboard")
+                        }
+                        NavigationLink(value: BeheerPlek.voorspellingen(data.beheerStandaardRonde())) {
+                            Label("Voorspellingen invullen voor iemand", systemImage: "pencil.and.list.clipboard")
                         }
                         NavigationLink(value: BeheerPlek.extra) {
                             Label("Extra voorspellingen en eindstand", systemImage: "trophy")
@@ -488,6 +492,7 @@ struct InstellingenScherm: View {
                 case .inzicht: BeheerInzicht()
                 case .claude: BeheerClaude()
                 case .vraag: BeheerVraag()
+                case .voorspellingen(let r): BeheerVoorspellingen(ronde: r)
                 case .extra: BeheerExtra()
                 case .selecties: BeheerSelecties()
                 case .spelers: BeheerSpelers()

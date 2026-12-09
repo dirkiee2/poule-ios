@@ -72,6 +72,7 @@ shot 5e-vraag light thuis -pouleInstellingen YES -pouleBeheerPlek vraag
 shot 5g-vraag-blokken light thuis -pouleInstellingen YES -pouleBeheerPlek vraag -pouleVraagProef YES
 shot 5h-sorry light thuis -pouleSorry YES
 shot 5f-extra light thuis -pouleInstellingen YES -pouleBeheerPlek extra
+shot 5j-beheer-voorspellingen light thuis -pouleInstellingen YES -pouleBeheerPlek voorspellingen
 shot 8-rondeoverzicht light ronde -pouleRonde 8 -pouleRondePlaatje 8
 shot 1b-jouw-ronde light thuis -pouleThuisBoven jouwronde
 shot 1c-jouw-ronde-donker dark thuis -pouleThuisBoven jouwronde

@@ -559,13 +559,23 @@ private struct ProfielSectie: View {
                 }
             }
             .pickerStyle(.navigationLink)
+            if !ProcessInfo.processInfo.arguments.contains("-pouleProef"),
+               UIApplication.shared.supportsAlternateIcons,
+               !Weergave.shared.icoonKomtOvereen {
+                Button {
+                    Weergave.shared.pasAppIcoonAan()
+                } label: {
+                    Label("App-icoon ook op \(Weergave.shared.accentNaam.lowercased()) zetten", systemImage: "app.dashed")
+                }
+            }
         } header: {
             Text("Profiel")
         } footer: {
-            Text(melding ?? "Je bijnaam (hooguit 20 tekens) zien de anderen in de stand en bij de voorspellingen.")
+            Text(melding ?? "Je bijnaam (hooguit 20 tekens) zien de anderen in de stand en bij de voorspellingen. De rand van het app-icoon kleurt mee met je accentkleur.")
         }
         .onAppear {
             if !geladen { bijnaam = huidigeBijnaam; geladen = true }
+            Weergave.shared.verversAppIcoon()
         }
     }
 
@@ -591,6 +601,7 @@ private struct ProfielSectie: View {
     private var accentBinding: Binding<String> {
         Binding(get: { Weergave.shared.accent }, set: { a in
             Weergave.shared.zet(accent: a)
+            Weergave.shared.pasAppIcoonAan(voor: a)
             bewaar(["accent": a])
         })
     }

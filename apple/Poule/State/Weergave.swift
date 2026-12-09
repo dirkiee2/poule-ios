@@ -15,27 +15,66 @@ final class Weergave {
         let donker: UInt32
         /// Tint (0–360) voor de gloed in de achtergrond (`h` in `ACCENTS`).
         var h: Double = 211
+        /// Naam van het bijbehorende alternatieve app-icoon (`nil` = standaard blauwe `AppIcon`).
+        var icoon: String? = nil
     }
 
     /// Zelfde kleuren als `ACCENTS` in de webapp (licht- en donkerversie).
     static let accenten: [Accent] = [
-        Accent(id: "blauw", naam: "Blauw", licht: 0x0A66E0, donker: 0x5AA9FF, h: 211),
-        Accent(id: "groen", naam: "Groen", licht: 0x12804A, donker: 0x3DD68C, h: 145),
-        Accent(id: "turquoise", naam: "Turquoise", licht: 0x0B7F87, donker: 0x3DD6DE, h: 184),
-        Accent(id: "paars", naam: "Paars", licht: 0x6A45DB, donker: 0xA58BFF, h: 258),
-        Accent(id: "roze", naam: "Roze", licht: 0xC42A78, donker: 0xFF7EB8, h: 330),
-        Accent(id: "rood", naam: "Rood", licht: 0xC8202F, donker: 0xFF6B78, h: 356),
-        Accent(id: "oranje", naam: "Oranje", licht: 0xC2500C, donker: 0xFF8A4C, h: 24),
+        Accent(id: "blauw", naam: "Blauw", licht: 0x0A66E0, donker: 0x5AA9FF, h: 211, icoon: nil),
+        Accent(id: "groen", naam: "Groen", licht: 0x12804A, donker: 0x3DD68C, h: 145, icoon: "PouleGroen"),
+        Accent(id: "turquoise", naam: "Turquoise", licht: 0x0B7F87, donker: 0x3DD6DE, h: 184, icoon: "PouleTurquoise"),
+        Accent(id: "paars", naam: "Paars", licht: 0x6A45DB, donker: 0xA58BFF, h: 258, icoon: "PoulePaars"),
+        Accent(id: "roze", naam: "Roze", licht: 0xC42A78, donker: 0xFF7EB8, h: 330, icoon: "PouleRoze"),
+        Accent(id: "rood", naam: "Rood", licht: 0xC8202F, donker: 0xFF6B78, h: 356, icoon: "PouleRood"),
+        Accent(id: "oranje", naam: "Oranje", licht: 0xC2500C, donker: 0xFF8A4C, h: 24, icoon: "PouleOranje"),
     ]
 
     static let themas: [(String, String)] = [("auto", "Automatisch"), ("light", "Licht"), ("dark", "Donker")]
 
     private(set) var thema: String
     private(set) var accent: String
+    private(set) var appIcoon: String?
 
     init() {
         thema = UserDefaults.standard.string(forKey: "pouleThema") ?? "auto"
         accent = UserDefaults.standard.string(forKey: "pouleAccent") ?? "blauw"
+        appIcoon = UIApplication.shared.alternateIconName
+    }
+
+    static func icoonNaam(voor accent: String) -> String? {
+        (accenten.first { $0.id == accent } ?? accenten[0]).icoon
+    }
+
+    var accentNaam: String {
+        (Self.accenten.first { $0.id == accent } ?? Self.accenten[0]).naam
+    }
+
+    var icoonKomtOvereen: Bool {
+        appIcoon == Self.icoonNaam(voor: accent)
+    }
+
+    func verversAppIcoon() {
+        appIcoon = UIApplication.shared.alternateIconName
+    }
+
+    /// Past het Liquid Glass-app-icoon aan op de gekozen accentkleur (overgeslagen in proefmodus/UI-tests).
+    func pasAppIcoonAan(voor gekozen: String? = nil) {
+        guard !ProcessInfo.processInfo.arguments.contains("-pouleProef") else { return }
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        let doel = Self.icoonNaam(voor: gekozen ?? accent)
+        guard UIApplication.shared.alternateIconName != doel else {
+            appIcoon = doel
+            return
+        }
+        Task { @MainActor in
+            do {
+                try await UIApplication.shared.setAlternateIconName(doel)
+            } catch {
+                // In de simulator of als de gebruiker annuleert: rustig negeren zonder crash.
+            }
+            appIcoon = UIApplication.shared.alternateIconName
+        }
     }
 
     var schema: ColorScheme? {

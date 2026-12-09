@@ -23,5 +23,10 @@ struct WeergaveTests {
         #expect(w.schema == nil)
         #expect(Weergave.accenten.count == 7)
         #expect(Set(Weergave.accenten.map(\.id)).count == 7)
+        #expect(Weergave.icoonNaam(voor: "blauw") == nil)
+        let alt = Weergave.accenten.compactMap(\.icoon)
+        #expect(alt.count == 6)
+        #expect(Set(alt).count == 6)
+        #expect(alt.allSatisfy { !$0.hasPrefix("AppIcon") })
     }
 }

@@ -1,0 +1,93 @@
+name: Icon-preview (Liquid Glass)
+
+# Snelle controle (~2-3 min): rendert de Liquid Glass .icon-bestanden met Apple's eigen ictool
+# in Licht, Donker, Helder en Getint en controleert of Xcode 26 + XcodeGen alle 7 iconen goed verwerken.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode, ictool & XcodeGen controleren
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen --version
+          ICTOOL="/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool"
+          echo "ICTOOL=$ICTOOL" >> "$GITHUB_ENV"
+          "$ICTOOL" --help || true
+
+      - name: XcodeGen-project en .icon-verwijzingen controleren
+        run: |
+          cd apple && xcodegen generate
+          grep -n -E 'AppIcon\.icon|PouleGroen\.icon|iconcomposer|ALTERNATE_APPICON' Poule.xcodeproj/project.pbxproj | head -n 40
+
+      - name: Liquid Glass previews renderen met Apple ictool
+        run: |
+          mkdir -p icon-previews
+          # Probeer zowel hoofdletter- als standaard-variantnamen van ictool
+          render_one() {
+            local src="$1"
+            local mode="$2"
+            local out="$3"
+            "$ICTOOL" "$src" --export-preview iOS "$mode" 512 512 2 "$out" 2>&1 || \
+              "$ICTOOL" "$src" --export-image --output-file "$out" --platform iOS --rendition "$mode" --width 512 --height 512 --scale 2 2>&1 || true
+          }
+          for mode in Default Light Dark ClearLight ClearDark TintedLight TintedDark; do
+            render_one "apple/Poule/Resources/Iconen/AppIcon.icon" "$mode" "icon-previews/AppIcon-${mode}.png"
+          done
+          for icon in apple/Poule/Resources/Iconen/*.icon; do
+            base=$(basename "$icon" .icon)
+            render_one "$icon" "Default" "icon-previews/${base}-Default.png"
+            if [ ! -f "icon-previews/${base}-Default.png" ]; then
+              render_one "$icon" "Light" "icon-previews/${base}-Light.png"
+            fi
+            render_one "$icon" "Dark" "icon-previews/${base}-Dark.png"
+          done
+          ls -la icon-previews
+
+      - name: Asset-compilatie (actool) controleren voor alle 7 iconen
+        run: |
+          mkdir -p actool-out
+          xcrun actool \
+            --output-format human-readable-text \
+            --notices --warnings \
+            --platform iphonesimulator \
+            --minimum-deployment-target 26.0 \
+            --target-device iphone \
+            --app-icon AppIcon \
+            --alternate-app-icon PouleGroen \
+            --alternate-app-icon PouleTurquoise \
+            --alternate-app-icon PoulePaars \
+            --alternate-app-icon PouleRoze \
+            --alternate-app-icon PouleRood \
+            --alternate-app-icon PouleOranje \
+            --include-all-app-icons \
+            --output-partial-info-plist actool-out/partial.plist \
+            --compile actool-out \
+            apple/Poule/Resources/Assets.xcassets \
+            apple/Poule/Resources/Iconen/AppIcon.icon \
+            apple/Poule/Resources/Iconen/PouleGroen.icon \
+            apple/Poule/Resources/Iconen/PouleTurquoise.icon \
+            apple/Poule/Resources/Iconen/PoulePaars.icon \
+            apple/Poule/Resources/Iconen/PouleRoze.icon \
+            apple/Poule/Resources/Iconen/PouleRood.icon \
+            apple/Poule/Resources/Iconen/PouleOranje.icon
+          echo "--- partial.plist ---"
+          cat actool-out/partial.plist
+          echo "--- actool-out ---"
+          ls -lh actool-out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Icon-previews
+          path: icon-previews
+          retention-days: 7

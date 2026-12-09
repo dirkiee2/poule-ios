@@ -17,5 +17,7 @@ GoogleService-Info.plist
 PouleInstellingen.json
 .env*
 
-# macOS
+# macOS & Python
 .DS_Store
+__pycache__/
+*.pyc

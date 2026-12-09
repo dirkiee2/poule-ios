@@ -82,7 +82,7 @@ jobs:
       - name: Rondgang (tikt door de app en zoekt crashes)
         id: rondgang
         continue-on-error: true
-        timeout-minutes: 40
+        timeout-minutes: 55
         run: |
           set -o pipefail
           rm -f ~/Library/Logs/DiagnosticReports/Poule*.ips

@@ -127,6 +127,7 @@ struct DeelnemerVenster: View {
             Label("Vergelijk met mij", systemImage: "person.2")
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(compact ? 1 : 2)
+                .fixedSize(horizontal: compact, vertical: false)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -142,7 +143,8 @@ struct DeelnemerVenster: View {
             Label(titel, systemImage: "book.pages")
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(compact ? 1 : 2)
-                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: compact, vertical: false)
+                .frame(maxWidth: compact ? nil : .infinity)
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)

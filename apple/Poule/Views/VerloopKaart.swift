@@ -67,6 +67,7 @@ struct VerloopKaart: View {
             .scrollIndicators(.hidden)
             grafiek(v, hl, si, wie: wie)
                 .frame(height: 215)
+                .padding(.top, 24)
             momentTekst(v, si, wie)
             grootsteMomenten(v, wie)
             DisclosureGroup("Hoe werkt dit?") {

@@ -17,30 +17,7 @@ struct DeelnemerVenster: View {
             ScrollView {
                 VStack(spacing: 14) {
                     DeelnemerKop(p: p, rij: rij, exact: st.exact)
-                    if p != data.ik {
-                        Button {
-                            nav.vergelijkVanuitDeelnemer(data.startRonde(), data.ik, p)
-                        } label: {
-                            Label("Vergelijk met mij", systemImage: "person.2")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.large)
-                    }
-                    if let a = data.seizoenBeschikbaar() {
-                        Button {
-                            nav.seizoenVanuitDeelnemer(SeizoenKeuze(p: p, soort: a.soort, tot: a.tot))
-                        } label: {
-                            Label(p == data.ik ? "Jouw seizoen" : "Seizoen van \(data.naam(p))", systemImage: "book.pages")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .controlSize(.large)
-                    }
+                    actieKnoppen(seizoen: data.seizoenBeschikbaar())
                     Kaart {
                         Text(vormTitel(st)).font(.title3.weight(.bold))
                         VormRij(p: p, rondes: Array(st.rondes.filter(\.iets).suffix(5)))
@@ -122,6 +99,57 @@ struct DeelnemerVenster: View {
         .accessibilityLabel("Meer")
     }
 
+    @ViewBuilder
+    private func actieKnoppen(seizoen a: (soort: String, tot: Int)?) -> some View {
+        if p != data.ik, let a {
+            // Naast elkaar in standaardweergave, onder elkaar zodra tekst groter staat (Dynamic Type).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    vergelijkKnop(compact: true)
+                    seizoenKnop(a, compact: true)
+                }
+                VStack(spacing: 10) {
+                    vergelijkKnop(compact: false)
+                    seizoenKnop(a, compact: false)
+                }
+            }
+        } else if p != data.ik {
+            vergelijkKnop(compact: false)
+        } else if let a {
+            seizoenKnop(a, compact: false)
+        }
+    }
+
+    private func vergelijkKnop(compact: Bool) -> some View {
+        Button {
+            nav.vergelijkVanuitDeelnemer(data.startRonde(), data.ik, p)
+        } label: {
+            Label("Vergelijk met mij", systemImage: "person.2")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(compact ? 1 : 2)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(compact ? .regular : .large)
+    }
+
+    private func seizoenKnop(_ a: (soort: String, tot: Int), compact: Bool) -> some View {
+        let titel = p == data.ik ? "Jouw seizoen" : (compact ? "Seizoen" : "Seizoen van \(data.naam(p))")
+        return Button {
+            nav.seizoenVanuitDeelnemer(SeizoenKeuze(p: p, soort: a.soort, tot: a.tot))
+        } label: {
+            Label(titel, systemImage: "book.pages")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(compact ? 1 : 2)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(compact ? .regular : .large)
+        .accessibilityLabel(p == data.ik ? "Jouw seizoen" : "Seizoen van \(data.naam(p))")
+    }
+
     private func vormTitel(_ st: PouleData.DeelnemerStats) -> String {
         let n = st.rondes.filter(\.iets).suffix(5).count
         return "Vorm · laatste \(n == 0 ? 5 : n) rondes"
@@ -140,6 +168,7 @@ private struct DeelnemerKop: View {
     let rij: PouleData.StandRij?
     let exact: Int
     @State private var fotoOpen = false
+    @Namespace private var fotoZoom
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -148,9 +177,13 @@ private struct DeelnemerKop: View {
                 if data.fotoBeeld(p) != nil {
                     Button { fotoOpen = true } label: { Letter(speler: p, maat: 64) }
                         .buttonStyle(.plain)
+                        .matchedTransitionSource(id: "foto", in: fotoZoom)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Profielfoto van \(data.naam(p)) groter bekijken")
-                        .sheet(isPresented: $fotoOpen) { FotoVenster(speler: p) }
+                        .sheet(isPresented: $fotoOpen) {
+                            FotoVenster(speler: p)
+                                .navigationTransition(.zoom(sourceID: "foto", in: fotoZoom))
+                        }
                 } else {
                     Letter(speler: p, maat: 64)
                 }
@@ -190,9 +223,10 @@ struct Tegel: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(waarde)
-                .font(.title2.weight(.bold).monospacedDigit())
+                .font(.cijfer(.title2))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
             Text(onder)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -219,14 +253,14 @@ private struct VormRij: View {
                 ForEach(rondes) { x in
                     NavigationLink(value: RondeKeuze(p: p, r: x.r)) {
                         VStack(spacing: 2) {
-                            Text("\(x.pts)").font(.headline.monospacedDigit())
+                            Text("\(x.pts)").font(.cijfer(.headline))
                             Text("R\(x.r)").font(.caption2).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(achtergrond(x), in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RijKnopStijl(metVlak: false))
                     .accessibilityLabel("Ronde \(x.r): \(x.pts) punten" + (x.medaille ? ", rondewinst" : ""))
                 }
             }
@@ -262,19 +296,21 @@ private struct BesteSlechtste: View {
         NavigationLink(value: RondeKeuze(p: p, r: x.r)) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titel).font(.caption).foregroundStyle(.secondary)
-                Text("\(x.pts)").font(.largeTitle.weight(.bold).monospacedDigit()).foregroundStyle(kleur)
+                Text("\(x.pts)").font(.cijfer(.largeTitle)).foregroundStyle(kleur)
                 Text("ronde \(x.r)").font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
             .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl(metVlak: false))
     }
 }
 
 private struct Verdeling: View {
     let soorten: [PouleData.Soort: Int]
+    @State private var gekozen: PouleData.Soort?
+    @State private var hoekKeuze: Int?
 
     var body: some View {
         let lijst = PouleData.Soort.allCases.filter { (soorten[$0] ?? 0) > 0 }
@@ -282,38 +318,98 @@ private struct Verdeling: View {
         if totaal == 0 {
             Text("Nog geen uitslagen.").font(.subheadline).foregroundStyle(.secondary)
         } else {
+            let actiefAantal = gekozen.map { soorten[$0] ?? 0 } ?? totaal
+            let actiefLabel: String = {
+                guard let k = gekozen else { return "voorspellingen" }
+                let pct = Int((Double(actiefAantal) / Double(totaal) * 100).rounded())
+                return "\(pct)% · \(k.titel)"
+            }()
             Chart(lijst, id: \.self) { k in
-                SectorMark(angle: .value("Aantal", soorten[k] ?? 0), innerRadius: .ratio(0.62), angularInset: 1.5)
-                    .cornerRadius(4)
-                    .foregroundStyle(kleur(k))
+                let isActief = gekozen == nil || gekozen == k
+                SectorMark(
+                    angle: .value("Aantal", soorten[k] ?? 0),
+                    innerRadius: .ratio(0.62),
+                    outerRadius: .ratio(isActief ? 1.0 : 0.91),
+                    angularInset: 1.5
+                )
+                .cornerRadius(4)
+                .foregroundStyle(kleur(k))
+                .opacity(isActief ? 1 : 0.42)
             }
+            .chartAngleSelection(value: $hoekKeuze)
             .chartBackground { _ in
-                VStack(spacing: 0) {
-                    Text("\(totaal)").font(.title2.weight(.bold).monospacedDigit())
-                    Text("voorspellingen").font(.caption).foregroundStyle(.secondary)
+                VStack(spacing: 1) {
+                    Text("\(actiefAantal)")
+                        .font(.cijfer(.title2))
+                        .contentTransition(.numericText(value: Double(actiefAantal)))
+                    Text(actiefLabel)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 96)
                 }
             }
-            .frame(height: 170)
+            .frame(height: 175)
             .frame(maxWidth: .infinity)
+            .animation(.snappy(duration: 0.25), value: gekozen)
+            .onChange(of: hoekKeuze) { oud, waarde in
+                guard let waarde, let soort = soortBij(waarde, in: lijst) else { return }
+                if oud == nil {
+                    gekozen = gekozen == soort ? nil : soort
+                } else {
+                    gekozen = soort
+                }
+            }
+            .sensoryFeedback(.selection, trigger: gekozen)
             .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 ForEach(lijst, id: \.self) { k in
                     let n = soorten[k] ?? 0
-                    HStack(spacing: 8) {
-                        Circle().fill(kleur(k)).frame(width: 10, height: 10)
-                        Text(k.titel).font(.subheadline)
-                        Spacer()
-                        Text("\(n)").font(.subheadline.weight(.semibold).monospacedDigit())
-                        Text("\(Int((Double(n) / Double(totaal) * 100).rounded()))%")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .frame(width: 40, alignment: .trailing)
+                    let pct = Int((Double(n) / Double(totaal) * 100).rounded())
+                    let isGekozen = gekozen == k
+                    Button {
+                        withAnimation(.snappy(duration: 0.25)) {
+                            gekozen = isGekozen ? nil : k
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Circle().fill(kleur(k)).frame(width: 10, height: 10)
+                            Text(k.titel)
+                                .font(.subheadline.weight(isGekozen ? .semibold : .regular))
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Text("\(n)")
+                                .font(.cijfer(.subheadline, weight: .semibold))
+                                .foregroundStyle(.primary)
+                            Text("\(pct)%")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .frame(width: 40, alignment: .trailing)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 6)
+                        .background(isGekozen ? kleur(k).opacity(0.14) : .clear,
+                                    in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+                        .opacity(gekozen == nil || isGekozen ? 1 : 0.65)
+                        .contentShape(.rect)
                     }
+                    .buttonStyle(RijKnopStijl(metVlak: !isGekozen))
                     .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(isGekozen ? .isSelected : [])
                 }
             }
             .padding(.top, 4)
         }
+    }
+
+    private func soortBij(_ waarde: Int, in lijst: [PouleData.Soort]) -> PouleData.Soort? {
+        var som = 0
+        for k in lijst {
+            som += soorten[k] ?? 0
+            if waarde <= som { return k }
+        }
+        return lijst.last
     }
 
     private func kleur(_ k: PouleData.Soort) -> Color {
@@ -334,7 +430,7 @@ private struct Typisch: View {
     var body: some View {
         if let v = st.vaakst {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(v.score).font(.largeTitle.weight(.bold).monospacedDigit())
+                Text(v.score).font(.cijfer(.largeTitle))
                 Text("vaakst voorspeld (\(v.n)× van \(st.aantal))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -408,15 +504,16 @@ private struct AlleRondes: View {
                     if x.medaille { Medaille(aantal: 1) }
                     Spacer()
                     if x.iets {
-                        Text("\(x.pts)").font(.headline.monospacedDigit())
+                        Text("\(x.pts)").font(.cijfer(.headline))
                         Text(x.pts == 1 ? "punt" : "punten").font(.caption).foregroundStyle(.secondary)
                     }
                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                 }
                 .padding(.vertical, 6)
+                .padding(.horizontal, 4)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RijKnopStijl())
             if x.id != rondes.last?.id { Divider() }
         }
     }

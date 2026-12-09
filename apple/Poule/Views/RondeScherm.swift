@@ -20,6 +20,8 @@ struct RondeScherm: View {
         let n = UserDefaults.standard.integer(forKey: "pouleRondePlaatje")
         return n > 0 ? PlaatjeKeuze(r: n) : nil
     }()
+    @State private var leesTekst: ThuisScherm.TekstKeuze?
+    @Namespace private var tekstZoom
 
     struct PlaatjeKeuze: Identifiable { let r: Int; var id: Int { r } }
     @FocusState private var veld: Veld?
@@ -56,8 +58,7 @@ struct RondeScherm: View {
                 if let fout = data.laadFout, !data.geladen {
                     ContentUnavailableView("Laden lukt niet", systemImage: "wifi.exclamationmark", description: Text(fout))
                 } else if !data.geladen {
-                    ProgressView("Wedstrijden laden…")
-                        .padding(.top, 80)
+                    LaadSkelet(kaarten: 3)
                 } else if ms.isEmpty {
                     ContentUnavailableView("Geen wedstrijden", systemImage: "calendar",
                                            description: Text("In deze ronde staan nog geen wedstrijden."))
@@ -76,6 +77,7 @@ struct RondeScherm: View {
                             Button("Ronde \(o) invullen") { gekozen = o }
                                 .font(.subheadline.weight(.semibold))
                                 .buttonStyle(.borderedProminent)
+                                .buttonBorderShape(.capsule)
                         }
                         .padding(14)
                         .background(Color.pouleZacht, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
@@ -130,9 +132,11 @@ struct RondeScherm: View {
                     VerloopKaart(ronde: r)
                     JouwRondeKaart(ronde: r)
                     if let t = data.tekst(PouleData.terugblikId(r)) {
+                        let id = PouleData.terugblikId(r)
                         TekstKaart(soort: "Terugblik", r: r, tekst: t) {
-                            nav.tekst = ThuisScherm.TekstKeuze(id: PouleData.terugblikId(r), r: r, soort: "Terugblik")
+                            leesTekst = ThuisScherm.TekstKeuze(id: id, r: r, soort: "Terugblik")
                         }
+                        .matchedTransitionSource(id: id, in: tekstZoom)
                     }
                     if data.rondeHeeftUitslag(r) {
                         actieKaart("Rondeoverzicht", knop: "Deel", vol: true) { plaatjeRonde = PlaatjeKeuze(r: r) }
@@ -172,6 +176,10 @@ struct RondeScherm: View {
         }
         .sheet(item: $plaatjeRonde) { k in
             RondePlaatjeVenster(r: k.r)
+        }
+        .sheet(item: $leesTekst) { k in
+            TekstScherm(keuze: k)
+                .navigationTransition(.zoom(sourceID: k.id, in: tekstZoom))
         }
         .navigationDestination(for: RondeKeuze.self) { k in
             DeelnemerRondeScherm(p: k.p, r: k.r)
@@ -289,6 +297,8 @@ struct RondeKop: View {
     let naarOpen: () -> Void
     @State private var toonStatus = false
     @State private var toonUitleg = false
+    @State private var wasOnvolledig = false
+    @State private var netAfgerond = 0
 
     var body: some View {
         let ms = data.wedstrijden(ronde)
@@ -306,19 +316,21 @@ struct RondeKop: View {
                     } label: {
                         HStack(spacing: 8) {
                             IngevuldStipjes(aantal: n, totaal: st.count)
-                            (Text("\(n) van \(st.count)").fontWeight(.bold) + Text(" klaar"))
+                            (Text("\(n) van \(st.count)").fontWeight(.semibold) + Text(" klaar"))
                                 .font(.subheadline)
                                 .lineLimit(1)
-                                .fixedSize()
-                            Spacer(minLength: 2)
+                            Spacer(minLength: 4)
                             Image(systemName: toonStatus ? "chevron.up" : "chevron.right")
-                                .font(.caption.weight(.bold))
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                         }
                         .foregroundStyle(.primary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .background(Color.vlak, in: .capsule)
+                        .contentShape(.capsule)
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(RijKnopStijl(metVlak: false))
                     .accessibilityLabel("\(n) van \(st.count) klaar")
                     .accessibilityHint("Toont wie er al klaar is")
                 } else {
@@ -328,32 +340,29 @@ struct RondeKop: View {
                     Spacer()
                 }
                 if !opSlot {
-                    Button("Uitleg punten", systemImage: "info") { toonUitleg = true }
-                        .labelStyle(.iconOnly)
-                        .font(.subheadline.weight(.semibold))
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.circle)
+                    Button {
+                        toonUitleg = true
+                    } label: {
+                        Image(systemName: "info")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 36, height: 36)
+                            .background(Color.vlak, in: .circle)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(RijKnopStijl(metVlak: false))
+                    .accessibilityLabel("Uitleg punten")
                 }
             }
-            .padding(.top, 6)
-            // tijdens de ronde: Flashscore (`rc-live-row`)
+            .padding(.top, 4)
+            // bij handmatig tussenstanden invullen: kleine hint zonder externe Flashscore-knop
             let alleUitslagen = !ms.isEmpty && ms.allSatisfy { parseScore($0.result) != nil }
-            if opSlot && !alleUitslagen {
-                HStack(spacing: 10) {
-                    Link(destination: URL(string: "https://www.flashscore.nl/voetbal/nederland/tweede-divisie/")!) {
-                        Label("Live volgen op Flashscore", systemImage: "arrow.up.right")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    if ms.contains(where: { data.magTussenstand($0) }) {
-                        Text("Tussenstand bekend? Tik op het potloodje.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
+            if opSlot && !alleUitslagen && ms.contains(where: { data.magTussenstand($0) }) {
+                Text("Tussenstand bekend? Tik op het potloodje bij een wedstrijd.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
             }
             if toonStatus && !open.isEmpty {
                 FlowRegels {
@@ -378,6 +387,31 @@ struct RondeKop: View {
             PuntenUitlegVenster()
                 .presentationDetents([.medium, .large])
         }
+        .onAppear {
+            wasOnvolledig = !echtAfgerond
+        }
+        .onChange(of: ronde) { _, _ in
+            wasOnvolledig = !echtAfgerond
+        }
+        .onChange(of: echtAfgerond) { _, nu in
+            if !nu {
+                wasOnvolledig = true
+            } else if wasOnvolledig {
+                wasOnvolledig = false
+                netAfgerond += 1
+            }
+        }
+    }
+
+    /// Pas echt afgerond als alle open wedstrijden én doelpuntenmakers zijn ingevuld én opgeslagen op de server.
+    private var echtAfgerond: Bool {
+        guard !open.isEmpty, stand.kleur == .green else { return false }
+        let conceptenOpen = open.contains { data.heeftConcept(ronde, $0.id) }
+        if conceptenOpen { return false }
+        switch data.opslag {
+        case .bezig, .fout, .offline, .half: return false
+        default: return true
+        }
     }
 
     static func datums(_ ms: [Wedstrijd]) -> String {
@@ -385,16 +419,21 @@ struct RondeKop: View {
         return a.date == b.date ? Tijd.datumKort(a.date) : "\(Tijd.datumKort(a.date)) – \(Tijd.datumKort(b.date))"
     }
 
-    /// Aftelling (`deadline`): grijs, oranje binnen een dag, rood binnen drie uur; niet meer als alles is ingevuld.
+    /// Aftelling (`deadline`): grijs, oranje binnen een dag, rood binnen drie uur; rustig zodra alles echt is opgeslagen.
     private func aftelling(_ eerste: Double, laatste: Double, opSlot: Bool) -> some View {
         let over = eerste - Tijd.nuMs(data.tik)
-        let klaar = stand.kleur == .green
+        let ingevuld = stand.kleur == .green
+        let klaar = echtAfgerond
         let kleur: Color? = klaar ? nil : over < 3 * 3600e3 ? .red : over < 24 * 3600e3 ? .orange : nil
         let tekst = Tijd.nogTekst(over)
+        let vakKleur: Color = klaar ? .green : (kleur ?? .gray)
+        let vakDekking: Double = klaar ? 0.10 : (kleur == nil ? 0.08 : 0.12)
+        let icoonKleur: Color = klaar ? .green : (kleur ?? .primary)
         return HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "timer")
+            Image(systemName: klaar ? "checkmark.circle.fill" : "timer")
                 .font(.title3)
-                .foregroundStyle(kleur ?? .primary)
+                .foregroundStyle(icoonKleur)
+                .symbolEffect(.bounce, value: netAfgerond)
             VStack(alignment: .leading, spacing: 3) {
                 Text(tekst.prefix(1).uppercased() + tekst.dropFirst())
                     .font(.headline)
@@ -407,11 +446,9 @@ struct RondeKop: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                if klaar {
-                    Label(stand.tekst, systemImage: "checkmark")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.green)
-                        .padding(.top, 6)
+                if ingevuld {
+                    afrondStatus()
+                        .padding(.top, 5)
                 } else {
                     Button {
                         naarOpen()
@@ -419,11 +456,11 @@ struct RondeKop: View {
                         Text("\(stand.tekst) ↓")
                             .font(.footnote.weight(.semibold))
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background((kleur ?? .gray).opacity(0.16), in: .capsule)
-                            .overlay { Capsule().strokeBorder((kleur ?? .gray).opacity(0.3), lineWidth: 1) }
+                            .padding(.vertical, 7)
+                            .background((kleur ?? Color.primary).opacity(0.12), in: .capsule)
+                            .contentShape(.capsule)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RijKnopStijl(metVlak: false))
                     .foregroundStyle(kleur ?? .primary)
                     .padding(.top, 6)
                     .accessibilityHint("Gaat naar het eerste lege vakje")
@@ -432,7 +469,30 @@ struct RondeKop: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background((kleur ?? .gray).opacity(kleur == nil ? 0.09 : 0.13), in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
+        .background(vakKleur.opacity(vakDekking),
+                    in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
+        .animation(.snappy(duration: 0.25), value: klaar)
+    }
+
+    @ViewBuilder
+    private func afrondStatus() -> some View {
+        if echtAfgerond {
+            Label("Alles ingevuld en opgeslagen", systemImage: "checkmark")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.green)
+        } else if case .offline = data.opslag {
+            Label("Alles ingevuld · bewaard op dit toestel", systemImage: "iphone")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.orange)
+        } else if data.opslag.isFout {
+            Label("Opslaan mislukt · probeer het opnieuw", systemImage: "exclamationmark.triangle")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.red)
+        } else {
+            Label("Alles ingevuld · opslaan…", systemImage: "clock")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
     }
 
     /// "za 5 dec · 14:30".
@@ -585,6 +645,7 @@ private struct InvulRij: View {
                 if opgeslagen(h, a) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(.green)
+                        .symbolEffect(.bounce, value: opgeslagen(h, a))
                         .accessibilityLabel("Opgeslagen")
                 }
             }
@@ -636,14 +697,14 @@ private struct InvulRij: View {
             }))
             .keyboardType(.numberPad)
             .multilineTextAlignment(.center)
-            .font(.title3.weight(.semibold).monospacedDigit())
+            .font(.cijfer(.title3, weight: .semibold))
             .frame(width: 46, height: 44)
             .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
             .overlay {
-                if veld.wrappedValue == v {
-                    RoundedRectangle(cornerRadius: KaartHoek.klein, style: .continuous).strokeBorder(Color.poule, lineWidth: 2)
-                }
+                RoundedRectangle(cornerRadius: KaartHoek.klein, style: .continuous)
+                    .strokeBorder(veld.wrappedValue == v ? Color.poule : Color.clear, lineWidth: 2)
             }
+            .animation(.snappy(duration: 0.18), value: veld.wrappedValue == v)
             .sensoryFeedback(.selection, trigger: waarde)
             .focused(veld, equals: v)
             .accessibilityLabel("Doelpunten \(ploeg)")
@@ -777,10 +838,13 @@ private struct RondePunten: View {
                 ForEach(Array(rij.enumerated()), id: \.element.0) { i, x in
                     if i > 0 { Divider() }
                     NavigationLink(value: RondeKeuze(p: x.0, r: ronde)) {
+                        let pos = plek(rij, i)
                         HStack(spacing: 10) {
-                            Text("\(plek(rij, i))")
-                                .font(.headline.monospacedDigit())
+                            Text("\(pos)")
+                                .font(.cijfer(.headline))
+                                .foregroundStyle(PodiumKleur.voor(pos) ?? Color.primary)
                                 .frame(width: 26, alignment: .leading)
+                            Letter(speler: x.0, maat: 24)
                             Text(x.0 == data.ik ? "Jij" : data.naam(x.0))
                                 .fontWeight(x.0 == data.ik ? .semibold : .regular)
                             if winnaars.contains(x.0) {
@@ -788,7 +852,7 @@ private struct RondePunten: View {
                             }
                             Spacer()
                             Text("\(x.1)")
-                                .font(.headline.monospacedDigit())
+                                .font(.cijfer(.headline))
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                         }
                         .padding(.vertical, 6)

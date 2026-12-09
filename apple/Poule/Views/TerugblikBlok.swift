@@ -106,7 +106,7 @@ struct TerugblikBlokWeergave: View {
                     .background(uitgelicht ? Color.poule.opacity(0.12) : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RijKnopStijl(metVlak: !uitgelicht))
             }
         }
     }

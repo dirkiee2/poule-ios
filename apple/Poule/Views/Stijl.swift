@@ -34,6 +34,130 @@ extension Color {
     }
 }
 
+/// Acht duidelijk onderscheidbare kleuren voor deelnemers (grafieken en avatars zonder foto), veilig voor licht en donker.
+enum SpelerKleuren {
+    private nonisolated static let paren: [(UInt32, UInt32)] = [
+        (0x0A66E0, 0x5AA9FF), // blauw
+        (0xD95B00, 0xFF944D), // oranje
+        (0x12804A, 0x3DD68C), // groen
+        (0x7B3FE4, 0xB38BFF), // paars
+        (0xD62E7C, 0xFF70B0), // roze
+        (0x0A7E8C, 0x3BD6DE), // turquoise
+        (0xB87A00, 0xF5C242), // amber/goud
+        (0xC92A2A, 0xFF6B6B), // rood
+    ]
+
+    private nonisolated static func ui(_ v: UInt32) -> UIColor {
+        UIColor(red: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255,
+                blue: CGFloat(v & 0xff) / 255, alpha: 1)
+    }
+
+    nonisolated static let palet: [Color] = paren.map { l, d in
+        Color(UIColor.lichtDonker(ui(l), ui(d)))
+    }
+}
+
+/// Vaste kleur per deelnemer (`pcol`), in licht en donker goed te zien en duidelijk uit elkaar te houden.
+nonisolated func spelerKleur(_ p: String, _ spelers: [String]) -> Color {
+    let i = spelers.firstIndex(of: p) ?? 0
+    return SpelerKleuren.palet[i % SpelerKleuren.palet.count]
+}
+
+/// Subtiele podiumkleuren voor plek 1, 2 en 3 (veilig voor licht en donker).
+enum PodiumKleur {
+    private nonisolated static func ui(_ v: UInt32) -> UIColor {
+        UIColor(red: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255,
+                blue: CGFloat(v & 0xff) / 255, alpha: 1)
+    }
+
+    nonisolated static let goud = Color(UIColor.lichtDonker(ui(0xB88200), ui(0xF5C542)))
+    nonisolated static let zilver = Color(UIColor.lichtDonker(ui(0x6E7681), ui(0xAEBAC7)))
+    nonisolated static let brons = Color(UIColor.lichtDonker(ui(0x9C5A25), ui(0xD98B4C)))
+
+    nonisolated static func voor(_ plek: Int) -> Color? {
+        switch plek {
+        case 1: goud
+        case 2: zilver
+        case 3: brons
+        default: nil
+        }
+    }
+}
+
+extension Font {
+    /// Afgerond systeemlettertype voor grote standen, scores en punten (zoals Apple Sports), met vaste cijferbreedte.
+    static func cijfer(_ stijl: TextStyle, weight: Weight = .bold) -> Font {
+        .system(stijl, design: .rounded, weight: weight).monospacedDigit()
+    }
+}
+
+/// Uniforme speler-chip voor grafieken en overzichten: pilvorm in zowel aan- als uitstand.
+struct SpelerChip: View {
+    let naam: String
+    let kleur: Color?
+    let aan: Bool
+    let actie: () -> Void
+
+    var body: some View {
+        Button(action: actie) {
+            HStack(spacing: 6) {
+                if let kleur {
+                    Circle()
+                        .fill(kleur)
+                        .frame(width: 8, height: 8)
+                        .opacity(aan ? 1 : 0.55)
+                }
+                Text(naam)
+                    .font(.subheadline.weight(aan ? .semibold : .medium))
+                    .foregroundStyle(aan ? Color.primary : Color.secondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(achtergrond, in: .capsule)
+            .overlay {
+                if aan {
+                    Capsule().strokeBorder((kleur ?? Color.poule).opacity(0.45), lineWidth: 1)
+                }
+            }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(RijKnopStijl(metVlak: false))
+        .accessibilityAddTraits(aan ? .isSelected : [])
+    }
+
+    @MainActor
+    private var achtergrond: Color {
+        if !aan { return Color.vlak }
+        return (kleur ?? Color.poule).opacity(0.16)
+    }
+}
+
+/// Rustige laad-contouren in plaats van een kale spinner tijdens het eerste laden.
+struct LaadSkelet: View {
+    var kaarten = 3
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ForEach(0..<kaarten, id: \.self) { i in
+                Kaart {
+                    Text("Tweede Divisie Poule")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(i == 0 ? "Laden van de nieuwste ronde" : "Stand en uitslagen worden opgehaald")
+                        .font(.title3.weight(.bold))
+                    Text("Een momentje, de nieuwste gegevens komen eraan.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .redacted(reason: .placeholder)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Gegevens laden")
+    }
+}
+
 /// Achtergrond van elk scherm: de gegroepeerde systeemachtergrond (zoals Instellingen en Fitness).
 struct PouleAchtergrond: View {
     var body: some View {

@@ -42,16 +42,25 @@ struct SeizoenVerhaal: View {
                     Confetti().ignoresSafeArea()
                 }
             }
-            // tikken: links terug, rechts verder; vasthouden: pauze
-            HStack(spacing: 0) {
-                Color.clear.contentShape(.rect).onTapGesture { stap(-1) }
-                    .frame(maxWidth: .infinity)
-                Color.clear.contentShape(.rect).onTapGesture { stap(1) }
-                    .frame(maxWidth: .infinity)
+            // tikken: links terug, rechts verder; vasthouden: pauze (op het slotscherm blijft de Deel-knop vrij)
+            if dias.indices.contains(i), dias[i].soort != .slot {
+                HStack(spacing: 0) {
+                    Color.clear.contentShape(.rect).onTapGesture { stap(-1) }
+                        .frame(maxWidth: .infinity)
+                    Color.clear.contentShape(.rect).onTapGesture { stap(1) }
+                        .frame(maxWidth: .infinity)
+                }
+                .onLongPressGesture(minimumDuration: 0.25, maximumDistance: 30) {
+                } onPressingChanged: { pauze = $0 }
+                .accessibilityHidden(true)
+            } else if dias.indices.contains(i) {
+                HStack(spacing: 0) {
+                    Color.clear.contentShape(.rect).onTapGesture { stap(-1) }
+                        .frame(width: 64)
+                    Spacer()
+                }
+                .accessibilityHidden(true)
             }
-            .onLongPressGesture(minimumDuration: 0.25, maximumDistance: 30) {
-            } onPressingChanged: { pauze = $0 }
-            .accessibilityHidden(true)
             VStack(spacing: 10) {
                 HStack(spacing: 4) {
                     ForEach(dias.indices, id: \.self) { k in
@@ -76,6 +85,7 @@ struct SeizoenVerhaal: View {
         }
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
+        .sensoryFeedback(.impact(weight: .light), trigger: i)
         .onAppear { if dias.isEmpty { dias = SeizoenDia.maak(data, keuze) } }
         .task { data.volgSeizoen(PouleData.prijzenId(keuze.soort)) }
         .task(id: i) { await loop() }
@@ -147,6 +157,7 @@ struct SeizoenDia: Identifiable {
 }
 
 /// Achtergrond: een woord dat zich herhaalt en langzaam schuift.
+/// Gebruikt `Color.clear.overlay` zodat het brede tekstpatroon nooit de ZStack breder maakt dan het scherm.
 private struct WoordPatroon: View {
     let woord: String
     let beweeg: Bool
@@ -154,25 +165,27 @@ private struct WoordPatroon: View {
 
     var body: some View {
         let rij = Array(repeating: woord.uppercased(), count: 8).joined(separator: " · ")
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(0..<9, id: \.self) { k in
-                Text(rij + " · " + rij)
-                    .font(.system(size: 44, weight: .black))
-                    .lineLimit(1)
-                    .fixedSize()
-                    .offset(x: (k % 2 == 0 ? -1 : 1) * (schuif ? 120 : 0) - 200)
+        Color.clear
+            .overlay {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(0..<9, id: \.self) { k in
+                        Text(rij + " · " + rij)
+                            .font(.system(size: 44, weight: .black))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .offset(x: (k % 2 == 0 ? -1 : 1) * (schuif ? 120 : 0) - 200)
+                    }
+                }
+                .foregroundStyle(.white.opacity(0.07))
+                .rotationEffect(.degrees(-12))
             }
-        }
-        .foregroundStyle(.white.opacity(0.07))
-        .rotationEffect(.degrees(-12))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .onAppear {
-            guard beweeg else { return }
-            withAnimation(.linear(duration: 16).repeatForever(autoreverses: true)) { schuif = true }
-        }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear {
+                guard beweeg else { return }
+                withAnimation(.linear(duration: 16).repeatForever(autoreverses: true)) { schuif = true }
+            }
     }
 }
 
@@ -223,12 +236,18 @@ private struct SeizoenDiaInhoud: View {
     private var N: Int { data.spelers.count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Spacer(minLength: 0)
-            inhoud
-            Spacer(minLength: 0)
+        GeometryReader { g in
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Spacer(minLength: 0)
+                    inhoud
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, minHeight: g.size.height, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func oog(_ t: String) -> some View {
@@ -549,35 +568,57 @@ private struct Confetti: View {
     }
 }
 
-/// Kaart op Thuis (`homeWrapped`).
+/// Kaart op Thuis (`homeWrapped`): opvallende maar smaakvolle verhaal-kaart met kleurverloop.
 struct SeizoenKaart: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
     let soort: String
     let tot: Int
 
+    private var verloop: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color(red: 0.14, green: 0.12, blue: 0.34),
+                Color(red: 0.36, green: 0.15, blue: 0.68),
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
     var body: some View {
         Button {
             nav.seizoen = SeizoenKeuze(p: data.ik, soort: soort, tot: tot)
         } label: {
-            Kaart {
-                HStack(spacing: 14) {
-                    Letter(speler: data.ik, maat: 48)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(soort == "eind" ? "Het seizoen zit erop" : "Halverwege het seizoen")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.poule)
-                        Text(PouleData.seizoenNaam[soort] ?? "Jouw seizoen").font(.headline)
-                        Text("Je punten, je beste ronde, je geluk en je tweelingziel in de poule.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 14) {
+                Letter(speler: data.ik, maat: 48)
+                    .overlay {
+                        Circle().strokeBorder(.white.opacity(0.35), lineWidth: 2)
                     }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Label(soort == "eind" ? "Het seizoen zit erop" : "Halverwege het seizoen", systemImage: "sparkles")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color(red: 0.77, green: 0.94, blue: 0.26))
+                    Text(PouleData.seizoenNaam[soort] ?? "Jouw seizoen")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Text("Je punten, je beste ronde, je geluk en je tweelingziel in de poule.")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.84))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white.opacity(0.75))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .background(verloop, in: .rect(cornerRadius: KaartHoek.buiten, style: .continuous))
+            .contentShape(.rect(cornerRadius: KaartHoek.buiten, style: .continuous))
+            .environment(\.colorScheme, .dark)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl(metVlak: false))
     }
 }

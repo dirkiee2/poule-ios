@@ -22,8 +22,7 @@ struct StandScherm: View {
         ScrollView {
             VStack(spacing: 14) {
                 if !data.geladen {
-                    ProgressView("Stand laden…")
-                        .padding(.top, 80)
+                    LaadSkelet(kaarten: 2)
                 } else {
                     Picker("Onderdeel", selection: $deel) {
                         Text("Klassement").tag(Deel.klassement)
@@ -51,26 +50,18 @@ struct StandScherm: View {
         }
         .pouleAchtergrond()
         .navigationTitle("Stand")
-        .animation(.snappy, value: modus)
+        .animation(.snappy(duration: 0.25), value: modus)
+        .animation(.snappy(duration: 0.25), value: deel)
         .sensoryFeedback(.selection, trigger: modus)
         .sensoryFeedback(.selection, trigger: deel)
     }
 
     @ViewBuilder
     private func klassement(laatste: Int, bezig: [Int], toonLive: Bool) -> some View {
-        if !bezig.isEmpty {
-            Picker("Welke stand", selection: $modus) {
-                Text(data.ietsLive() ? "Live" : "Tussenstand").tag(Modus.live)
-                Text("Officieel").tag(Modus.officieel)
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .frame(maxWidth: .infinity)
-        }
         if toonLive {
-            LiveStandKaart(bezig: bezig, laatste: laatste)
+            LiveStandKaart(bezig: bezig, laatste: laatste, modus: $modus)
         } else {
-            OfficieleStandKaart(laatste: laatste, tot: $tot, bezig: bezig)
+            OfficieleStandKaart(laatste: laatste, tot: $tot, bezig: bezig, modus: $modus)
         }
         MedailleUitleg()
         PuntenPerRonde(tot: tot ?? laatste)
@@ -80,12 +71,29 @@ struct StandScherm: View {
     }
 }
 
+/// Compacte wissel tussen Live/Tussenstand en Officieel in de kop van de klassementskaart (geen dubbele balk erboven).
+private struct StandModusWissel: View {
+    @Binding var modus: StandScherm.Modus
+    let liveLabel: String
+
+    var body: some View {
+        Picker("Welke stand", selection: $modus) {
+            Text(liveLabel).tag(StandScherm.Modus.live)
+            Text("Officieel").tag(StandScherm.Modus.officieel)
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.small)
+        .fixedSize()
+    }
+}
+
 // MARK: - Live / tussenstand
 
 private struct LiveStandKaart: View {
     @Environment(PouleData.self) private var data
     let bezig: [Int]
     let laatste: Int
+    @Binding var modus: StandScherm.Modus
 
     var body: some View {
         let live = data.ietsLive()
@@ -93,15 +101,29 @@ private struct LiveStandKaart: View {
         let plekNu = Dictionary(uniqueKeysWithValues: officieel.map { ($0.p, $0.rank) })
         let rijen = data.stand(tot: 99, extras: true, live: true)
         let rondes = bezig.map(String.init).joined(separator: ", ")
+        let kopTitel = live ? "Als het zo blijft" : "Tussenstand ronde \(rondes)"
+        let liveLabel = live ? "Live" : "Tussenstand"
         Kaart {
-            Text(live ? "Als het zo blijft" : "Tussenstand ronde \(rondes)")
-                .font(.headline)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 8) {
+                    Text(kopTitel).font(.headline).lineLimit(1)
+                    Spacer(minLength: 4)
+                    StandModusWissel(modus: $modus, liveLabel: liveLabel)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(kopTitel).font(.headline)
+                    StandModusWissel(modus: $modus, liveLabel: liveLabel)
+                }
+            }
             Text(uitleg(live: live, rondes: rondes))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 6)
             StandKop(kolommen: ["R" + bezig.map(String.init).joined(separator: "+R")])
-            ForEach(rijen) { x in
+            ForEach(Array(rijen.enumerated()), id: \.element.id) { i, x in
+                if i > 0 && x.p != data.ik && rijen[i - 1].p != data.ik {
+                    Divider().padding(.leading, 32)
+                }
                 StandRegel(rij: x, verschil: (plekNu[x.p] ?? x.rank) - x.rank, toonVerschil: true,
                            kolommen: ["+\(livePunten(x.p))"])
             }
@@ -130,6 +152,7 @@ private struct OfficieleStandKaart: View {
     let laatste: Int
     @Binding var tot: Int?
     let bezig: [Int]
+    @Binding var modus: StandScherm.Modus
 
     var body: some View {
         let eerder = tot.flatMap { $0 < laatste ? $0 : nil }
@@ -137,30 +160,17 @@ private struct OfficieleStandKaart: View {
         let metExtras = eerder == nil && data.heeftExtraPunten
         let rijen = data.stand(tot: na, extras: eerder == nil)
         let vorige = Dictionary(uniqueKeysWithValues: data.stand(tot: na - 1, extras: false).map { ($0.p, $0.rank) })
+        let liveLabel = data.ietsLive() ? "Live" : "Tussenstand"
         Kaart {
-            HStack(alignment: .firstTextBaseline) {
-                if na > 0 {
-                    Menu {
-                        ForEach(data.rondeNummers.filter { $0 <= laatste }.reversed(), id: \.self) { r in
-                            Button("Na ronde \(r)") { tot = r == laatste ? nil : r }
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("Na ronde \(na)")
-                            Image(systemName: "chevron.down")
-                                .font(.footnote.weight(.semibold))
-                        }
-                        .font(.headline)
-                    }
-                    .foregroundStyle(.primary)
-                } else {
-                    Text("Nog geen uitslagen")
-                        .font(.headline)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 8) {
+                    rondeKop(na: na)
+                    Spacer(minLength: 4)
+                    rechtsKop(eerder: eerder, liveLabel: liveLabel)
                 }
-                Spacer()
-                if eerder != nil {
-                    Button("Huidige stand") { tot = nil }
-                        .font(.subheadline)
+                VStack(alignment: .leading, spacing: 8) {
+                    rondeKop(na: na)
+                    rechtsKop(eerder: eerder, liveLabel: liveLabel)
                 }
             }
             if let uitleg = uitleg(eerder: eerder, na: na) {
@@ -170,10 +180,45 @@ private struct OfficieleStandKaart: View {
             }
             Spacer().frame(height: 6)
             StandKop(kolommen: kopjes(na: na, metExtras: metExtras))
-            ForEach(rijen) { x in
+            ForEach(Array(rijen.enumerated()), id: \.element.id) { i, x in
+                if i > 0 && x.p != data.ik && rijen[i - 1].p != data.ik {
+                    Divider().padding(.leading, 32)
+                }
                 StandRegel(rij: x, verschil: (vorige[x.p] ?? x.rank) - x.rank, toonVerschil: na > 1,
                            kolommen: cellen(x, na: na, metExtras: metExtras))
             }
+        }
+    }
+
+    @ViewBuilder
+    private func rondeKop(na: Int) -> some View {
+        if na > 0 {
+            Menu {
+                ForEach(data.rondeNummers.filter { $0 <= laatste }.reversed(), id: \.self) { r in
+                    Button("Na ronde \(r)") { tot = r == laatste ? nil : r }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text("Na ronde \(na)").lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                }
+                .font(.headline)
+            }
+            .foregroundStyle(.primary)
+        } else {
+            Text("Nog geen uitslagen")
+                .font(.headline)
+        }
+    }
+
+    @ViewBuilder
+    private func rechtsKop(eerder: Int?, liveLabel: String) -> some View {
+        if eerder != nil {
+            Button("Huidige stand") { tot = nil }
+                .font(.subheadline)
+        } else if !bezig.isEmpty {
+            StandModusWissel(modus: $modus, liveLabel: liveLabel)
         }
     }
 
@@ -247,39 +292,44 @@ private struct StandRegel: View {
 
     var body: some View {
         let ik = rij.p == data.ik
-        HStack(spacing: 6) {
-            Text("\(rij.rank)")
-                .font(.title3.weight(.bold).monospacedDigit())
-                .frame(width: Maat.plek, alignment: .leading)
-            VerschilLabel(verschil: verschil, tonen: toonVerschil)
-                .frame(width: Maat.verschil, alignment: .leading)
-            Letter(speler: rij.p)
-            Text(data.naam(rij.p))
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-            if rij.medals > 0 {
-                Medaille(aantal: rij.medals)
+        Button { vensters.deelnemer?(rij.p) } label: {
+            HStack(spacing: 6) {
+                Text("\(rij.rank)")
+                    .font(.cijfer(.title3))
+                    .foregroundStyle(PodiumKleur.voor(rij.rank) ?? Color.primary)
+                    .frame(width: Maat.plek, alignment: .leading)
+                VerschilLabel(verschil: verschil, tonen: toonVerschil)
+                    .frame(width: Maat.verschil, alignment: .leading)
+                Letter(speler: rij.p)
+                Text(data.naam(rij.p))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                if rij.medals > 0 {
+                    Medaille(aantal: rij.medals)
+                }
+                Spacer(minLength: 4)
+                ForEach(Array(kolommen.enumerated()), id: \.offset) { _, k in
+                    Text(k)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: Maat.kolom, alignment: .trailing)
+                }
+                Text("\(rij.pts)")
+                    .font(.cijfer(.title3))
+                    .foregroundStyle(.primary)
+                    .frame(width: Maat.totaal, alignment: .trailing)
+                    .contentTransition(.numericText(value: Double(rij.pts)))
+                Image(systemName: "chevron.right")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
             }
-            Spacer(minLength: 4)
-            ForEach(Array(kolommen.enumerated()), id: \.offset) { _, k in
-                Text(k)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: Maat.kolom, alignment: .trailing)
-            }
-            Text("\(rij.pts)")
-                .font(.title3.weight(.bold).monospacedDigit())
-                .frame(width: Maat.totaal, alignment: .trailing)
-                .contentTransition(.numericText())
-            Image(systemName: "chevron.right")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+            .padding(.vertical, 7)
+            .padding(.horizontal, 6)
+            .background(ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+            .contentShape(.rect)
         }
-        .padding(.vertical, 7)
-        .padding(.horizontal, 6)
-        .background(ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
-        .contentShape(.rect)
-        .onTapGesture { vensters.deelnemer?(rij.p) }
+        .buttonStyle(RijKnopStijl(metVlak: !ik))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(toegankelijk)
         .accessibilityAddTraits(.isButton)
@@ -317,13 +367,14 @@ private struct VerschilLabel: View {
     }
 }
 
-/// Rondje met de profielfoto, of anders de eerste letter (`ava` in de webapp).
+/// Rondje met de profielfoto, of anders de eerste letter in de eigen spelerkleur (`ava` in de webapp).
 struct Letter: View {
     @Environment(PouleData.self) private var data
     let speler: String
     var maat: CGFloat = 26
 
     var body: some View {
+        let tint = spelerKleur(speler, data.spelers)
         Group {
             if let img = data.fotoBeeld(speler) {
                 Image(uiImage: img)
@@ -332,10 +383,10 @@ struct Letter: View {
                     .scaledToFill()
             } else {
                 Text(String(data.naam(speler).prefix(1)).uppercased())
-                    .font(.system(size: maat * 0.46, weight: .bold))
-                    .foregroundStyle(Color.poule)
+                    .font(.system(size: maat * 0.46, weight: .bold, design: .rounded))
+                    .foregroundStyle(tint)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.vlak)
+                    .background(tint.opacity(0.18))
             }
         }
         .frame(width: maat, height: maat)
@@ -417,23 +468,36 @@ private struct MedailleUitleg: View {
 private struct PuntenPerRonde: View {
     @Environment(PouleData.self) private var data
     let tot: Int
+    @ScaledMetric(relativeTo: .subheadline) private var rijHoogte: CGFloat = 32
+    @ScaledMetric(relativeTo: .caption) private var kopHoogte: CGFloat = 24
 
     var body: some View {
         let rondes = data.rondeNummers.filter { $0 <= tot && data.rondeHeeftUitslag($0) }
         if !rondes.isEmpty {
             let volgorde = data.stand(tot: tot, extras: false).map(\.p)
             Kaart {
-                Text("Punten per ronde")
-                    .font(.headline)
-                    .padding(.bottom, 4)
+                HStack {
+                    Text("Punten per ronde")
+                        .font(.headline)
+                    Spacer()
+                    if rondes.count > 4 {
+                        Text("Veeg ←")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .padding(.bottom, 4)
                 HStack(alignment: .top, spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(" ").font(.caption).padding(.vertical, 6)
+                        Text(" ").font(.caption).frame(height: kopHoogte)
                         ForEach(volgorde, id: \.self) { p in
-                            Text(p == data.ik ? "Jij" : data.naam(p))
-                                .font(.subheadline.weight(p == data.ik ? .semibold : .regular))
+                            let ik = p == data.ik
+                            Text(ik ? "Jij" : data.naam(p))
+                                .font(.subheadline.weight(ik ? .semibold : .regular))
                                 .lineLimit(1)
-                                .frame(height: 30, alignment: .leading)
+                                .padding(.horizontal, 6)
+                                .frame(maxWidth: .infinity, minHeight: rijHoogte, maxHeight: rijHoogte, alignment: .leading)
+                                .background(ik ? Color.pouleZacht : Color.clear)
                         }
                     }
                     .frame(width: 96, alignment: .leading)
@@ -457,16 +521,19 @@ private struct PuntenPerRonde: View {
             Text("R\(r)")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
-                .padding(.vertical, 6)
+                .frame(height: kopHoogte)
             ForEach(volgorde, id: \.self) { p in
+                let ik = p == data.ik
                 HStack(spacing: 3) {
                     if winnaars.contains(p) {
                         Circle().fill(PuntenBol.goud).frame(width: 7, height: 7)
                     }
                     Text("\(data.rondePunten(r, p, live: false))")
-                        .font(.subheadline.monospacedDigit())
+                        .font(.subheadline.weight(ik ? .semibold : .regular).monospacedDigit())
+                        .lineLimit(1)
                 }
-                .frame(height: 30)
+                .frame(maxWidth: .infinity, minHeight: rijHoogte, maxHeight: rijHoogte)
+                .background(ik ? Color.pouleZacht : Color.clear)
             }
         }
         .frame(width: 48)

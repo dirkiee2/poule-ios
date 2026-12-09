@@ -19,8 +19,7 @@ struct CompetitieScherm: View {
                 }
                 .pickerStyle(.segmented)
                 if !data.geladen {
-                    ProgressView("Laden…")
-                        .padding(.top, 80)
+                    LaadSkelet(kaarten: 2)
                 } else {
                     switch weergave {
                     case .clubs: ClubStand()
@@ -34,6 +33,7 @@ struct CompetitieScherm: View {
         }
         .pouleAchtergrond()
         .navigationTitle("Competitie")
+        .animation(.snappy(duration: 0.25), value: weergave)
         .task { data.volgSeizoen("topscorers") }
     }
 }
@@ -58,24 +58,15 @@ private struct ClubStand: View {
             }
             .padding(.horizontal, 4)
             .padding(.top, 4)
-            HStack {
-                Picker("Soort stand", selection: $soort) {
-                    Text("Totaal").tag(PouleData.StandSoort.totaal)
-                    Text("Thuis").tag(PouleData.StandSoort.thuis)
-                    Text("Uit").tag(PouleData.StandSoort.uit)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    soortPicker
+                    Spacer(minLength: 8)
+                    if ietsLive { liveKnop }
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                Spacer(minLength: 8)
-                if ietsLive {
-                    Toggle(isOn: $live.animation(.snappy)) {
-                        Label("Live", systemImage: "dot.radiowaves.left.and.right")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .toggleStyle(.button)
-                    .buttonBorderShape(.capsule)
-                    .accessibilityLabel("Live stand")
-                    .accessibilityHint("Wisselt tussen de stand met en zonder de wedstrijden die nu bezig zijn")
+                VStack(alignment: .leading, spacing: 8) {
+                    soortPicker
+                    if ietsLive { liveKnop }
                 }
             }
             if metLive {
@@ -98,6 +89,47 @@ private struct ClubStand: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
         }
+        .animation(.snappy(duration: 0.25), value: soort)
+    }
+
+    private var soortPicker: some View {
+        Picker("Soort stand", selection: $soort) {
+            Text("Totaal").tag(PouleData.StandSoort.totaal)
+            Text("Thuis").tag(PouleData.StandSoort.thuis)
+            Text("Uit").tag(PouleData.StandSoort.uit)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+    }
+
+    /// Rood met pulserend stipje wanneer live aanstaat, zodat live overal in de app dezelfde kleurtaal heeft.
+    private var liveKnop: some View {
+        Button {
+            withAnimation(.snappy) { live.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                if live {
+                    LiveStipje(maat: 7)
+                } else {
+                    Circle().fill(Color.secondary.opacity(0.45)).frame(width: 7, height: 7)
+                }
+                Text("Live")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .foregroundStyle(live ? Color.red : Color.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(live ? Color.red.opacity(0.14) : Color.vlak, in: .capsule)
+            .overlay {
+                if live { Capsule().strokeBorder(Color.red.opacity(0.35), lineWidth: 1) }
+            }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(RijKnopStijl(metVlak: false))
+        .accessibilityLabel("Live stand")
+        .accessibilityValue(live ? "aan" : "uit")
+        .accessibilityAddTraits(live ? .isSelected : [])
+        .accessibilityHint("Wisselt tussen de stand met en zonder de wedstrijden die nu bezig zijn")
     }
 
     private var titel: String {
@@ -119,9 +151,10 @@ private struct ClubStand: View {
 }
 
 private enum ClubMaat {
-    static let plek: CGFloat = 26
-    static let getal: CGFloat = 28
-    static let saldo: CGFloat = 34
+    static let plek: CGFloat = 24
+    static let getal: CGFloat = 24
+    static let saldo: CGFloat = 32
+    static let punten: CGFloat = 30
     static let pijl: CGFloat = 8
 }
 
@@ -133,7 +166,7 @@ private struct ClubKop: View {
             Spacer()
             Text("GS").frame(width: ClubMaat.getal, alignment: .trailing)
             Text("DS").frame(width: ClubMaat.saldo, alignment: .trailing)
-            Text("Ptn").frame(width: ClubMaat.getal, alignment: .trailing)
+            Text("Ptn").frame(width: ClubMaat.punten, alignment: .trailing)
             Color.clear.frame(width: ClubMaat.pijl, height: 1)
         }
         .font(.caption.weight(.medium))
@@ -172,54 +205,61 @@ private struct ClubRegel: View {
     let verschil: Int
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text("\(rij.pos)")
-                .font(.title3.weight(.bold).monospacedDigit())
-                .frame(width: ClubMaat.plek, alignment: .leading)
-            ClubLogo(club: rij.club, maat: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
-                    Text(rij.club)
-                        .font(.subheadline)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
-                    if rij.live { LivePil() }
-                }
-                HStack(spacing: 6) {
-                    VormBolletjes(vorm: Array(rij.vorm.suffix(5)))
-                    if verschil > 0 {
-                        Text("▲\(verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.green)
-                    } else if verschil < 0 {
-                        Text("▼\(-verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.red)
+        Button { vensters.club(rij.club) } label: {
+            HStack(spacing: 6) {
+                Text("\(rij.pos)")
+                    .font(.cijfer(.title3))
+                    .foregroundStyle(rij.pos == 1 ? PodiumKleur.goud : Color.primary)
+                    .frame(width: ClubMaat.plek, alignment: .leading)
+                ClubLogo(club: rij.club, maat: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(rij.club)
+                            .font(.subheadline.weight(rij.pos == 1 ? .semibold : .regular))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.85)
+                        if rij.live { LivePil() }
+                    }
+                    HStack(spacing: 6) {
+                        VormBolletjes(vorm: Array(rij.vorm.suffix(5)))
+                        if verschil > 0 {
+                            Text("▲\(verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.green)
+                        } else if verschil < 0 {
+                            Text("▼\(-verschil)").font(.caption2.weight(.semibold)).foregroundStyle(.red)
+                        }
                     }
                 }
+                Spacer(minLength: 2)
+                Text("\(rij.gs)")
+                    .foregroundStyle(.primary)
+                    .frame(width: ClubMaat.getal, alignment: .trailing)
+                Text(saldoTekst)
+                    .font(.caption.monospacedDigit())
+                    .frame(width: ClubMaat.saldo, alignment: .trailing)
+                    .foregroundStyle(.secondary)
+                Text("\(rij.pts)")
+                    .font(.cijfer(.title3))
+                    .foregroundStyle(.primary)
+                    .frame(width: ClubMaat.punten, alignment: .trailing)
+                    .contentTransition(.numericText(value: Double(rij.pts)))
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.tertiary)
+                    .frame(width: ClubMaat.pijl)
             }
-            Spacer(minLength: 2)
-            Text("\(rij.gs)")
-                .frame(width: ClubMaat.getal, alignment: .trailing)
-            Text(saldoTekst)
-                .font(.caption.monospacedDigit())
-                .frame(width: ClubMaat.saldo, alignment: .trailing)
-                .foregroundStyle(.secondary)
-            Text("\(rij.pts)")
-                .font(.title3.weight(.bold).monospacedDigit())
-                .frame(width: ClubMaat.getal, alignment: .trailing)
-            Image(systemName: "chevron.right")
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(.tertiary)
-                .frame(width: ClubMaat.pijl)
-        }
-        .font(.subheadline.monospacedDigit())
-        .padding(.vertical, 7)
-        .padding(.horizontal, 6)
-        .background(rij.pos == 1 ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 8))
-        .overlay(alignment: .leading) {
-            if rij.live {
-                RoundedRectangle(cornerRadius: 1.5).fill(Color.red.opacity(0.75)).frame(width: 3).padding(.vertical, 2)
+            .font(.subheadline.monospacedDigit())
+            .padding(.vertical, 7)
+            .padding(.horizontal, 6)
+            .background(rij.pos == 1 ? Color.pouleZacht : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+            .overlay(alignment: .leading) {
+                if rij.live {
+                    RoundedRectangle(cornerRadius: 1.5).fill(Color.red.opacity(0.75)).frame(width: 3).padding(.vertical, 2)
+                }
             }
+            .contentShape(.rect)
         }
-        .contentShape(.rect)
-        .onTapGesture { vensters.club(rij.club) }
+        .buttonStyle(RijKnopStijl(metVlak: rij.pos != 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(toegankelijk)
         .accessibilityAddTraits(.isButton)
@@ -381,51 +421,57 @@ private struct TopRegel: View {
 
     var body: some View {
         let mijn = door.contains(data.ik)
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text("\(rij.plek)")
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .frame(width: 24, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(rij.naam)
-                    .font(.subheadline.weight(.semibold))
-                HStack(spacing: 5) {
-                    ClubLogo(club: rij.club, maat: 16)
-                    Text(rij.club)
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                if !door.isEmpty {
+        Button { vensters.speler(rij.club, rij.naam) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(rij.plek)")
+                    .font(.cijfer(.subheadline, weight: .semibold))
+                    .foregroundStyle(PodiumKleur.voor(rij.plek) ?? Color.primary)
+                    .frame(width: 24, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(rij.naam)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
                     HStack(spacing: 5) {
-                        Text("Voorspeld door")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(Color.poule)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(Color.pouleZacht, in: .capsule)
-                        Text(door.map { naam($0) }.joined(separator: ", "))
-                            .font(.caption)
+                        ClubLogo(club: rij.club, maat: 16)
+                        Text(rij.club)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    if !door.isEmpty {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Image(systemName: "star.fill")
+                                .font(.caption2)
+                                .foregroundStyle(Color.poule)
+                            Text(door.map { naam($0) }.joined(separator: ", "))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(Color.poule)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.top, 1)
                     }
                 }
+                Spacer(minLength: 4)
+                Text("\(rij.goals)")
+                    .font(.cijfer(.subheadline))
+                    .foregroundStyle(.primary)
+                    .frame(width: 44, alignment: .trailing)
+                Text("\(rij.assists)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 50, alignment: .trailing)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary).frame(width: 10)
             }
-            Spacer(minLength: 4)
-            Text("\(rij.goals)")
-                .font(.subheadline.weight(.bold).monospacedDigit())
-                .frame(width: 44, alignment: .trailing)
-            Text("\(rij.assists)")
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(width: 50, alignment: .trailing)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary).frame(width: 10)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 6)
+            .background(mijn ? Color.pouleZacht : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+            .contentShape(.rect)
         }
-        .padding(.vertical, 5)
-        .padding(.horizontal, 4)
-        .background(mijn ? Color.pouleZacht : .clear, in: .rect(cornerRadius: 8))
-        .contentShape(.rect)
-        .onTapGesture { vensters.speler(rij.club, rij.naam) }
+        .buttonStyle(RijKnopStijl(metVlak: !mijn))
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { vensters.speler(rij.club, rij.naam) }
-        .accessibilityLabel("Plek \(rij.plek), \(rij.naam), \(rij.club), \(rij.goals) goals, \(rij.assists) assists")
+        .accessibilityLabel("Plek \(rij.plek), \(rij.naam), \(rij.club), \(rij.goals) goals, \(rij.assists) assists"
+                            + (door.isEmpty ? "" : ", voorspeld door \(door.map { naam($0) }.joined(separator: ", "))"))
     }
 
     private func naam(_ p: String) -> String { p == data.ik ? "jou" : data.naam(p) }
@@ -451,10 +497,19 @@ private struct ExtraVoorspellingen: View {
             }
             .padding(.horizontal, 4)
             .padding(.top, 4)
+            let spelerVolgorde: [String] = data.spelers.contains(data.ik)
+                ? [data.ik] + data.spelers.filter { $0 != data.ik }
+                : data.spelers
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    ForEach(data.spelers, id: \.self) { p in
-                        spelerKnop(p, gekozen: p == sel)
+                    ForEach(spelerVolgorde, id: \.self) { p in
+                        SpelerChip(
+                            naam: p == data.ik ? "Jij" : data.naam(p),
+                            kleur: spelerKleur(p, data.spelers),
+                            aan: p == sel
+                        ) {
+                            gekozen = p
+                        }
                     }
                 }
                 .padding(.horizontal, 2)
@@ -468,16 +523,6 @@ private struct ExtraVoorspellingen: View {
             }
         }
         .animation(.snappy, value: sel)
-    }
-
-    @ViewBuilder
-    private func spelerKnop(_ p: String, gekozen isGekozen: Bool) -> some View {
-        let label = p == data.ik ? "Jij" : data.naam(p)
-        Toggle(isOn: Binding(get: { isGekozen }, set: { _ in gekozen = p })) {
-            Text(label).font(.subheadline.weight(.semibold))
-        }
-        .toggleStyle(.button)
-        .buttonBorderShape(.capsule)
     }
 
     private func uitleg(definitief: Bool, vergelijk: Bool) -> String {
@@ -502,13 +547,14 @@ private struct ExtraPunten: View {
         // gekleurd blokje met de punten (`ex-pts` in de webapp)
         VStack(spacing: 0) {
             Text("\(punten)")
-                .font(.title.weight(.bold).monospacedDigit())
+                .font(.cijfer(.title))
+                .contentTransition(.numericText(value: Double(punten)))
             Text(onder.uppercased())
                 .font(.caption2.weight(.semibold))
         }
         .foregroundStyle(punten > 0 ? (goud ? Color(red: 0.23, green: 0.16, blue: 0) : Color.white) : Color.secondary)
         .frame(minWidth: 58, minHeight: 58)
-        .background(achter, in: .rect(cornerRadius: 12))
+        .background(achter, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private var achter: Color {
@@ -727,7 +773,7 @@ private struct ExtraOverzicht: View {
                 .padding(.bottom, 4)
             ForEach(rijen, id: \.p) { x in
                 Button { kies(x.p) } label: { regel(x) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RijKnopStijl(metVlak: x.p != gekozen))
             }
         }
     }

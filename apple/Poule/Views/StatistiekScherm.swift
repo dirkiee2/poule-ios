@@ -7,6 +7,7 @@ struct StatistiekenDeel: View {
     @Environment(PouleData.self) private var data
     @State private var modus: GrafiekModus = .plek
     @State private var aan: Set<String> = []
+    @State private var gekozenRonde: Int?
 
     enum GrafiekModus: Hashable { case plek, punten }
 
@@ -16,39 +17,48 @@ struct StatistiekenDeel: View {
             Kaart { Text("Nog geen uitslagen, dus nog geen statistieken.").foregroundStyle(.secondary) }
         } else {
             let volgorde = data.stand(tot: 99, extras: false).map(\.p)
+            let chipVolgorde: [String] = data.spelers.contains(data.ik)
+                ? [data.ik] + volgorde.filter { $0 != data.ik }
+                : volgorde
             let gekozen = aan.isEmpty ? Set([data.spelers.contains(data.ik) ? data.ik : (volgorde.first ?? "")]) : aan
             Kaart {
-                Bovenkop(tekst: "Verloop")
-                Text(modus == .plek ? "Positie per ronde" : "Punten per ronde")
-                    .font(.title2.weight(.bold))
-                Picker("Grafiek", selection: $modus) {
-                    Text("Positie").tag(GrafiekModus.plek)
-                    Text("Punten").tag(GrafiekModus.punten)
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Bovenkop(tekst: "Verloop")
+                        Text(modus == .plek ? "Positie per ronde" : "Punten per ronde")
+                            .font(.title2.weight(.bold))
+                    }
+                    Spacer(minLength: 8)
+                    Picker("Grafiek", selection: $modus) {
+                        Text("Positie").tag(GrafiekModus.plek)
+                        Text("Punten").tag(GrafiekModus.punten)
+                    }
+                    .pickerStyle(.segmented)
+                    .controlSize(.small)
+                    .fixedSize()
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .padding(.vertical, 4)
-                SpelerKeuzes(volgorde: volgorde, gekozen: gekozen) { p in
+                SpelerKeuzes(volgorde: chipVolgorde, gekozen: gekozen) { p in
                     var s = gekozen
                     if s.contains(p) { if s.count > 1 { s.remove(p) } } else { s.insert(p) }
                     aan = s
                 }
-                VerloopGrafiek(modus: modus, gekozen: gekozen, volgorde: volgorde)
+                VerloopGrafiek(modus: modus, gekozen: gekozen, volgorde: chipVolgorde, gekozenRonde: $gekozenRonde)
             }
             Kaart {
-                Text("Per speler").font(.title3.weight(.bold))
-                Text("Alleen bevestigde uitslagen.").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Per speler").font(.title3.weight(.bold))
+                        Text("Alleen bevestigde uitslagen.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("Veeg →")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
                 SpelerTabel(st: st, volgorde: volgorde)
             }
         }
     }
-}
-
-/// Vaste kleur per deelnemer (`pcol`), in licht en donker goed te zien.
-func spelerKleur(_ p: String, _ spelers: [String]) -> Color {
-    let kleuren: [Color] = [.blue, .orange, .green, .yellow, .pink, Color(red: 0, green: 0.5, blue: 0), .indigo, .red]
-    let i = spelers.firstIndex(of: p) ?? 0
-    return kleuren[i % kleuren.count]
 }
 
 private struct SpelerKeuzes: View {
@@ -61,19 +71,16 @@ private struct SpelerKeuzes: View {
         ScrollView(.horizontal) {
             HStack(spacing: 6) {
                 ForEach(volgorde, id: \.self) { p in
-                    let on = gekozen.contains(p)
-                    Toggle(isOn: Binding(get: { on }, set: { _ in wissel(p) })) {
-                        HStack(spacing: 6) {
-                            Circle().fill(spelerKleur(p, data.spelers)).frame(width: 9, height: 9)
-                            Text(p == data.ik ? "Jij" : data.naam(p))
-                                .font(.caption.weight(.semibold))
-                        }
+                    SpelerChip(
+                        naam: p == data.ik ? "Jij" : data.naam(p),
+                        kleur: spelerKleur(p, data.spelers),
+                        aan: gekozen.contains(p)
+                    ) {
+                        wissel(p)
                     }
-                    .toggleStyle(.button)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
                 }
             }
+            .padding(.vertical, 2)
         }
         .scrollIndicators(.hidden)
     }
@@ -84,6 +91,8 @@ private struct VerloopGrafiek: View {
     let modus: StatistiekenDeel.GrafiekModus
     let gekozen: Set<String>
     let volgorde: [String]
+    @Binding var gekozenRonde: Int?
+    @State private var sleepRonde: Int?
 
     var body: some View {
         let punten = data.verloop()
@@ -93,52 +102,175 @@ private struct VerloopGrafiek: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         } else {
-            // eerst de uitgezette spelers (grijs), dan de gekozen erbovenop
+            let actief: Int? = (sleepRonde ?? gekozenRonde).flatMap { dichtstbij($0, in: rondes) }
             let lijst = punten.sorted { a, b in (gekozen.contains(a.p) ? 1 : 0) < (gekozen.contains(b.p) ? 1 : 0) }
-            Chart(lijst) { x in
-                if gekozen.contains(x.p) {
-                    LineMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)),
-                             series: .value("Speler", x.p))
-                        .foregroundStyle(by: .value("Speler", x.p))
-                        .lineStyle(StrokeStyle(lineWidth: 2.5))
-                        .interpolationMethod(.linear)
-                } else {
-                    // de anderen grijs op de achtergrond, zoals in de webapp
-                    LineMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)),
-                             series: .value("Speler", x.p))
-                        .foregroundStyle(Color.gray.opacity(0.3))
-                        .lineStyle(StrokeStyle(lineWidth: 1))
-                        .interpolationMethod(.linear)
-                }
-                if gekozen.contains(x.p) {
-                    PointMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)))
-                        .foregroundStyle(by: .value("Speler", x.p))
-                        .symbolSize(30)
-                }
-            }
-            .chartForegroundStyleScale(domain: data.spelers, range: data.spelers.map { spelerKleur($0, data.spelers) })
-            .chartLegend(.hidden)
-            .chartXAxis {
-                AxisMarks(values: rondes) { v in
-                    AxisGridLine()
-                    AxisValueLabel(anchor: .top, collisionResolution: .disabled) { if let r = v.as(Int.self) { Text("R\(r)") } }
-                }
-            }
-            .chartYAxis {
-                if modus == .plek {
-                    AxisMarks(position: .leading, values: plekWaarden) { v in
-                        AxisGridLine()
-                        AxisValueLabel { if let n = v.as(Int.self) { Text("\(-n)") } }
+            let uitgelicht = punten.filter { gekozen.contains($0.p) }
+            let achtergrond = punten.filter { !gekozen.contains($0.p) }
+            let toonVlak = modus == .punten && gekozen.count == 1
+            let xLabels = asRondes(rondes)
+
+            VStack(alignment: .leading, spacing: 8) {
+                leesBalk(actief: actief, punten: punten, laatste: rondes.last ?? 1)
+                Chart {
+                    achtergrondLijnen(achtergrond)
+                    if toonVlak {
+                        vlakOnder(uitgelicht)
                     }
+                    gekozenLijnen(uitgelicht, actief: actief)
+                    if let actief {
+                        RuleMark(x: .value("Gekozen", actief))
+                            .foregroundStyle(Color.secondary.opacity(0.45))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    }
+                }
+                .chartForegroundStyleScale(domain: data.spelers, range: data.spelers.map { spelerKleur($0, data.spelers) })
+                .chartLegend(.hidden)
+                .chartXAxis {
+                    AxisMarks(values: xLabels) { v in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                            .foregroundStyle(Color.secondary.opacity(0.18))
+                        AxisValueLabel(anchor: .top, collisionResolution: .disabled) {
+                            if let r = v.as(Int.self) { Text("R\(r)").font(.caption2) }
+                        }
+                    }
+                }
+                .chartYAxis {
+                    if modus == .plek {
+                        AxisMarks(position: .leading, values: plekWaarden) { v in
+                            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                                .foregroundStyle(Color.secondary.opacity(0.22))
+                            AxisValueLabel { if let n = v.as(Int.self) { Text("\(-n)").font(.caption2) } }
+                        }
+                    } else {
+                        AxisMarks(position: .leading) { v in
+                            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                                .foregroundStyle(Color.secondary.opacity(0.22))
+                            AxisValueLabel { if let n = v.as(Int.self) { Text("\(n)").font(.caption2) } }
+                        }
+                    }
+                }
+                .chartXScale(domain: (rondes.first ?? 0)...(rondes.last ?? 1), range: .plotDimension(padding: 14))
+                .chartYScale(domain: modus == .plek ? plekDomein : puntDomein(lijst), range: .plotDimension(padding: 8))
+                .chartXSelection(value: $sleepRonde)
+                .frame(height: 250)
+                .animation(.snappy(duration: 0.25), value: modus)
+                .animation(.snappy(duration: 0.25), value: gekozen)
+                .onChange(of: sleepRonde) { _, nieuw in
+                    if let nieuw, let r = dichtstbij(nieuw, in: rondes) {
+                        gekozenRonde = r
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: actief)
+                .accessibilityLabel(modus == .plek ? "Grafiek van de positie per ronde" : "Grafiek van de punten per ronde")
+            }
+        }
+    }
+
+    @ChartContentBuilder
+    private func achtergrondLijnen(_ punten: [PouleData.VerloopPunt]) -> some ChartContent {
+        let methode: InterpolationMethod = modus == .plek ? .linear : .monotone
+        ForEach(punten) { x in
+            LineMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)),
+                     series: .value("Speler", x.p))
+                .foregroundStyle(Color.gray.opacity(0.24))
+                .lineStyle(StrokeStyle(lineWidth: 1))
+                .interpolationMethod(methode)
+        }
+    }
+
+    @ChartContentBuilder
+    private func vlakOnder(_ punten: [PouleData.VerloopPunt]) -> some ChartContent {
+        if let eerste = punten.first {
+            let k = spelerKleur(eerste.p, data.spelers)
+            ForEach(punten) { x in
+                AreaMark(x: .value("Ronde", x.r), y: .value("Punten", waarde(x)))
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(
+                        LinearGradient(colors: [k.opacity(0.22), k.opacity(0.0)],
+                                       startPoint: .top, endPoint: .bottom)
+                    )
+            }
+        }
+    }
+
+    @ChartContentBuilder
+    private func gekozenLijnen(_ punten: [PouleData.VerloopPunt], actief: Int?) -> some ChartContent {
+        // Posities blijven rechte lijnen (discrete momentopnames per ronde); punten mogen vloeiend meebewegen.
+        let methode: InterpolationMethod = modus == .plek ? .linear : .monotone
+        ForEach(punten) { x in
+            LineMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)),
+                     series: .value("Speler", x.p))
+                .foregroundStyle(by: .value("Speler", x.p))
+                .lineStyle(StrokeStyle(lineWidth: x.p == data.ik ? 3 : 2.2))
+                .interpolationMethod(methode)
+            PointMark(x: .value("Ronde", x.r), y: .value(modus == .plek ? "Positie" : "Punten", waarde(x)))
+                .foregroundStyle(by: .value("Speler", x.p))
+                .symbolSize(x.r == actief ? 70 : (x.p == data.ik ? 34 : 24))
+        }
+    }
+
+    private struct LeesWaarde: Identifiable {
+        let id: String
+        let pt: PouleData.VerloopPunt
+    }
+
+    @ViewBuilder
+    private func leesBalk(actief: Int?, punten: [PouleData.VerloopPunt], laatste: Int) -> some View {
+        let toonRonde = actief ?? laatste
+        let waarden: [LeesWaarde] = volgorde.filter { gekozen.contains($0) }.compactMap { p in
+            guard let pt = punten.first(where: { $0.r == toonRonde && $0.p == p }) else { return nil }
+            return LeesWaarde(id: p, pt: pt)
+        }
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(actief == nil ? "Stand na ronde \(toonRonde)" : "Ronde \(toonRonde)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(actief == nil ? Color.secondary : Color.primary)
+                Spacer()
+                if actief != nil {
+                    Button("Laatste") { gekozenRonde = nil }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.borderless)
                 } else {
-                    AxisMarks(position: .leading)
+                    Text("Sleep voor details")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
                 }
             }
-            .chartXScale(domain: (rondes.first ?? 0)...(rondes.last ?? 1), range: .plotDimension(padding: 14))
-            .chartYScale(domain: modus == .plek ? plekDomein : puntDomein(punten), range: .plotDimension(padding: 6))
-            .frame(height: 260)
-            .accessibilityLabel(modus == .plek ? "Grafiek van de positie per ronde" : "Grafiek van de punten per ronde")
+            if !waarden.isEmpty {
+                FlowRegels(ruimte: 10) {
+                    ForEach(waarden) { item in
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(spelerKleur(item.id, data.spelers))
+                                .frame(width: 7, height: 7)
+                            Text(item.id == data.ik ? "Jij" : data.naam(item.id))
+                                .font(.caption.weight(.semibold))
+                            Text(modus == .plek ? "\(item.pt.plek)e" : "\(item.pt.pts) pt")
+                                .font(.cijfer(.caption, weight: .bold))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+    }
+
+    private func dichtstbij(_ r: Int, in rondes: [Int]) -> Int? {
+        rondes.min { abs($0 - r) < abs($1 - r) }
+    }
+
+    /// Hooguit 7 rondelabels op de X-as, zodat ze ook later in het seizoen nooit op elkaar botsen.
+    private func asRondes(_ rondes: [Int]) -> [Int] {
+        guard rondes.count > 7 else { return rondes }
+        let stap = max(1, Int((Double(rondes.count - 1) / 5.0).rounded()))
+        var uit = stride(from: 0, to: rondes.count, by: stap).map { rondes[$0] }
+        if let laatste = rondes.last, uit.last != laatste { uit.append(laatste) }
+        return uit
     }
 
     /// Positie 1 bovenaan: we tekenen min de positie en zetten het minteken weer weg in de labels.
@@ -158,29 +290,55 @@ private struct SpelerTabel: View {
     @Environment(PouleData.self) private var data
     let st: PouleData.Statistieken
     let volgorde: [String]
+    @ScaledMetric(relativeTo: .subheadline) private var rijHoogte: CGFloat = 32
+    @ScaledMetric(relativeTo: .caption) private var kopHoogte: CGFloat = 24
 
-    private let kolommen: [(String, CGFloat)] = [("Exact", 46), ("Toto", 46), ("WvdD", 46), ("Solo", 40),
-                                                  ("Beste", 58), ("Slechtste", 66), ("Gelijk", 46), ("Goals/vsp", 70)]
+    private let kolommen: [(String, CGFloat)] = [("Exact", 48), ("Toto", 48), ("WvdD", 48), ("Solo", 42),
+                                                  ("Beste", 64), ("Slechtste", 68), ("Gelijk", 48), ("Goals/vsp", 72)]
 
     var body: some View {
-        ScrollView(.horizontal) {
-            Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 8) {
-                GridRow {
-                    Text("Speler").gridColumnAlignment(.leading)
-                    ForEach(Array(kolommen.enumerated()), id: \.offset) { _, k in
-                        Text(k.0).frame(minWidth: k.1, alignment: .trailing)
-                    }
-                }
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 0) {
+            // Vastgezette spelerskolom links met exact dezelfde meeschalende rijhoogte als de cijferkolommen rechts.
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Speler")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: kopHoogte, maxHeight: kopHoogte, alignment: .leading)
                 Divider()
                 ForEach(volgorde, id: \.self) { p in
-                    rij(p, st.spelers[p] ?? PouleData.SpelerStat())
+                    let ik = p == data.ik
+                    Text(ik ? "Jij" : data.naam(p))
+                        .font(.subheadline.weight(ik ? .bold : .semibold))
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity, minHeight: rijHoogte, maxHeight: rijHoogte, alignment: .leading)
+                        .background(ik ? Color.pouleZacht : Color.clear)
                 }
             }
-            .padding(.vertical, 4)
+            .frame(width: 96, alignment: .leading)
+            ScrollView(.horizontal) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 10) {
+                        ForEach(Array(kolommen.enumerated()), id: \.offset) { _, k in
+                            Text(k.0)
+                                .frame(width: k.1, alignment: .trailing)
+                                .lineLimit(1)
+                        }
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .frame(minHeight: kopHoogte, maxHeight: kopHoogte)
+                    Divider()
+                    ForEach(volgorde, id: \.self) { p in
+                        rij(p, st.spelers[p] ?? PouleData.SpelerStat())
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
+        .padding(.vertical, 4)
     }
 
     private func rij(_ p: String, _ q: PouleData.SpelerStat) -> some View {
@@ -191,14 +349,17 @@ private struct SpelerTabel: View {
             q.slechtste.map { "\($0.v) · R\($0.r)" } ?? "–",
             "\(q.gelijk)", q.n > 0 ? komma(Double(q.goals) / Double(q.n)) : "–",
         ]
-        return GridRow {
-            Text(ik ? "Jij" : data.naam(p))
-                .font(.subheadline.weight(ik ? .bold : .semibold))
-                .lineLimit(1)
-            ForEach(Array(cellen.enumerated()), id: \.offset) { _, c in
-                Text(c).font(.subheadline.monospacedDigit())
+        return HStack(spacing: 10) {
+            ForEach(Array(cellen.enumerated()), id: \.offset) { i, c in
+                Text(c)
+                    .font(.subheadline.weight(ik ? .semibold : .regular).monospacedDigit())
+                    .lineLimit(1)
+                    .frame(width: kolommen[i].1, alignment: .trailing)
             }
         }
+        .padding(.horizontal, 6)
+        .frame(minHeight: rijHoogte, maxHeight: rijHoogte)
+        .background(ik ? Color.pouleZacht : Color.clear)
     }
 }
 
@@ -269,26 +430,53 @@ private struct WeetjeKaart: View {
     let w: PouleData.Weetje
 
     var body: some View {
+        let icoon = symbool(w.titel)
         Button { vensters.deelnemer?(w.p) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(w.titel.uppercased())
-                    .font(.caption2.weight(.semibold))
-                    .tracking(0.6)
-                    .foregroundStyle(.secondary)
-                Text(w.p == data.ik ? "Jij" : data.naam(w.p))
-                    .font(.title2.weight(.bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: icoon.naam)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(icoon.kleur)
+                    Text(w.titel.uppercased())
+                        .font(.caption2.weight(.semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                HStack(spacing: 7) {
+                    Letter(speler: w.p, maat: 24)
+                    Text(w.p == data.ik ? "Jij" : data.naam(w.p))
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
                 Text(w.tekst)
                     .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
-            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+            .padding(14)
             .kaartStijl()
+            .contentShape(.rect(cornerRadius: KaartHoek.buiten, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl(metVlak: false))
+    }
+
+    @MainActor
+    private func symbool(_ titel: String) -> (naam: String, kleur: Color) {
+        switch titel {
+        case "Het Orakel": ("sparkles", PodiumKleur.goud)
+        case "Toto-koning": ("crown.fill", .orange)
+        case "Eigen koers": ("safari.fill", .blue)
+        case "WvdD-expert": ("star.fill", Color.poule)
+        case "Optimist": ("sun.max.fill", .orange)
+        case "Realist": ("equal.circle.fill", .teal)
+        default: ("rosette", Color.poule)
+        }
     }
 }
 

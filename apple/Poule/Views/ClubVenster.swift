@@ -147,6 +147,7 @@ struct ClubVenster: View {
             }
             .pouleAchtergrond()
             .scrollTitel(club)
+            .animation(.snappy(duration: 0.25), value: deel)
             .sheet(item: $verslag) { k in
                 VerslagVenster(r: k.r, mid: k.mid)
             }
@@ -206,16 +207,17 @@ private struct UitslagRegel: View {
                     .font(.subheadline)
                     Spacer(minLength: 4)
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text("\(s.0)–\(s.1)").font(.title2.weight(.bold).monospacedDigit())
+                        Text("\(s.0)–\(s.1)").font(.cijfer(.title2))
                         Uitkomst(voor: voor, tegen: tegen)
                     }
                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                 }
             }
             .padding(.vertical, 6)
+            .padding(.horizontal, 4)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl())
         .accessibilityHint("Opent het wedstrijdverslag")
     }
 }
@@ -294,9 +296,10 @@ private struct SelectieKaart: View {
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
                             .padding(.vertical, 5)
+                            .padding(.horizontal, 4)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(RijKnopStijl())
                     }
                 }
             }

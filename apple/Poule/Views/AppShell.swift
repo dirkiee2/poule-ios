@@ -349,20 +349,12 @@ private struct LiveOnderBalk: View {
     }
 }
 
-/// Knop naar Instellingen: jouw letter of foto met een tandwieltje (`setbtn.avatar` in de webapp).
+/// Knop naar Instellingen: strakke profielfoto of gekleurde letter (App Store-stijl).
 private struct EigenKnop: View {
     let speler: String
 
     var body: some View {
-        Letter(speler: speler, maat: 30)
-            .overlay(alignment: .bottomTrailing) {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .padding(1.5)
-                    .background(Color.kaart, in: .circle)
-                    .offset(x: 3, y: 3)
-            }
+        Letter(speler: speler, maat: 32)
     }
 }
 

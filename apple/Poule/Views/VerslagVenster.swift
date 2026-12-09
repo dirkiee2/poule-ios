@@ -89,6 +89,7 @@ struct VerslagVenster: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .animation(.snappy(duration: 0.25), value: nu)
     }
 
     private func bronTekst(_ v: PouleData.Verslag?) -> String {
@@ -125,7 +126,8 @@ private struct VerslagKop: View {
                         Text("–").font(.title.weight(.regular)).foregroundStyle(.secondary)
                         Text(s.map { "\($0.1)" } ?? "–")
                     }
-                    .font(.system(size: scoreMaat, weight: .heavy).monospacedDigit())
+                    .font(.system(size: scoreMaat, weight: .heavy, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     let st = statusTekst
@@ -841,11 +843,14 @@ private struct StatistiekenTab: View {
 
 private struct StatRegel: View {
     let x: PouleData.WedstrijdStat
+    @Environment(\.accessibilityReduceMotion) private var minderBeweging
+    @State private var zichtbaar = false
 
     var body: some View {
         let t = x.hv + x.av
         let hp = t > 0 ? x.hv / t : 0.5
         let hWint = x.hv > x.av, aWint = x.av > x.hv
+        let schaal: Double = (zichtbaar || minderBeweging) ? 1 : 0
         VStack(spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 waarde(x.h, wint: hWint).frame(minWidth: 64, alignment: .leading)
@@ -857,12 +862,14 @@ private struct StatRegel: View {
                 waarde(x.a, wint: aWint).frame(minWidth: 64, alignment: .trailing)
             }
             HStack(spacing: 4) {
-                balk(t > 0 ? hp : 0, wint: hWint, rechts: true)
-                balk(t > 0 ? 1 - hp : 0, wint: aWint, rechts: false)
+                balk(t > 0 ? hp * schaal : 0, wint: hWint, rechts: true)
+                balk(t > 0 ? (1 - hp) * schaal : 0, wint: aWint, rechts: false)
             }
             .frame(height: 6)
+            .animation(minderBeweging ? nil : .spring(duration: 0.45, bounce: 0.08), value: zichtbaar)
         }
         .padding(.vertical, 7)
+        .onAppear { zichtbaar = true }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(x.label): \(x.h) tegen \(x.a)")
     }
@@ -873,11 +880,11 @@ private struct StatRegel: View {
         let delen = v.wholeMatch(of: /(\d+)\/(\d+)\s*\((\d+)%\)/)
         VStack(alignment: .center, spacing: 0) {
             if let d = delen {
-                Text("\(d.3)%").font(.callout.weight(.bold).monospacedDigit())
+                Text("\(d.3)%").font(.cijfer(.callout))
                 Text("\(d.1)/\(d.2)").font(.caption2).foregroundStyle(.secondary)
             } else {
                 Text(v.replacing(/^(\d+)\.(\d+)$/) { "\($0.1),\($0.2)" })
-                    .font(.callout.weight(.bold).monospacedDigit())
+                    .font(.cijfer(.callout))
             }
         }
         .foregroundStyle(wint ? Color.primary : Color.secondary)

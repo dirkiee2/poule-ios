@@ -28,7 +28,7 @@ struct WedstrijdKaart: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     StatusLabel(wedstrijd: m, live: live)
                     Text(stand.map { "\($0.0)–\($0.1)" } ?? "")
-                        .font(.title.weight(.bold).monospacedDigit())
+                        .font(.cijfer(.title))
                         .foregroundStyle(isLive ? Color.red : Color.primary)
                         .contentTransition(.numericText())
                 }
@@ -271,7 +271,7 @@ struct PuntenBol: View {
     var body: some View {
         if let u = uitkomst {
             Text("\(u.pts)")
-                .font((klein ? Font.caption : Font.subheadline).weight(.bold).monospacedDigit())
+                .font(.cijfer(klein ? .caption : .subheadline))
                 .foregroundStyle(voorgrond(u))
                 .frame(minWidth: klein ? 24 : 34, minHeight: klein ? 24 : nil)
                 .padding(.vertical, klein ? 0 : 4)

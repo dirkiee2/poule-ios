@@ -48,39 +48,48 @@ struct GelukKaart: View {
     }
 
     private func tabel(_ g: PouleData.Geluk) -> some View {
-        Grid(alignment: .trailing, horizontalSpacing: 8, verticalSpacing: 0) {
-            GridRow {
-                Text("Speler").gridColumnAlignment(.leading)
-                Text("Eigen")
-                Text("Gelijk")
-                Text("Laat")
-                Text("Str.")
-                Text("Netto")
+        let lijst = rijen(g)
+        return VStack(spacing: 0) {
+            HStack(spacing: 5) {
+                Text("Speler")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Eigen").frame(width: 36, alignment: .trailing)
+                Text("Gelijk").frame(width: 38, alignment: .trailing)
+                Text("Laat").frame(width: 32, alignment: .trailing)
+                Text("Str.").frame(width: 30, alignment: .trailing)
+                Text("Netto").frame(width: 40, alignment: .trailing)
                 Color.clear.frame(width: 8, height: 1)
             }
             .font(.caption)
             .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
             .padding(.bottom, 6)
-            ForEach(rijen(g), id: \.self) { p in
+            ForEach(Array(lijst.enumerated()), id: \.element) { i, p in
                 let q = g.spelers[p] ?? PouleData.GelukSpeler()
-                Divider().gridCellUnsizedAxes(.horizontal)
-                GridRow {
-                    Text(p == data.ik ? "Jij" : data.naam(p))
-                        .font(.subheadline.weight(p == data.ik ? .bold : .medium))
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    GelukGetal(n: q.eigen)
-                    GelukGetal(n: q.gelijk)
-                    GelukGetal(n: q.laat)
-                    GelukGetal(n: q.pen)
-                    GelukGetal(n: q.netto, vet: true)
-                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                let ik = p == data.ik
+                if i > 0 && !ik && lijst[i - 1] != data.ik { Divider() }
+                Button { gekozen = GelukKeuze(id: p) } label: {
+                    HStack(spacing: 5) {
+                        Text(ik ? "Jij" : data.naam(p))
+                            .font(.subheadline.weight(ik ? .bold : .medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        GelukGetal(n: q.eigen).frame(width: 36, alignment: .trailing)
+                        GelukGetal(n: q.gelijk).frame(width: 38, alignment: .trailing)
+                        GelukGetal(n: q.laat).frame(width: 32, alignment: .trailing)
+                        GelukGetal(n: q.pen).frame(width: 30, alignment: .trailing)
+                        GelukGetal(n: q.netto, vet: true).frame(width: 40, alignment: .trailing)
+                        Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary).frame(width: 8)
+                    }
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 4)
+                    .background(ik ? Color.pouleZacht : .clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+                    .contentShape(.rect)
                 }
-                .padding(.vertical, 8)
-                .contentShape(.rect)
-                .onTapGesture { gekozen = GelukKeuze(id: p) }
+                .buttonStyle(RijKnopStijl(metVlak: !ik))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(p == data.ik ? "Jij" : data.naam(p)): netto \(metTeken(q.netto))")
+                .accessibilityLabel("\(ik ? "Jij" : data.naam(p)): netto \(metTeken(q.netto))")
                 .accessibilityHint("Toont de gelukstreffers")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { gekozen = GelukKeuze(id: p) }
@@ -95,24 +104,41 @@ struct GelukKaart: View {
         let laag: String? = r.last.flatMap { (g.spelers[$0]?.netto ?? 0) < 0 ? $0 : nil }
         if hoog != nil || laag != nil {
             HStack(spacing: 10) {
-                if let hoog { feit("Gelukzak", hoog, g.spelers[hoog]?.netto ?? 0) }
-                if let laag { feit("Pechvogel", laag, g.spelers[laag]?.netto ?? 0) }
+                if let hoog { feit("Gelukzak", hoog, g.spelers[hoog]?.netto ?? 0, icoon: "arrow.up.right.circle.fill", kleur: .green) }
+                if let laag { feit("Pechvogel", laag, g.spelers[laag]?.netto ?? 0, icoon: "cloud.rain.fill", kleur: .red) }
             }
         }
     }
 
-    private func feit(_ titel: String, _ p: String, _ n: Int) -> some View {
+    private func feit(_ titel: String, _ p: String, _ n: Int, icoon: String, kleur: Color) -> some View {
         Button { gekozen = GelukKeuze(id: p) } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(titel.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(Color.poule)
-                Text(p == data.ik ? "Jij" : data.naam(p)).font(.headline).lineLimit(1)
-                Text("\(metTeken(n)) punten door gelukstreffers").font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 4) {
+                    Image(systemName: icoon)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(kleur)
+                    Text(titel.uppercased())
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(kleur)
+                }
+                HStack(spacing: 6) {
+                    Letter(speler: p, maat: 22)
+                    Text(p == data.ik ? "Jij" : data.naam(p))
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
+                Text("\(metTeken(n)) punten door gelukstreffers")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(Color.vlak, in: .rect(cornerRadius: 14))
+            .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
+            .contentShape(.rect(cornerRadius: KaartHoek.binnen, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl(metVlak: false))
     }
 }
 

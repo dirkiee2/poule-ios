@@ -24,4 +24,28 @@ struct KleurDraadTests {
         let r = await Task.detached { c.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)) }.value
         #expect(r == .blue)
     }
+
+    @Test func spelerEnPodiumKleurenBuitenDeHoofddraad() async {
+        let spelers = ["A", "B", "C", "D", "E", "F", "G", "H"]
+        #expect(SpelerKleuren.palet.count == 8)
+        for s in spelers {
+            nonisolated(unsafe) let ui = UIColor(spelerKleur(s, spelers))
+            let (licht, donker) = await Task.detached {
+                (ui.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)),
+                 ui.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
+            }.value
+            #expect(licht != donker)
+        }
+        for plek in 1...3 {
+            let kleur = PodiumKleur.voor(plek)
+            #expect(kleur != nil)
+            nonisolated(unsafe) let ui = UIColor(kleur!)
+            let (licht, donker) = await Task.detached {
+                (ui.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)),
+                 ui.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
+            }.value
+            #expect(licht != donker)
+        }
+        #expect(PodiumKleur.voor(4) == nil)
+    }
 }

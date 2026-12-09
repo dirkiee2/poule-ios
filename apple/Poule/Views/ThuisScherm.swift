@@ -7,6 +7,7 @@ struct ThuisScherm: View {
     @Environment(PouleData.self) private var data
     let naam: String
     @State private var leesTekst: TekstKeuze?
+    @Namespace private var tekstZoom
 
     struct TekstKeuze: Identifiable, Hashable {
         let id: String
@@ -20,9 +21,7 @@ struct ThuisScherm: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if !data.geladen {
-                    ProgressView("Laden…")
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 60)
+                    LaadSkelet(kaarten: 3)
                 } else {
                     // Probeer de app: bovenaan Thuis zeggen dat dit voorbeeldgegevens zijn (niet in de navigatiebalk: daar verdwijnt de groet)
                     if Proef.viaKnop { ProefBalk() }
@@ -41,6 +40,7 @@ struct ThuisScherm: View {
         .task(id: data.rondeNummers) { volgTeksten() }
         .sheet(item: $leesTekst) { keuze in
             TekstScherm(keuze: keuze)
+                .navigationTransition(.zoom(sourceID: keuze.id, in: tekstZoom))
         }
     }
 
@@ -116,15 +116,19 @@ struct ThuisScherm: View {
         case .inhaal: ThuisInhaal()
         case .terugblik:
             if let r = terugblikRonde, let t = data.tekst(PouleData.terugblikId(r)) {
+                let id = PouleData.terugblikId(r)
                 TekstKaart(soort: "Terugblik", r: r, tekst: t) {
-                    leesTekst = TekstKeuze(id: PouleData.terugblikId(r), r: r, soort: "Terugblik")
+                    leesTekst = TekstKeuze(id: id, r: r, soort: "Terugblik")
                 }
+                .matchedTransitionSource(id: id, in: tekstZoom)
             }
         case .voorbeschouwing:
             if let r = voorbeschouwingRonde, let t = data.tekst(PouleData.voorbeschouwingId(r)) {
+                let id = PouleData.voorbeschouwingId(r)
                 TekstKaart(soort: "Voorbeschouwing", r: r, tekst: t) {
-                    leesTekst = TekstKeuze(id: PouleData.voorbeschouwingId(r), r: r, soort: "Voorbeschouwing")
+                    leesTekst = TekstKeuze(id: id, r: r, soort: "Voorbeschouwing")
                 }
+                .matchedTransitionSource(id: id, in: tekstZoom)
             }
         }
     }
@@ -158,7 +162,7 @@ private struct ThuisLive: View {
                 .padding(.bottom, 4)
                 ForEach(rijen, id: \.m.id) { x in
                     Button { nav.openRonde(x.r) } label: { regel(x.r, x.m) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(RijKnopStijl())
                     if x.m.id != rijen.last?.m.id { Divider() }
                 }
                 Text("Jouw punten zijn voorlopig, op basis van de live stand.")
@@ -182,7 +186,7 @@ private struct ThuisLive: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(stand.map { "\($0.0)–\($0.1)" } ?? "–")
-                    .font(.headline.monospacedDigit())
+                    .font(.cijfer(.headline))
                     .contentTransition(.numericText())
                 Text(status)
                     .font(.caption.monospacedDigit())
@@ -225,7 +229,7 @@ private struct ThuisVolgende: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Bovenkop(tekst: kopTekst(r: r, open: open.count, deels: deels))
                         Text(Tijd.totTekst(Tijd.aftrap(eerste), nu: data.tik))
-                            .font(.title.weight(.bold))
+                            .font(.cijfer(.title))
                             .padding(.top, 2)
                         Text(wanneerTekst(eerste, deels: deels))
                             .font(.footnote)
@@ -245,6 +249,7 @@ private struct ThuisVolgende: View {
                         }
                         .gaugeStyle(.accessoryCircularCapacity)
                         .tint(mijn.klaar ? Color.green : Color.orange)
+                        .animation(.snappy, value: mijn.n)
                         .accessibilityLabel("\(mijn.n) van \(mijn.totaal) ingevuld")
                     }
                 }
@@ -342,6 +347,7 @@ private struct ThuisVolgende: View {
 private struct ThuisStand: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
+    @Environment(\.vensters) private var vensters
 
     var body: some View {
         let laatste = data.laatsteAfgeslotenRonde()
@@ -356,21 +362,34 @@ private struct ThuisStand: View {
                 if let mijn = nu.first(where: { $0.p == data.ik }) {
                     mijnRegel(mijn, nu: nu, was: was, live: live, bezig: bezig, plekWas: plekWas)
                         .padding(.vertical, 6)
+                    Divider().padding(.vertical, 2)
                 }
                 ForEach(nu.filter { $0.rank <= 3 }.prefix(4)) { x in
-                    HStack(spacing: 8) {
-                        Text("\(x.rank)")
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .frame(width: 20, alignment: .leading)
-                        Letter(speler: x.p)
-                        Text(x.p == data.ik ? "Jij" : data.naam(x.p))
-                            .font(.subheadline.weight(x.p == data.ik ? .semibold : .regular))
-                        Verplaatsing(verschil: (plekWas[x.p] ?? x.rank) - x.rank, tonen: live || laatste > 1)
-                        Spacer()
-                        Text("\(x.pts)")
-                            .font(.subheadline.weight(.bold).monospacedDigit())
+                    Button { vensters.deelnemer?(x.p) } label: {
+                        HStack(spacing: 8) {
+                            Text("\(x.rank)")
+                                .font(.cijfer(.subheadline))
+                                .foregroundStyle(PodiumKleur.voor(x.rank) ?? Color.primary)
+                                .frame(width: 20, alignment: .leading)
+                            Letter(speler: x.p)
+                            Text(x.p == data.ik ? "Jij" : data.naam(x.p))
+                                .font(.subheadline.weight(x.p == data.ik ? .semibold : .regular))
+                                .foregroundStyle(.primary)
+                            Verplaatsing(verschil: (plekWas[x.p] ?? x.rank) - x.rank, tonen: live || laatste > 1)
+                            Spacer()
+                            Text("\(x.pts)")
+                                .font(.cijfer(.subheadline))
+                                .foregroundStyle(.primary)
+                                .contentTransition(.numericText(value: Double(x.pts)))
+                            Image(systemName: "chevron.right")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, 5)
+                        .padding(.horizontal, 4)
+                        .contentShape(.rect)
                     }
-                    .padding(.vertical, 3)
+                    .buttonStyle(RijKnopStijl())
                 }
                 if live {
                     Text(voorlopigTekst(bezig))
@@ -380,6 +399,7 @@ private struct ThuisStand: View {
                 }
                 Button("Hele klassement") { nav.tab = .stand }
                     .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     .padding(.top, 6)
             }
         }
@@ -403,17 +423,19 @@ private struct ThuisStand: View {
         return HStack(spacing: 14) {
             VStack(spacing: 0) {
                 Text("\(mijn.rank)")
-                    .font(.largeTitle.weight(.bold).monospacedDigit())
+                    .font(.cijfer(.largeTitle))
+                    .contentTransition(.numericText(value: Double(mijn.rank)))
                 Text(gedeeld ? "gedeeld" : "plek")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .foregroundStyle(Color.poule)
             .frame(minWidth: 60, minHeight: 64)
-            .background(Color.pouleZacht, in: .rect(cornerRadius: 14))
+            .background(Color.pouleZacht, in: .rect(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(mijn.pts) punten")
-                    .font(.headline)
+                    .font(.cijfer(.headline))
+                    .contentTransition(.numericText(value: Double(mijn.pts)))
                 Text(afstand(mijn, nu: nu, was: was, live: live, bezig: bezig))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -491,6 +513,7 @@ private struct ThuisVorige: View {
                 }
                 Button("Bekijk ronde") { nav.openRonde(r) }
                     .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
                     .padding(.top, 6)
             }
         }
@@ -546,12 +569,14 @@ private struct ThuisInhaal: View {
                         .foregroundStyle(.green)
                     Button("Aanpassen") { nav.openRonde(x.r) }
                         .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
                 } else {
                     Text("Nog niet ingevuld")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.orange)
                     Button("Invullen") { nav.openRonde(x.r) }
                         .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
                 }
             }
         }
@@ -598,7 +623,7 @@ struct TekstKaart: View {
                 .padding(.top, 4)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RijKnopStijl(metVlak: false))
     }
 }
 

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Korte uitleg van de puntenbolletjes bovenaan Ronde (`legendTop` in de webapp) met de knop "Uitleg punten".
-/// De bolletjes staan de eerste 14 dagen open (`legendFresh`), daarna blijft alleen de knop.
+/// Korte, rustige puntenuitleg onderin de rondekop: één knop naar alle regels, plus een duidelijke melding bij live punten.
 struct PuntenLegenda: View {
     let live: Bool
     let wvdd: Bool
@@ -19,31 +18,26 @@ struct PuntenLegenda: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if Self.vers() {
-                FlowRegels {
-                    Uitlegregel(bollen: [("10", .exact)], tekst: "exact")
-                    Uitlegregel(bollen: [("7", .goed), ("5", .goed)], tekst: "winnaar of gelijkspel goed")
-                    Uitlegregel(bollen: [("2", .iets)], tekst: "goals van één ploeg goed")
-                    Uitlegregel(bollen: [("0", .niets)], tekst: "niets")
-                    if live {
-                        Uitlegregel(bollen: [("5", .goed)], tekst: "voorlopig (live), telt pas als de uitslag bevestigd is", live: true)
-                    }
-                    if wvdd {
-                        HStack(spacing: 4) {
-                            Text("Groen ✓").foregroundStyle(.green).fontWeight(.semibold)
-                            Text("= doelpuntenmaker goed")
-                        }
-                    }
+        VStack(alignment: .leading, spacing: 8) {
+            if live {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    VasteBol(tekst: "5", niveau: .goed, live: true)
+                    Text("Gestippelde punten zijn voorlopig (live) en tellen pas als de uitslag bevestigd is.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
             }
-            Button("Uitleg punten", systemImage: "info.circle") { toon = true }
-                .font(.footnote.weight(.semibold))
+            Button {
+                toon = true
+            } label: {
+                Label("Uitleg punten", systemImage: "info.circle")
+                    .font(.footnote.weight(.semibold))
+            }
+            .buttonStyle(.borderless)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 2)
         .sheet(isPresented: $toon) {
             PuntenUitlegVenster()
                 .presentationDetents([.medium, .large])
@@ -83,21 +77,6 @@ struct FlowRegels: Layout {
             regel = max(regel, m.height)
         }
         return (punten, CGSize(width: maxX, height: y + regel))
-    }
-}
-
-private struct Uitlegregel: View {
-    let bollen: [(String, PouleKern.Uitkomst.Niveau)]
-    let tekst: String
-    var live = false
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(Array(bollen.enumerated()), id: \.offset) { _, b in
-                VasteBol(tekst: b.0, niveau: b.1, live: live)
-            }
-            Text(tekst)
-        }
     }
 }
 

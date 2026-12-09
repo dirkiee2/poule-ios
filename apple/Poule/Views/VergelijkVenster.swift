@@ -44,6 +44,9 @@ struct VergelijkVenster: View {
             .pouleAchtergrond()
             .navigationTitle("Ronde \(r)")
             .navigationBarTitleDisplayMode(.inline)
+            .animation(.snappy(duration: 0.25), value: r)
+            .animation(.snappy(duration: 0.25), value: a)
+            .animation(.snappy(duration: 0.25), value: tegen)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Vorige ronde", systemImage: "chevron.left") { stap(-1) }
@@ -94,8 +97,9 @@ private struct RondeVergelijk: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(metTeken(pa - pb))
-                        .font(.title3.weight(.bold).monospacedDigit())
+                        .font(.cijfer(.title3))
                         .foregroundStyle(kleur(pa - pb))
+                        .contentTransition(.numericText(value: Double(pa - pb)))
                 }
                 kant(b, pb, voor: pb > pa, rechts: true)
             }
@@ -127,7 +131,9 @@ private struct RondeVergelijk: View {
     private func kant(_ p: String, _ pts: Int, voor: Bool, rechts: Bool) -> some View {
         VStack(alignment: rechts ? .trailing : .leading, spacing: 2) {
             Text(p == data.ik ? "Jij" : data.naam(p)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            Text("\(pts)").font(.title.weight(voor ? .bold : .regular).monospacedDigit())
+            Text("\(pts)")
+                .font(.cijfer(.title, weight: voor ? .bold : .regular))
+                .contentTransition(.numericText(value: Double(pts)))
         }
         .frame(maxWidth: .infinity, alignment: rechts ? .trailing : .leading)
     }
@@ -225,9 +231,9 @@ private struct SeizoenVergelijk: View {
                                 .frame(minWidth: 40)
                                 .padding(.vertical, 6)
                                 .background(x.r == huidig ? Color.poule.opacity(0.15) : Color.vlak,
-                                            in: .rect(cornerRadius: 10))
+                                            in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(RijKnopStijl(metVlak: x.r != huidig))
                             .accessibilityLabel("Ronde \(x.r): \(metTeken(x.d))")
                         }
                     }
@@ -240,7 +246,9 @@ private struct SeizoenVergelijk: View {
 
     private func cijfer(_ n: Int, _ onder: String) -> some View {
         VStack(spacing: 2) {
-            Text("\(n)").font(.title2.weight(.bold).monospacedDigit())
+            Text("\(n)")
+                .font(.cijfer(.title2))
+                .contentTransition(.numericText(value: Double(n)))
             Text(onder).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity)

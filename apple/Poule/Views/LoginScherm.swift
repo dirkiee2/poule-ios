@@ -53,11 +53,17 @@ struct LoginScherm: View {
     }
 
     private var kop: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "soccerball")
-                .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
+        VStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(LinearGradient(colors: [Color.poule, Color.poule.opacity(0.75)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                Image(systemName: "soccerball")
+                    .font(.system(size: 32, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 64, height: 64)
+            .accessibilityHidden(true)
             Text("Tweede Divisie Poule")
                 .font(.title.bold())
             Text("Log in met hetzelfde account als in de webapp.")
@@ -65,7 +71,7 @@ struct LoginScherm: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
-        .padding(.top, 24)
+        .padding(.top, 20)
     }
 
     private var appleKnop: some View {
@@ -75,14 +81,16 @@ struct LoginScherm: View {
         .signInWithAppleButtonStyle(schema == .dark ? .white : .black)
         .frame(height: 50)
         .frame(maxWidth: .infinity)
+        .clipShape(.capsule)
         .allowsHitTesting(false)
         .overlay {
-            Color.clear.contentShape(Rectangle())
+            Color.clear.contentShape(.capsule)
                 .onTapGesture { Task { await sessie.inloggenMetApple() } }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Inloggen met Apple")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { Task { await sessie.inloggenMetApple() } }
         .accessibilityIdentifier("appleLogin")
     }
 
@@ -96,6 +104,7 @@ struct LoginScherm: View {
                 .frame(minHeight: 34)
         }
         .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
         .tint(.primary)
         .controlSize(.large)
     }
@@ -159,6 +168,7 @@ struct LoginScherm: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(email.isEmpty || (modus != .herstel && wachtwoord.isEmpty))
     }
@@ -195,6 +205,7 @@ struct LoginScherm: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
             .accessibilityIdentifier("probeer")
             Text("Bekijk de app met voorbeeldgegevens, zonder account.")

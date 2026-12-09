@@ -23,11 +23,15 @@ struct VerloopKaart: View {
     private func inhoud(_ v: [PouleData.VerloopMoment]) -> some View {
         let hl = aan ?? data.verloopStandaard(v)
         let si = min(slepen ?? gekozen ?? v.count - 1, v.count - 1)
-        let q = v[si]
+        let eind = v.last ?? v[si]
+        // Vaste chip-volgorde op basis van het laatste moment van de ronde, zodat chips niet verspringen tijdens het slepen.
         let volgorde = data.spelers.enumerated().sorted { x, y in
-            let a = q.punten[x.element] ?? 0, b = q.punten[y.element] ?? 0
+            let a = eind.punten[x.element] ?? 0, b = eind.punten[y.element] ?? 0
             return a != b ? a > b : x.offset < y.offset
         }.map(\.element)
+        let chipVolgorde: [String] = data.spelers.contains(data.ik)
+            ? [data.ik] + volgorde.filter { $0 != data.ik }
+            : volgorde
         let wie: String? = hl.contains(data.ik) ? data.ik : volgorde.first { hl.contains($0) }
         Kaart {
             HStack(alignment: .firstTextBaseline) {
@@ -41,18 +45,28 @@ struct VerloopKaart: View {
                     Text("Plek").tag(true)
                 }
                 .pickerStyle(.segmented)
+                .controlSize(.small)
                 .fixedSize()
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
-                    ForEach([data.ik] + volgorde.filter { $0 != data.ik }, id: \.self) { p in
-                        chip(p, hl)
+                    ForEach(chipVolgorde, id: \.self) { p in
+                        SpelerChip(
+                            naam: p == data.ik ? "Jij" : data.naam(p),
+                            kleur: spelerKleur(p, data.spelers),
+                            aan: hl.contains(p)
+                        ) {
+                            var n = hl
+                            if hl.contains(p) { n.remove(p) } else { n.insert(p) }
+                            aan = n
+                        }
                     }
                 }
+                .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
-            grafiek(v, hl, si)
-                .frame(height: 210)
+            grafiek(v, hl, si, wie: wie)
+                .frame(height: 215)
             momentTekst(v, si, wie)
             grootsteMomenten(v, wie)
             DisclosureGroup("Hoe werkt dit?") {
@@ -68,33 +82,15 @@ struct VerloopKaart: View {
         .sensoryFeedback(.selection, trigger: gekozen)
     }
 
-    private func chip(_ p: String, _ hl: Set<String>) -> some View {
-        let op = hl.contains(p)
-        return Button {
-            var n = hl
-            if op { n.remove(p) } else { n.insert(p) }
-            aan = n
-        } label: {
-            HStack(spacing: 5) {
-                Circle().fill(spelerKleur(p, data.spelers)).frame(width: 8, height: 8)
-                Text(p == data.ik ? "Jij" : data.naam(p)).font(.caption.weight(.medium)).lineLimit(1)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(op ? Color.poule.opacity(0.16) : Color.vlak, in: .capsule)
-            .opacity(op ? 1 : 0.6)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(op ? .isSelected : [])
-    }
-
     private func waarde(_ m: PouleData.VerloopMoment, _ p: String) -> Int {
         plekModus ? -(m.plek[p] ?? 0) : (m.punten[p] ?? 0)
     }
 
-    private func grafiek(_ v: [PouleData.VerloopMoment], _ hl: Set<String>, _ si: Int) -> some View {
+    private func grafiek(_ v: [PouleData.VerloopMoment], _ hl: Set<String>, _ si: Int, wie: String?) -> some View {
         let lijnen = data.spelers.filter { hl.contains($0) }
         let stappen = Set(asLabels(v.count))
+        let q = v[si]
+        let delta = (wie != nil && q.soort == "goal") ? PouleData.verloopVerschil(v, si, wie!) : 0
         return Chart {
             ForEach(lijnen, id: \.self) { p in
                 ForEach(v) { m in
@@ -104,6 +100,9 @@ struct VerloopKaart: View {
                         .foregroundStyle(by: .value("Speler", p))
                         .lineStyle(StrokeStyle(lineWidth: p == data.ik ? 3 : 2))
                 }
+                PointMark(x: .value("Moment", q.nr), y: .value(plekModus ? "Plek" : "Punten", waarde(q, p)))
+                    .foregroundStyle(by: .value("Speler", p))
+                    .symbolSize(p == data.ik ? 64 : 44)
             }
             ForEach(v.filter { $0.soort == "goal" }) { m in
                 PointMark(x: .value("Moment", m.nr), y: .value("Doelpunt", plekModus ? -(data.spelers.count) - 1 : -1))
@@ -112,15 +111,31 @@ struct VerloopKaart: View {
                     .foregroundStyle(m.nr == si ? Color.poule : Color.secondary)
             }
             RuleMark(x: .value("Gekozen", si))
-                .foregroundStyle(Color.secondary.opacity(0.4))
+                .foregroundStyle(Color.secondary.opacity(0.45))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                .annotation(position: .top, spacing: 4,
+                            overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                    HStack(spacing: 4) {
+                        Text(Tijd.klok(q.t))
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                        if delta != 0 {
+                            Text(metTeken(delta))
+                                .font(.caption2.weight(.bold).monospacedDigit())
+                                .foregroundStyle(delta > 0 ? Color.green : Color.red)
+                        }
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Color.vlak, in: .capsule)
+                }
         }
         .chartForegroundStyleScale(domain: data.spelers, range: data.spelers.map { spelerKleur($0, data.spelers) })
         .chartLegend(.hidden)
         .chartXScale(domain: 0...max(1, v.count - 1))
         .chartXAxis {
             AxisMarks(values: Array(stappen).sorted()) { x in
-                AxisGridLine()
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                    .foregroundStyle(Color.secondary.opacity(0.18))
                 AxisValueLabel(anchor: .top, collisionResolution: .disabled) {
                     if let i = x.as(Int.self), v.indices.contains(i) {
                         Text(Tijd.klok(v[i].t)).font(.caption2)
@@ -130,7 +145,8 @@ struct VerloopKaart: View {
         }
         .chartYAxis {
             AxisMarks(position: .leading) { y in
-                AxisGridLine()
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                    .foregroundStyle(Color.secondary.opacity(0.22))
                 AxisValueLabel {
                     if let n = y.as(Int.self), n >= (plekModus ? -data.spelers.count : 0) {
                         Text("\(abs(n))").font(.caption2)
@@ -205,7 +221,7 @@ struct VerloopKaart: View {
                             .background(gekozen == x.i ? Color.poule.opacity(0.12) : Color.clear, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(RijKnopStijl(metVlak: gekozen != x.i))
                     }
                 }
             }

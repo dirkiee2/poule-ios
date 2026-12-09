@@ -21,7 +21,7 @@ struct ReactieBalk: View {
                     .font(.subheadline.weight(.medium))
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
+            .buttonBorderShape(.capsule)
         }
         .padding(.top, 6)
         .task(id: ronde) { data.volgReacties(ronde) }
@@ -103,6 +103,9 @@ struct ReactieVenster: View {
     @State private var tekst = ""
     @State private var begonnen = false
     @State private var fout: String?
+    @State private var emojiFout: String?
+    @State private var openSpeler: String?
+    @State private var bezigSpeler: String?
     @FocusState private var typen: Bool
 
     var body: some View {
@@ -135,14 +138,26 @@ struct ReactieVenster: View {
                 }
                 Section {
                     ForEach(data.spelers, id: \.self) { p in
-                        VoorspellingReactie(ronde: ronde, wedstrijd: wedstrijd, speler: p, live: isLive) { e in
-                            kies(p, e)
-                        }
+                        VoorspellingReactie(
+                            ronde: ronde,
+                            wedstrijd: wedstrijd,
+                            speler: p,
+                            live: isLive,
+                            open: openSpeler == p,
+                            bezig: bezigSpeler == p,
+                            wisselOpen: {
+                                withAnimation(.snappy(duration: 0.25)) {
+                                    openSpeler = openSpeler == p ? nil : p
+                                }
+                            },
+                            kies: { e in kies(p, e) }
+                        )
                     }
                 } header: {
                     Text("De voorspellingen")
                 } footer: {
-                    Text("Nog een keer tikken haalt je emoji weg.")
+                    Text(emojiFout ?? "Tik op het gezichtje om te reageren. Nog een keer tikken op je emoji haalt hem weg.")
+                        .foregroundStyle(emojiFout == nil ? Color.secondary : Color.red)
                 }
             }
             .navigationTitle(titel(stand))
@@ -180,9 +195,19 @@ struct ReactieVenster: View {
     }
 
     private func kies(_ p: String, _ e: String) {
-        fout = nil
+        guard bezigSpeler == nil else { return }
+        emojiFout = nil
+        bezigSpeler = p
         Task {
-            do { try await data.zetEmoji(ronde, wedstrijd.id, naar: p, e) } catch { fout = "Opslaan lukte niet. Probeer het opnieuw." }
+            defer { bezigSpeler = nil }
+            do {
+                try await data.zetEmoji(ronde, wedstrijd.id, naar: p, e)
+                withAnimation(.snappy(duration: 0.25)) {
+                    if openSpeler == p { openSpeler = nil }
+                }
+            } catch {
+                emojiFout = "Opslaan lukte niet. Probeer het opnieuw."
+            }
         }
     }
 }
@@ -193,6 +218,9 @@ private struct VoorspellingReactie: View {
     let wedstrijd: Wedstrijd
     let speler: String
     let live: Bool
+    let open: Bool
+    let bezig: Bool
+    let wisselOpen: () -> Void
     let kies: (String) -> Void
 
     var body: some View {
@@ -200,14 +228,49 @@ private struct VoorspellingReactie: View {
         let score = parseScore(data.voorspelling(ronde, speler)?.scores[wedstrijd.id])
         let ontvangen = data.reactiesOp(ronde, wedstrijd.id, naar: speler)
         let mijn = data.mijnEmoji(ronde, wedstrijd.id, naar: speler)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(ik ? "Jij" : data.naam(speler)).font(.subheadline.weight(ik ? .semibold : .regular))
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Letter(speler: speler, maat: 24)
+                Text(ik ? "Jij" : data.naam(speler))
+                    .font(.subheadline.weight(ik ? .semibold : .regular))
                 Spacer()
                 Text(score.map { "\($0.0)-\($0.1)" } ?? "–")
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .font(.cijfer(.subheadline, weight: .semibold))
                     .foregroundStyle(score == nil ? Color.secondary : Color.primary)
                 PuntenBol(uitkomst: data.punten(ronde, wedstrijd, speler), live: live)
+            }
+            if !ontvangen.isEmpty || !ik {
+                FlowRegels(ruimte: 6) {
+                    ForEach(Array(ontvangen.enumerated()), id: \.offset) { _, x in
+                        let eigen = mijn == x.emoji
+                        if ik {
+                            pilLabel(x.emoji, aantal: x.van.count, eigen: false)
+                        } else {
+                            Button {
+                                kies(x.emoji)
+                            } label: {
+                                pilLabel(x.emoji, aantal: x.van.count, eigen: eigen)
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(bezig)
+                            .accessibilityLabel(eigen ? "Haal \(x.emoji) weg" : "Reageer ook met \(x.emoji)")
+                            .accessibilityAddTraits(eigen ? .isSelected : [])
+                        }
+                    }
+                    if !ik {
+                        Button(action: wisselOpen) {
+                            Image(systemName: open ? "xmark" : "face.smiling")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(open ? Color.primary : Color.secondary)
+                                .frame(minWidth: 38, minHeight: 32)
+                                .background(Color.vlak, in: .capsule)
+                                .contentShape(.capsule)
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(bezig)
+                        .accessibilityLabel(open ? "Sluit emoji-keuze" : "Reageer op \(data.naam(speler))")
+                    }
+                }
             }
             if !ontvangen.isEmpty {
                 Text(ontvangen.map { x in x.emoji + " " + x.van.map { $0 == data.ik ? "jij" : data.naam($0) }.joined(separator: ", ") }
@@ -215,7 +278,7 @@ private struct VoorspellingReactie: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            if !ik {
+            if !ik && open {
                 HStack(spacing: 6) {
                     ForEach(PouleData.reactieEmoji, id: \.self) { e in
                         Button {
@@ -223,17 +286,43 @@ private struct VoorspellingReactie: View {
                         } label: {
                             Text(e)
                                 .font(.title3)
-                                .frame(width: 40, height: 34)
+                                .frame(maxWidth: .infinity, minHeight: 38)
                                 .background(mijn == e ? Color.poule.opacity(0.22) : Color.vlak,
-                                            in: .rect(cornerRadius: 10))
+                                            in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+                                .overlay {
+                                    if mijn == e {
+                                        RoundedRectangle(cornerRadius: KaartHoek.klein, style: .continuous)
+                                            .strokeBorder(Color.poule.opacity(0.45), lineWidth: 1)
+                                    }
+                                }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
+                        .disabled(bezig)
                         .accessibilityLabel("Reageer met \(e)")
                         .accessibilityAddTraits(mijn == e ? .isSelected : [])
                     }
                 }
+                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
+        .sensoryFeedback(.selection, trigger: mijn)
+    }
+
+    private func pilLabel(_ emoji: String, aantal: Int, eigen: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(emoji).font(.subheadline)
+            if aantal > 1 {
+                Text("\(aantal)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(eigen ? Color.poule : Color.secondary)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 32)
+        .background(eigen ? Color.poule.opacity(0.18) : Color.vlak, in: .capsule)
+        .overlay {
+            if eigen { Capsule().strokeBorder(Color.poule.opacity(0.45), lineWidth: 1) }
+        }
     }
 }

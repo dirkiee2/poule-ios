@@ -58,7 +58,8 @@ struct TerugblikBlokWeergave: View {
                 ClubKnop(club: m.home).font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(m.result.replacingOccurrences(of: "-", with: "–"))
-                    .font(.title2.weight(.bold).monospacedDigit())
+                    .font(.cijfer(.title2))
+                    .lineLimit(1)
                 Spacer()
                 ClubKnop(club: m.away, logoRechts: true).font(.subheadline.weight(.semibold))
             }

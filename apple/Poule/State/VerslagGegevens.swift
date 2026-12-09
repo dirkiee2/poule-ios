@@ -82,6 +82,42 @@ extension PouleData {
         return v.live || !v.gebeurtenissen.isEmpty || v.score != nil || v.opstelling != nil || !videos(r, m).isEmpty
     }
 
+    /// Eén regel in het compacte wedstrijdverslag van de terugblik (`goals` in `terugblikModal` in de webapp):
+    /// alleen doelpunten (inclusief strafschop/eigen doelpunt) en rode/tweede gele kaarten, met tussenstand.
+    struct CompactVerslagRegel: Identifiable, Sendable {
+        let id: Int
+        let minuut: String
+        let club: String
+        let speler: String
+        let soort: String     // goal, pen, eigen, rood, geelrood
+        let stand: String     // "1–0" bij doelpunten, leeg bij rode kaart
+
+        var isDoelpunt: Bool { soort == "goal" || soort == "pen" || soort == "eigen" }
+    }
+
+    /// Compact wedstrijdverloop (doelpunten en rode kaarten met tussenstand) voor de terugblik.
+    func compactVerslag(_ r: Int, _ m: Wedstrijd) -> [CompactVerslagRegel] {
+        guard let v = verslag(r, m), !v.gebeurtenissen.isEmpty else { return [] }
+        return Self.compacteRegels(uit: v.gebeurtenissen, thuis: m.home, uit: m.away)
+    }
+
+    nonisolated static func compacteRegels(uit gebeurtenissen: [Gebeurtenis], thuis: String, uit: String) -> [CompactVerslagRegel] {
+        var h = 0, a = 0
+        var rijen: [CompactVerslagRegel] = []
+        for e in gebeurtenissen {
+            let isKaart = e.k == "rood" || e.k == "geelrood"
+            guard e.isDoelpunt || isKaart else { continue }
+            let club = e.s == "a" ? uit : thuis
+            var stand = ""
+            if e.isDoelpunt {
+                if e.voor == "h" { h += 1 } else { a += 1 }
+                stand = "\(h)–\(a)"
+            }
+            rijen.append(CompactVerslagRegel(id: e.id, minuut: e.t, club: club, speler: e.p, soort: e.k, stand: stand))
+        }
+        return rijen
+    }
+
     struct Video: Identifiable, Sendable {
         var id: String { slug }
         let slug: String

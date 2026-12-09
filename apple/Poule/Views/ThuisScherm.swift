@@ -632,8 +632,10 @@ struct TekstScherm: View {
     @Environment(PouleData.self) private var data
     @Environment(\.dismiss) private var sluit
     let keuze: ThuisScherm.TekstKeuze
+    @State private var verslag: VerslagKeuze?
 
     var body: some View {
+        let isTerugblik = keuze.soort == "Terugblik"
         PouleStapel {
             ScrollViewReader { lezer in
             ScrollView {
@@ -660,8 +662,17 @@ struct TekstScherm: View {
                         Text("De wedstrijden")
                             .font(.title3.weight(.bold))
                             .padding(.top, 6)
-                        ForEach(data.wedstrijden(keuze.r).filter { t.wedstrijden[$0.id] != nil }) { m in
-                            wedstrijd(m, t.wedstrijden[m.id])
+                        ForEach(data.wedstrijden(keuze.r).filter {
+                            t.wedstrijden[$0.id] != nil || (isTerugblik && parseScore($0.result) != nil)
+                        }) { m in
+                            TekstWedstrijdKaart(
+                                ronde: keuze.r,
+                                wedstrijd: m,
+                                stuk: t.wedstrijden[m.id],
+                                isTerugblik: isTerugblik
+                            ) {
+                                verslag = VerslagKeuze(r: keuze.r, mid: m.id)
+                            }
                         }
                         Text(keuze.soort == "Voorbeschouwing"
                              ? "Geschreven door Claude (AI). Claude voorspelt bewust geen uitslagen. Er kan een foutje in staan."
@@ -686,6 +697,80 @@ struct TekstScherm: View {
                     Button("Klaar") { sluit() }
                 }
             }
+            .sheet(item: $verslag) { k in
+                VerslagVenster(r: k.r, mid: k.mid)
+            }
+        }
+        .task(id: keuze.r) {
+            if isTerugblik {
+                data.volgSeizoen(PouleData.verslagId(keuze.r))
+                data.volgSeizoen(PouleData.videoId(keuze.r))
+            }
+        }
+    }
+}
+
+/// Eén wedstrijdkaart in de terugblik of voorbeschouwing, met bij een terugblik het compacte wedstrijdverslag
+/// (doelpunten en rode kaarten met tussenstand) en een knop naar het volledige wedstrijdverslag (zoals in de webapp).
+private struct TekstWedstrijdKaart: View {
+    @Environment(PouleData.self) private var data
+    @Environment(\.vensters) private var vensters
+    let ronde: Int
+    let wedstrijd: Wedstrijd
+    let stuk: PouleData.Tekst.Stuk?
+    let isTerugblik: Bool
+    let openVerslag: () -> Void
+
+    var body: some View {
+        let m = wedstrijd
+        let stand = parseScore(m.result)
+        let regels = isTerugblik ? data.compactVerslag(ronde, m) : []
+        Kaart {
+            HStack(spacing: 8) {
+                ClubKnop(club: m.home).font(.subheadline.weight(.semibold))
+                Spacer(minLength: 4)
+                Text(midden(m, stand))
+                    .font(stand != nil ? .cijfer(.title2) : .subheadline.weight(.bold).monospacedDigit())
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                ClubKnop(club: m.away, logoRechts: true).font(.subheadline.weight(.semibold))
+            }
+            if m.isWvdD {
+                WvddTag().padding(.top, 4)
+            }
+            if let stuk {
+                Text(stuk.titel).font(.headline).padding(.top, 4)
+                Text(stuk.tekst).font(.subheadline)
+            }
+            if !regels.isEmpty {
+                Divider().padding(.top, 4)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(regels) { r in
+                        compacteRegel(r)
+                    }
+                }
+                .padding(.top, 2)
+            }
+            if isTerugblik && data.heeftVerslag(ronde, m) {
+                Button(action: openVerslag) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "list.bullet.rectangle")
+                        Text("Wedstrijdverslag")
+                        if !data.videos(ronde, m).isEmpty {
+                            Label("Video", systemImage: "play.fill").font(.caption.weight(.semibold))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(RijKnopStijl(metVlak: false))
+                .padding(.top, 4)
+            }
         }
     }
 
@@ -695,24 +780,78 @@ struct TekstScherm: View {
         return "\(Tijd.datumKort(m.date)) \(tijd)"
     }
 
-    private func wedstrijd(_ m: Wedstrijd, _ w: PouleData.Tekst.Stuk?) -> some View {
-        let stand = parseScore(m.result)
-        return Kaart {
-            HStack {
-                ClubKnop(club: m.home).font(.subheadline.weight(.semibold))
-                Spacer()
-                Text(midden(m, stand))
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-                Spacer()
-                ClubKnop(club: m.away, logoRechts: true).font(.subheadline.weight(.semibold))
+    private func compacteRegel(_ r: PouleData.CompactVerslagRegel) -> some View {
+        Button {
+            if !r.speler.isEmpty { vensters.speler(r.club, r.speler) }
+        } label: {
+            HStack(spacing: 8) {
+                Text(r.minuut)
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: 38, alignment: .trailing)
+                ClubLogo(club: r.club, maat: 20)
+                if r.soort == "rood" {
+                    Kaartje(kleur: .roodKaart, klein: true)
+                        .accessibilityHidden(true)
+                } else if r.soort == "geelrood" {
+                    HStack(spacing: -3) {
+                        Kaartje(kleur: .geelKaart, klein: true)
+                        Kaartje(kleur: .roodKaart, klein: true).rotationEffect(.degrees(10))
+                    }
+                    .accessibilityHidden(true)
+                }
+                Text(spelerTekst(r))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !r.stand.isEmpty {
+                    Text(r.stand)
+                        .font(.cijfer(.subheadline))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                }
             }
-            if m.isWvdD {
-                WvddTag().padding(.top, 4)
-            }
-            if let w {
-                Text(w.titel).font(.headline).padding(.top, 4)
-                Text(w.tekst).font(.subheadline)
-            }
+            .padding(.vertical, 3)
+            .padding(.horizontal, 4)
+            .contentShape(.rect)
         }
+        .buttonStyle(RijKnopStijl())
+        .disabled(r.speler.isEmpty)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(toegankelijk(r))
+        .accessibilityAddTraits(r.speler.isEmpty ? [] : .isButton)
+    }
+
+    private func spelerTekst(_ r: PouleData.CompactVerslagRegel) -> AttributedString {
+        var a = AttributedString(r.speler.isEmpty ? "–" : r.speler)
+        a.font = .subheadline
+        a.foregroundColor = Color.primary
+        if r.soort == "pen" {
+            var extra = AttributedString(" (strafschop)")
+            extra.font = .caption
+            extra.foregroundColor = Color.secondary
+            a += extra
+        } else if r.soort == "eigen" {
+            var extra = AttributedString(" (eigen doelpunt)")
+            extra.font = .caption
+            extra.foregroundColor = Color.secondary
+            a += extra
+        }
+        return a
+    }
+
+    private func toegankelijk(_ r: PouleData.CompactVerslagRegel) -> String {
+        let soort: String
+        switch r.soort {
+        case "pen": soort = "strafschop"
+        case "eigen": soort = "eigen doelpunt"
+        case "rood": soort = "rode kaart"
+        case "geelrood": soort = "tweede gele kaart"
+        default: soort = "doelpunt"
+        }
+        var t = "Minuut \(r.minuut), \(r.club), \(soort), \(r.speler.isEmpty ? "onbekend" : r.speler)"
+        if !r.stand.isEmpty { t += ", stand \(r.stand)" }
+        return t
     }
 }

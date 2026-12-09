@@ -397,10 +397,8 @@ private struct ThuisStand: View {
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
                 }
-                Button("Hele klassement") { nav.tab = .stand }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .padding(.top, 6)
+                KaartLink(tekst: "Hele klassement") { nav.tab = .stand }
+                    .padding(.top, 4)
             }
         }
     }
@@ -511,10 +509,8 @@ private struct ThuisVorige: View {
                         .foregroundStyle(.secondary)
                         .padding(.top, 2)
                 }
-                Button("Bekijk ronde") { nav.openRonde(r) }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .padding(.top, 6)
+                KaartLink(tekst: "Bekijk ronde") { nav.openRonde(r) }
+                    .padding(.top, 4)
             }
         }
     }
@@ -614,9 +610,10 @@ struct TekstKaart: View {
                         .lineLimit(3)
                         .multilineTextAlignment(.leading)
                 }
-                HStack {
+                HStack(spacing: 4) {
                     Text("Lees verder")
                     Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
                 }
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.poule)
@@ -727,13 +724,16 @@ private struct TekstWedstrijdKaart: View {
         let regels = isTerugblik ? data.compactVerslag(ronde, m) : []
         Kaart {
             HStack(spacing: 8) {
-                ClubKnop(club: m.home).font(.subheadline.weight(.semibold))
-                Spacer(minLength: 4)
+                ClubKnop(club: m.home)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(midden(m, stand))
                     .font(stand != nil ? .cijfer(.title2) : .subheadline.weight(.bold).monospacedDigit())
                     .lineLimit(1)
-                Spacer(minLength: 4)
-                ClubKnop(club: m.away, logoRechts: true).font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: true, vertical: false)
+                ClubKnop(club: m.away, logoRechts: true)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
             if m.isWvdD {
                 WvddTag().padding(.top, 4)
@@ -790,7 +790,7 @@ private struct TekstWedstrijdKaart: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                    .frame(width: 38, alignment: .trailing)
+                    .frame(width: 46, alignment: .trailing)
                 ClubLogo(club: r.club, maat: 20)
                 if r.soort == "rood" {
                     Kaartje(kleur: .roodKaart, klein: true)

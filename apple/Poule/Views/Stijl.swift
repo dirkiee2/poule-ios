@@ -256,15 +256,43 @@ struct LiveLabel: View {
     }
 }
 
-/// Gekleurd label "Wedstrijd van de Dag" (`.tag` in de webapp).
+/// Zacht getint label "Wedstrijd van de Dag" (bewust geen felle gevulde knop, zodat het nooit op een hoofdactie lijkt).
 struct WvddTag: View {
     var body: some View {
-        Text("Wedstrijd van de Dag")
-            .font(.caption.weight(.bold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 3)
-            .background(Color.poule, in: .capsule)
+        HStack(spacing: 4) {
+            Image(systemName: "star.fill")
+                .font(.system(size: 9, weight: .bold))
+            Text("Wedstrijd van de Dag")
+                .font(.caption.weight(.semibold))
+        }
+        .foregroundStyle(Color.poule)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(Color.pouleZacht, in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(Color.poule.opacity(0.28), lineWidth: 1)
+        }
+    }
+}
+
+/// Rustige doorverwijzing in een kaart ("Hele klassement >", "Alle nieuws >"), zodat alleen de hoofdactie een gevulde knop blijft.
+struct KaartLink: View {
+    let tekst: String
+    let actie: () -> Void
+
+    var body: some View {
+        Button(action: actie) {
+            HStack(spacing: 4) {
+                Text(tekst)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Color.poule)
+            .padding(.vertical, 4)
+            .contentShape(.rect)
+        }
+        .buttonStyle(RijKnopStijl())
     }
 }
 

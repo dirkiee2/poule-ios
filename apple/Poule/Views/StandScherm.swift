@@ -504,25 +504,32 @@ private struct PuntenPerRonde: View {
                                 .lineLimit(1)
                                 .padding(.horizontal, 6)
                                 .frame(maxWidth: .infinity, minHeight: rijHoogte, maxHeight: rijHoogte, alignment: .leading)
-                                .background(ik ? Color.pouleZacht : Color.clear)
+                                .background(
+                                    ik ? Color.pouleZacht : Color.clear,
+                                    in: UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8, bottomTrailingRadius: 0, topTrailingRadius: 0, style: .continuous)
+                                )
                         }
                     }
                     .frame(width: 96, alignment: .leading)
+                    .overlay(alignment: .trailing) {
+                        Rectangle().fill(Color.lijn).frame(width: 0.5)
+                    }
                     ScrollView(.horizontal) {
                         HStack(spacing: 0) {
                             ForEach(rondes, id: \.self) { r in
-                                kolom(r, volgorde)
+                                kolom(r, volgorde, laatste: r == rondes.last)
                             }
                         }
                     }
                     .scrollIndicators(.hidden)
                     .defaultScrollAnchor(.trailing)
+                    .clipped()
                 }
             }
         }
     }
 
-    private func kolom(_ r: Int, _ volgorde: [String]) -> some View {
+    private func kolom(_ r: Int, _ volgorde: [String], laatste: Bool) -> some View {
         let winnaars = data.rondeWinnaars(r)
         return VStack(spacing: 0) {
             Text("R\(r)")
@@ -540,7 +547,16 @@ private struct PuntenPerRonde: View {
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, minHeight: rijHoogte, maxHeight: rijHoogte)
-                .background(ik ? Color.pouleZacht : Color.clear)
+                .background(
+                    ik ? Color.pouleZacht : Color.clear,
+                    in: UnevenRoundedRectangle(
+                        topLeadingRadius: 0,
+                        bottomLeadingRadius: 0,
+                        bottomTrailingRadius: laatste ? 8 : 0,
+                        topTrailingRadius: laatste ? 8 : 0,
+                        style: .continuous
+                    )
+                )
             }
         }
         .frame(width: 48)

@@ -117,8 +117,8 @@ struct GelukKaart: View {
                     Image(systemName: icoon)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(kleur)
-                    Text(titel.uppercased())
-                        .font(.caption2.weight(.semibold))
+                    Text(titel)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(kleur)
                 }
                 HStack(spacing: 6) {

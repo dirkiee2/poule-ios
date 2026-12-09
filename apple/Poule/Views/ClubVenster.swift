@@ -163,12 +163,8 @@ struct ClubVenster: View {
     }
 
     private func meer(_ t: String, _ actie: @escaping () -> Void) -> some View {
-        Button(action: { withAnimation(.snappy) { actie() } }) {
-            Text(t).font(.subheadline.weight(.semibold))
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .padding(.top, 6)
+        KaartLink(tekst: t) { withAnimation(.snappy) { actie() } }
+            .padding(.top, 4)
     }
 }
 

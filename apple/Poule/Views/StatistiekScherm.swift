@@ -313,10 +313,16 @@ private struct SpelerTabel: View {
                         .lineLimit(1)
                         .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity, minHeight: rijHoogte, maxHeight: rijHoogte, alignment: .leading)
-                        .background(ik ? Color.pouleZacht : Color.clear)
+                        .background(
+                            ik ? Color.pouleZacht : Color.clear,
+                            in: UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8, bottomTrailingRadius: 0, topTrailingRadius: 0, style: .continuous)
+                        )
                 }
             }
             .frame(width: 96, alignment: .leading)
+            .overlay(alignment: .trailing) {
+                Rectangle().fill(Color.lijn).frame(width: 0.5)
+            }
             ScrollView(.horizontal) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 10) {
@@ -328,7 +334,8 @@ private struct SpelerTabel: View {
                     }
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
+                    .padding(.leading, 8)
+                    .padding(.trailing, 6)
                     .frame(minHeight: kopHoogte, maxHeight: kopHoogte)
                     Divider()
                     ForEach(volgorde, id: \.self) { p in
@@ -337,6 +344,7 @@ private struct SpelerTabel: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .clipped()
         }
         .padding(.vertical, 4)
     }
@@ -357,9 +365,13 @@ private struct SpelerTabel: View {
                     .frame(width: kolommen[i].1, alignment: .trailing)
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.leading, 8)
+        .padding(.trailing, 6)
         .frame(minHeight: rijHoogte, maxHeight: rijHoogte)
-        .background(ik ? Color.pouleZacht : Color.clear)
+        .background(
+            ik ? Color.pouleZacht : Color.clear,
+            in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 8, topTrailingRadius: 8, style: .continuous)
+        )
     }
 }
 
@@ -437,9 +449,8 @@ private struct WeetjeKaart: View {
                     Image(systemName: icoon.naam)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(icoon.kleur)
-                    Text(w.titel.uppercased())
-                        .font(.caption2.weight(.semibold))
-                        .tracking(0.5)
+                    Text(w.titel)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }

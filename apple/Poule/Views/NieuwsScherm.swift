@@ -14,9 +14,7 @@ struct NieuwsKaart: View {
                 HStack {
                     Text("Nieuws").font(.headline)
                     Spacer()
-                    Button("Alle nieuws") { alles = true }
-                        .buttonStyle(.borderless)
-                        .font(.subheadline)
+                    KaartLink(tekst: "Alle nieuws") { alles = true }
                 }
                 ForEach(Array(l.prefix(4).enumerated()), id: \.element.id) { i, x in
                     NieuwsRegel(bericht: x) { bericht = x }

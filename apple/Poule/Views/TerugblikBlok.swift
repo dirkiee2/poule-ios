@@ -54,14 +54,17 @@ struct TerugblikBlokWeergave: View {
     private func wedstrijd(_ m: Wedstrijd) -> some View {
         let ex = blok.exact.filter { data.spelers.contains($0) }
         return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                ClubKnop(club: m.home).font(.subheadline.weight(.semibold))
-                Spacer()
+            HStack(spacing: 8) {
+                ClubKnop(club: m.home)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(m.result.replacingOccurrences(of: "-", with: "–"))
                     .font(.cijfer(.title2))
                     .lineLimit(1)
-                Spacer()
-                ClubKnop(club: m.away, logoRechts: true).font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: true, vertical: false)
+                ClubKnop(club: m.away, logoRechts: true)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
             if ex.isEmpty {
                 Text("Niemand had hem exact goed.").font(.subheadline).foregroundStyle(.secondary)

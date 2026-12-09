@@ -684,6 +684,7 @@ private struct VeldSpeler: View {
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .truncationMode(.tail)
                     .padding(.horizontal, 5)
                     .background(Color.black.opacity(0.32), in: .rect(cornerRadius: 5))

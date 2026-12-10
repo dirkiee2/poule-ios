@@ -359,11 +359,7 @@ final class ClubLogos {
 
     /// `initials()` uit de webapp: "Jong Sparta Rotterdam" → "SR", "Katwijk" → "KA".
     nonisolated static func beginletters(_ t: String) -> String {
-        let zonder = t.replacingOccurrences(of: #"\(.*?\)"#, with: "", options: .regularExpression)
-        let w = zonder.split(whereSeparator: \.isWhitespace).map(String.init)
-            .filter { !["fc", "sc", "vv", "rkav", "jong"].contains($0.lowercased()) }
-        let s = w.count > 1 ? w.prefix(2).map { String($0.prefix(1)) }.joined() : String((w.first ?? "?").prefix(2))
-        return s.uppercased()
+        clubBeginletters(t)
     }
 
     private static var map: URL? {

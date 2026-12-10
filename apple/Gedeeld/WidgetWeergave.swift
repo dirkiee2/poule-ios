@@ -295,6 +295,72 @@ struct LiveKlok: View {
 // MARK: - Live Activity (vergrendelscherm)
 
 #if canImport(ActivityKit)
+/// Rondje met beginletters van een club (geen netwerk, geen logo's: dit moet op het vergrendelscherm werken).
+struct LiveRondje: View {
+    let club: String
+    var maat: CGFloat = 22
+
+    var body: some View {
+        Text(clubBeginletters(club))
+            .font(.system(size: maat * 0.38, weight: .bold))
+            .foregroundStyle(.white)
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+            .frame(width: maat, height: maat)
+            .background(.white.opacity(0.14), in: .circle)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Puntenchipje van een wedstrijd: "–" zonder voorspelling, niets zolang er geen stand is, anders "+5".
+struct LivePuntenChip: View {
+    let w: LiveWedstrijd
+    let accent: Color
+    var klein = false
+
+    var body: some View {
+        if w.v == nil {
+            chip("–", voor: .secondary, achter: .white.opacity(0.10))
+        } else if w.s != nil, let p = w.p {
+            if p >= 10 {
+                chip("+\(p)", voor: .black, achter: .orange)
+            } else if p > 0 {
+                chip("+\(p)", voor: accent, achter: accent.opacity(0.22))
+            } else {
+                chip("+0", voor: .secondary, achter: .white.opacity(0.10))
+            }
+        }
+    }
+
+    private func chip(_ t: String, voor: Color, achter: Color) -> some View {
+        Text(t)
+            .font(.caption2.weight(.bold).monospaced())
+            .foregroundStyle(voor)
+            .padding(.horizontal, 6)
+            .padding(.vertical, klein ? 1 : 2)
+            .background(achter, in: .capsule)
+    }
+}
+
+/// Klok of status van een wedstrijd, kleur erbij: bezig rood, rust oranje, de rest grijs.
+struct LiveStatus: View {
+    let w: LiveWedstrijd
+
+    var body: some View {
+        if w.rust {
+            Text("Rust").foregroundStyle(.orange)
+        } else if w.bezig {
+            HStack(spacing: 3) {
+                Circle().fill(.red).frame(width: 6, height: 6)
+                LiveKlok(w: w)
+            }
+            .foregroundStyle(.red)
+        } else {
+            Text(w.statusTekst).foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// Vergrendelscherm-weergave van de Live Activity (ook gebruikt als voorbeeld in de app).
 struct RondeLiveVergrendel: View {
     let ronde: Int
@@ -302,64 +368,307 @@ struct RondeLiveVergrendel: View {
     var accent: Color = .blue
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("Ronde \(ronde)", systemImage: "soccerball")
-                    .font(.subheadline.weight(.bold))
-                Spacer()
-                Text("\(staat.pt) pt")
-                    .font(.title3.weight(.bold).monospacedDigit())
-                    .foregroundStyle(accent)
-                Text("· \(staat.pl)e van \(staat.n)")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(staat.w.prefix(4)) { w in
-                LiveRegel(w: w, accent: accent)
-            }
-            if staat.w.count > 4 {
-                Text("+ \(staat.w.count - 4) andere wedstrijden")
-                    .font(.caption2)
+        VStack(alignment: .leading, spacing: 5) {
+            kop
+            if let h = staat.hoofd {
+                scorebord(h)
+                overigeRij
+            } else {
+                Text("Geen wedstrijden meer vandaag")
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(14)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    // MARK: Kop
+
+    private var kop: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "soccerball")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(accent.gradient, in: .circle)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Ronde \(ronde)").font(.subheadline.weight(.bold))
+                ondertitel
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text("\(staat.pt)")
+                        .font(.system(.title2, design: .rounded).weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(accent)
+                        .contentTransition(.numericText())
+                    Text("pt").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                }
+                if staat.pl == 1 {
+                    Label("Koploper ronde", systemImage: "crown.fill")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .labelStyle(KroonLabel())
+                } else {
+                    Text(staat.plekTekst)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var ondertitel: some View {
+        if staat.aantalBezig > 0 {
+            HStack(spacing: 4) {
+                Circle().fill(.red).frame(width: 6, height: 6)
+                Text("\(staat.aantalBezig) live")
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        } else if let uur = staat.volgendUur {
+            Text("Volgende om \(uur)").font(.caption2).foregroundStyle(.secondary)
+        } else {
+            Text("Alles gespeeld").font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Scorebord
+
+    private func scorebord(_ w: LiveWedstrijd) -> some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 6) {
+                LiveRondje(club: w.h, maat: 22)
+                Text(w.h)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if w.s != nil {
+                    Text(w.standTekst)
+                        .font(.system(.title3, design: .rounded).weight(.bold).monospaced())
+                        .contentTransition(.numericText())
+                } else {
+                    Text(w.standTekst)
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                Text(w.a)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                LiveRondje(club: w.a, maat: 22)
+            }
+            HStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    Text(w.v.map { "Jij \($0)" } ?? "Niet ingevuld").foregroundStyle(.secondary)
+                    if w.wvdd {
+                        Image(systemName: "star.fill").foregroundStyle(.yellow)
+                        Text("WvdD").foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                LiveStatus(w: w)
+                LivePuntenChip(w: w, accent: accent)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .font(.caption2.monospacedDigit())
+            .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
+    }
+
+    // MARK: Overige wedstrijden
+
+    @ViewBuilder
+    private var overigeRij: some View {
+        let rest = staat.overige
+        if !rest.isEmpty {
+            let toon = rest.count > 3 ? Array(rest.prefix(2)) : rest
+            HStack(spacing: 6) {
+                ForEach(toon) { w in miniKaart(w) }
+                if rest.count > 3 {
+                    Text("+\(rest.count - 2) meer")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .padding(.horizontal, 6)
+                        .background(.white.opacity(0.06), in: .rect(cornerRadius: 10))
+                }
+            }
+        }
+    }
+
+    private func miniKaart(_ w: LiveWedstrijd) -> some View {
+        VStack(spacing: 1) {
+            HStack(spacing: 3) {
+                Text(clubBeginletters(w.h)).font(.caption2).foregroundStyle(.secondary)
+                Text(w.standTekst).font(.caption.weight(.bold).monospaced())
+                Text(clubBeginletters(w.a)).font(.caption2).foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            Group {
+                if w.bezig {
+                    HStack(spacing: 3) {
+                        Circle().fill(.red).frame(width: 5, height: 5)
+                        LiveKlok(w: w)
+                    }
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.red)
+                } else {
+                    LivePuntenChip(w: w, accent: accent, klein: true)
+                }
+            }
+            .frame(minHeight: 15)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(.white.opacity(0.06), in: .rect(cornerRadius: 10))
     }
 }
 
-/// Eén wedstrijd in de Live Activity: ploegen, stand, klok en jouw punten.
-struct LiveRegel: View {
-    let w: LiveWedstrijd
-    let accent: Color
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text("\(w.h) – \(w.a)")
-                .font(.caption.weight(w.wvdd ? .bold : .regular))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(w.s == nil ? "" : w.standTekst)
-                .font(.subheadline.weight(.bold).monospacedDigit())
-            LiveKlok(w: w)
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(w.bezig ? .red : .secondary)
-                .frame(width: 46, alignment: .trailing)
-            Text(puntTekst)
-                .font(.caption2.weight(.bold).monospacedDigit())
-                .foregroundStyle(kleur)
-                .frame(width: 34, alignment: .trailing)
+/// Label met een geel kroontje.
+private struct KroonLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon.foregroundStyle(.yellow)
+            configuration.title
         }
     }
+}
 
-    private var puntTekst: String {
-        guard w.v != nil else { return "–" }
-        guard w.s != nil, let p = w.p else { return w.v ?? "" }
-        return "+\(p)"
+// MARK: - Dynamic Island
+
+/// Uitgeklapt, links: thuisploeg.
+struct LiveEilandLinks: View {
+    let staat: RondeLiveAttributes.ContentState
+
+    var body: some View {
+        if let h = staat.hoofd {
+            VStack(spacing: 2) {
+                LiveRondje(club: h.h, maat: 28)
+                Text(h.h).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
     }
+}
 
-    private var kleur: Color {
-        guard let p = w.p, w.s != nil else { return .secondary }
-        return p >= 10 ? .orange : p > 0 ? accent : .secondary
+/// Uitgeklapt, rechts: uitploeg.
+struct LiveEilandRechts: View {
+    let staat: RondeLiveAttributes.ContentState
+
+    var body: some View {
+        if let h = staat.hoofd {
+            VStack(spacing: 2) {
+                LiveRondje(club: h.a, maat: 28)
+                Text(h.a).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+    }
+}
+
+/// Uitgeklapt, midden: de stand groot met klok of status eronder (zonder wedstrijd: de ronde).
+struct LiveEilandMidden: View {
+    let ronde: Int
+    let staat: RondeLiveAttributes.ContentState
+
+    var body: some View {
+        if let h = staat.hoofd {
+            VStack(spacing: 1) {
+                Text(h.standTekst)
+                    .font(.system(.title2, design: .rounded).weight(.bold).monospaced())
+                    .contentTransition(.numericText())
+                LiveStatus(w: h).font(.caption2.monospacedDigit())
+            }
+        } else {
+            Text("Ronde \(ronde)").font(.headline)
+        }
+    }
+}
+
+/// Uitgeklapt, onderaan: jouw voorspelling en punten, en de punten en plek in de ronde.
+struct LiveEilandOnder: View {
+    let staat: RondeLiveAttributes.ContentState
+    var accent: Color = .blue
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let h = staat.hoofd {
+                Text(h.v.map { "Jij \($0)" } ?? "Niet ingevuld")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                LivePuntenChip(w: h, accent: accent)
+            }
+            Spacer(minLength: 4)
+            Text("\(staat.pt) pt")
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(accent)
+                .contentTransition(.numericText())
+            if staat.hoofd != nil {
+                Text("· \(staat.plekKort)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+/// Compact links: bal in accentkleur en de stand (of het aftrapuur).
+struct LiveEilandCompactLinks: View {
+    let staat: RondeLiveAttributes.ContentState
+    var accent: Color = .blue
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "soccerball").foregroundStyle(accent)
+            if let h = staat.hoofd {
+                Text(h.standTekst)
+                    .font(.system(.footnote, design: .default).weight(.bold).monospaced())
+                    .contentTransition(.numericText())
+            }
+        }
+    }
+}
+
+/// Compact rechts: jouw punten.
+struct LiveEilandCompactRechts: View {
+    let staat: RondeLiveAttributes.ContentState
+    var accent: Color = .blue
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 1) {
+            Text("\(staat.pt)")
+                .font(.system(.footnote, design: .rounded).weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(accent)
+                .contentTransition(.numericText())
+            Text("pt").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Minimaal: alleen jouw punten.
+struct LiveEilandMinimaal: View {
+    let staat: RondeLiveAttributes.ContentState
+    var accent: Color = .blue
+
+    var body: some View {
+        Text("\(staat.pt)")
+            .font(.system(.footnote, design: .rounded).weight(.bold))
+            .monospacedDigit()
+            .foregroundStyle(accent)
+            .contentTransition(.numericText())
     }
 }
 #endif

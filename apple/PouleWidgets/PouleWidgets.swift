@@ -160,38 +160,16 @@ struct RondeLiveActivity: Widget {
             let s = ctx.state
             let accent = Self.accent
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Ronde \(ctx.attributes.ronde)").font(.caption).foregroundStyle(.secondary)
-                        Text("\(s.pt) pt").font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(accent)
-                    }
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text("plek").font(.caption).foregroundStyle(.secondary)
-                        Text("\(s.pl)e van \(s.n)").font(.title3.weight(.bold).monospacedDigit())
-                    }
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 4) {
-                        ForEach(s.w.prefix(3)) { w in LiveRegel(w: w, accent: accent) }
-                    }
-                    .padding(.top, 4)
-                }
+                DynamicIslandExpandedRegion(.leading) { LiveEilandLinks(staat: s) }
+                DynamicIslandExpandedRegion(.trailing) { LiveEilandRechts(staat: s) }
+                DynamicIslandExpandedRegion(.center) { LiveEilandMidden(ronde: ctx.attributes.ronde, staat: s) }
+                DynamicIslandExpandedRegion(.bottom) { LiveEilandOnder(staat: s, accent: accent) }
             } compactLeading: {
-                HStack(spacing: 3) {
-                    Image(systemName: "soccerball")
-                    Text("\(s.pt)").monospacedDigit()
-                }
-                .foregroundStyle(accent)
+                LiveEilandCompactLinks(staat: s, accent: accent)
             } compactTrailing: {
-                if let h = s.hoofd, h.s != nil {
-                    Text(h.standTekst).monospacedDigit()
-                } else {
-                    Text("\(s.pl)e")
-                }
+                LiveEilandCompactRechts(staat: s, accent: accent)
             } minimal: {
-                Text("\(s.pt)").monospacedDigit().foregroundStyle(accent)
+                LiveEilandMinimaal(staat: s, accent: accent)
             }
             .widgetURL(WidgetLink.url("ronde"))
             .keylineTint(accent)

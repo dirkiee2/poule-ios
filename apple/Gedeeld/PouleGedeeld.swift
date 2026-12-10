@@ -75,6 +75,15 @@ struct LiveWedstrijd: Codable, Hashable, Sendable, Identifiable {
     }()
 }
 
+/// `initials()` uit de webapp: "Jong Sparta Rotterdam" → "SR", "Katwijk" → "KA". Gedeeld door de app en de widgets.
+nonisolated func clubBeginletters(_ t: String) -> String {
+    let zonder = t.replacingOccurrences(of: #"\(.*?\)"#, with: "", options: .regularExpression)
+    let w = zonder.split(whereSeparator: \.isWhitespace).map(String.init)
+        .filter { !["fc", "sc", "vv", "rkav", "jong"].contains($0.lowercased()) }
+    let s = w.count > 1 ? w.prefix(2).map { String($0.prefix(1)) }.joined() : String((w.first ?? "?").prefix(2))
+    return s.uppercased()
+}
+
 /// Wat de widgets laten zien. De app maakt dit (`PouleData.widgetMoment()`), de widgets lezen het.
 struct WidgetMoment: Codable, Hashable, Sendable {
     var bijgewerkt: Double
@@ -149,6 +158,30 @@ extension RondeLiveAttributes.ContentState {
     var hoofd: LiveWedstrijd? {
         w.first { $0.bezig && $0.wvdd } ?? w.first(where: \.bezig) ?? w.first { $0.st == 1 } ?? w.last
     }
+
+    /// Alle wedstrijden behalve de hoofdwedstrijd, in de volgorde van `w`.
+    var overige: [LiveWedstrijd] {
+        guard let h = hoofd else { return w }
+        return w.filter { $0.id != h.id }
+    }
+
+    /// Aantal wedstrijden dat nu bezig is.
+    var aantalBezig: Int { w.filter(\.bezig).count }
+
+    /// Aftrapuur ("14:30") van de eerstvolgende geplande wedstrijd.
+    var volgendUur: String? {
+        w.filter { $0.st == 1 }.min { $0.ko < $1.ko }.map { LiveWedstrijd.uur.string(from: $0.aftrap) }
+    }
+
+    /// "5e deze ronde · 12 achter", "3e deze ronde" of "Koploper ronde".
+    var plekTekst: String {
+        if pl == 1 { return "Koploper ronde" }
+        let achter = top - pt
+        return achter > 0 ? "\(pl)e deze ronde · \(achter) achter" : "\(pl)e deze ronde"
+    }
+
+    /// Korte vorm voor het Dynamic Island: "5e deze ronde" of "koploper".
+    var plekKort: String { pl == 1 ? "koploper" : "\(pl)e deze ronde" }
 
     static let voorbeeld = RondeLiveAttributes.ContentState(
         w: [

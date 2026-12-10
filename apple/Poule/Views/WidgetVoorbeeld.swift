@@ -35,9 +35,35 @@ struct WidgetVoorbeeld: View {
                 slot(354, 24) { RondeWidgetWeergave(m: m, familie: .accessoryInline) }
                 Text("Live Activity").font(.headline)
                 let r = data.speeldag() ?? data.startRonde()
-                RondeLiveVergrendel(ronde: r, staat: data.rondeLiveStaat(r), accent: Color.widgetAccent(m))
-                    .background(.black.opacity(0.75), in: .rect(cornerRadius: 22))
+                let staat = data.rondeLiveStaat(r)
+                let accent = Color.widgetAccent(m)
+                RondeLiveVergrendel(ronde: r, staat: staat, accent: accent)
+                    .background(Color(red: 0.08, green: 0.11, blue: 0.16).opacity(0.90), in: .rect(cornerRadius: 22))
                     .environment(\.colorScheme, .dark)
+                Text("Dynamic Island").font(.headline)
+                HStack(spacing: 0) {
+                    LiveEilandCompactLinks(staat: staat, accent: accent)
+                    Spacer(minLength: 0).frame(width: 120)
+                    LiveEilandCompactRechts(staat: staat, accent: accent)
+                }
+                .padding(.horizontal, 14)
+                .frame(width: 250, height: 37)
+                .background(.black, in: .capsule)
+                .foregroundStyle(.white)
+                .environment(\.colorScheme, .dark)
+                VStack(spacing: 8) {
+                    HStack(alignment: .center) {
+                        LiveEilandLinks(staat: staat).frame(maxWidth: .infinity)
+                        LiveEilandMidden(ronde: r, staat: staat).frame(maxWidth: .infinity)
+                        LiveEilandRechts(staat: staat).frame(maxWidth: .infinity)
+                    }
+                    LiveEilandOnder(staat: staat, accent: accent)
+                }
+                .padding(16)
+                .frame(width: 354)
+                .background(.black, in: .rect(cornerRadius: 40))
+                .foregroundStyle(.white)
+                .environment(\.colorScheme, .dark)
             }
             .padding()
         }

@@ -109,7 +109,7 @@ final class Meldingen {
     }
 
     /// "Herinner me over 1 uur": dezelfde melding over een uur nog een keer, op dit toestel.
-    nonisolated static func later(_ c: UNNotificationContent) async {
+    nonisolated static func later(_ c: UNNotificationContent) {
         let n = UNMutableNotificationContent()
         n.title = c.title
         n.body = c.body
@@ -121,7 +121,7 @@ final class Meldingen {
         let id = "later-" + (c.threadIdentifier.isEmpty ? UUID().uuidString : c.threadIdentifier)
         let verzoek = UNNotificationRequest(identifier: id, content: n,
                                             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false))
-        try? await UNUserNotificationCenter.current().add(verzoek)
+        UNUserNotificationCenter.current().add(verzoek, withCompletionHandler: nil)
     }
 
     /// Link uit een melding, bijv. `./?tab=thuis&tb=9`.
@@ -229,25 +229,32 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Task { @MainActor in Meldingen.shared.nieuwToken(fcmToken) }
     }
 
+    // Let op: bewust de varianten met completionHandler en niet `async`. Bij `nonisolated … async` roept Swift de
+    // afronding van iOS op een achtergronddraad aan; UIKit maakt dan een momentopname van het scherm en stopt de app
+    // (crash bij het aantikken van een melding, december 2026). Hier roepen we hem direct aan, op de draad van iOS.
+
     /// Ook een melding laten zien als de app open is (zoals de webapp).
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+                                            willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .list, .sound])
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
+                                            didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
         let inhoud = response.notification.request.content
         switch response.actionIdentifier {
         case Meldingen.actieLater:
-            await Meldingen.later(inhoud)
+            Meldingen.later(inhoud)
         case Meldingen.actieInvullen:
-            await MainActor.run { Meldingen.shared.open("./?tab=ronde") }
+            Task { @MainActor in Meldingen.shared.open("./?tab=ronde") }
         case UNNotificationDismissActionIdentifier:
             break
         default:
             let link = inhoud.userInfo["url"] as? String
-            await MainActor.run { Meldingen.shared.open(link) }
+            Task { @MainActor in Meldingen.shared.open(link) }
         }
+        completionHandler()
     }
 }

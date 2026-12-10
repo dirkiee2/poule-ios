@@ -147,7 +147,6 @@ struct ClubVenster: View {
             }
             .pouleAchtergrond()
             .scrollTitel(club)
-            .animation(.snappy(duration: 0.25), value: deel)
             .sheet(item: $verslag) { k in
                 VerslagVenster(r: k.r, mid: k.mid)
             }

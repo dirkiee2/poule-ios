@@ -51,7 +51,6 @@ struct StandScherm: View {
         .pouleAchtergrond()
         .navigationTitle("Stand")
         .animation(.snappy(duration: 0.25), value: modus)
-        .animation(.snappy(duration: 0.25), value: deel)
         .sensoryFeedback(.selection, trigger: modus)
         .sensoryFeedback(.selection, trigger: deel)
     }

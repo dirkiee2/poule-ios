@@ -33,7 +33,6 @@ struct CompetitieScherm: View {
         }
         .pouleAchtergrond()
         .navigationTitle("Competitie")
-        .animation(.snappy(duration: 0.25), value: weergave)
         .task { data.volgSeizoen("topscorers") }
     }
 }

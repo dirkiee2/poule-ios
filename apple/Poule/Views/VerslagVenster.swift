@@ -89,7 +89,6 @@ struct VerslagVenster: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .animation(.snappy(duration: 0.25), value: nu)
     }
 
     private func bronTekst(_ v: PouleData.Verslag?) -> String {

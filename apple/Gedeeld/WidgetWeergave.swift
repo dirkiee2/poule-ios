@@ -334,7 +334,7 @@ struct LivePuntenChip: View {
 
     private func chip(_ t: String, voor: Color, achter: Color) -> some View {
         Text(t)
-            .font(.caption2.weight(.bold).monospaced())
+            .font(.caption2.weight(.bold).monospacedDigit())
             .foregroundStyle(voor)
             .padding(.horizontal, 6)
             .padding(.vertical, klein ? 1 : 2)
@@ -451,7 +451,7 @@ struct RondeLiveVergrendel: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if w.s != nil {
                     Text(w.standTekst)
-                        .font(.system(.title3, design: .rounded).weight(.bold).monospaced())
+                        .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
                         .contentTransition(.numericText())
                 } else {
                     Text(w.standTekst)
@@ -511,7 +511,7 @@ struct RondeLiveVergrendel: View {
         VStack(spacing: 1) {
             HStack(spacing: 3) {
                 Text(clubBeginletters(w.h)).font(.caption2).foregroundStyle(.secondary)
-                Text(w.standTekst).font(.caption.weight(.bold).monospaced())
+                Text(w.standTekst).font(.caption.weight(.bold).monospacedDigit())
                 Text(clubBeginletters(w.a)).font(.caption2).foregroundStyle(.secondary)
             }
             .lineLimit(1)
@@ -586,7 +586,7 @@ struct LiveEilandMidden: View {
         if let h = staat.hoofd {
             VStack(spacing: 1) {
                 Text(h.standTekst)
-                    .font(.system(.title2, design: .rounded).weight(.bold).monospaced())
+                    .font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
                     .contentTransition(.numericText())
                 LiveStatus(w: h).font(.caption2.monospacedDigit())
             }
@@ -634,7 +634,7 @@ struct LiveEilandCompactLinks: View {
             Image(systemName: "soccerball").foregroundStyle(accent)
             if let h = staat.hoofd {
                 Text(h.standTekst)
-                    .font(.system(.footnote, design: .default).weight(.bold).monospaced())
+                    .font(.system(.footnote, design: .default).weight(.bold).monospacedDigit())
                     .contentTransition(.numericText())
             }
         }

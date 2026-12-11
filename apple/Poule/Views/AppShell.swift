@@ -380,12 +380,13 @@ struct InstellingenScherm: View {
     @State private var vraagUitloggen = false
     @State private var toonVerwijderen = false
     /// `-pouleBeheer 8` opent Beheer → Uitslagen van die ronde (schermafbeeldingen).
-    /// `-pouleBeheerPlek inzicht|gemeld|claude|voorspellingen` opent dat onderdeel.
+    /// `-pouleBeheerPlek inzicht|gemeld|fouten|claude|voorspellingen` opent dat onderdeel.
     @State private var pad: [BeheerPlek] = {
         let d = UserDefaults.standard
         if d.integer(forKey: "pouleBeheer") > 0 { return [.uitslagen(d.integer(forKey: "pouleBeheer"))] }
         switch d.string(forKey: "pouleBeheerPlek") {
         case "inzicht", "gemeld": return [.inzicht]
+        case "fouten": return [.inzicht, .fouten]
         case "claude": return [.claude]
         case "vraag": return [.vraag]
         case "voorspellingen": return [.voorspellingen(0)]   // 0 = standaardronde (hier is `data` nog niet beschikbaar)
@@ -489,6 +490,7 @@ struct InstellingenScherm: View {
                 case .selecties: BeheerSelecties()
                 case .spelers: BeheerSpelers()
                 case .topscorers: BeheerTopscorers()
+                case .fouten: FoutenLijstScherm()
                 }
             }
             .navigationTitle("Instellingen")

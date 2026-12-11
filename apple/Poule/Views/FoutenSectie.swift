@@ -37,24 +37,9 @@ struct FoutenSectie: View {
             } else if lijst.isEmpty {
                 Text("Nog geen crashes of fouten gemeld.").foregroundStyle(.secondary)
             } else {
-                ForEach(lijst.prefix(15)) { f in
-                    DisclosureGroup {
-                        if !f.stappen.isEmpty {
-                            Text("Laatste stappen").font(.footnote.weight(.semibold))
-                            Text(f.stappen.joined(separator: "\n")).font(.caption.monospaced()).foregroundStyle(.secondary)
-                        }
-                        if !f.tekst.isEmpty {
-                            Text("Wat er misging").font(.footnote.weight(.semibold))
-                            Text(f.tekst).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
-                        }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(f.bron == "web" ? "Webapp" : "iPhone-app") · \(f.soort)").font(.subheadline.weight(.semibold))
-                            Text([f.speler.isEmpty ? nil : data.naam(f.speler), Tijd.wanneer(f.at), f.toestel.isEmpty ? nil : f.toestel,
-                                  f.versie.isEmpty ? nil : "versie \(f.versie)"].compactMap { $0 }.joined(separator: " · "))
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
+                // De lijst staat op een eigen pagina, zodat hij Inzicht niet vult.
+                NavigationLink(value: BeheerPlek.fouten) {
+                    Text("Meldingen bekijken (\(lijst.count))")
                 }
             }
         } header: {
@@ -66,16 +51,17 @@ struct FoutenSectie: View {
                     .foregroundStyle(recent.isEmpty ? Color.green : Color.red)
             }
         }
-        .task { await laad() }
+        .task {
+            lijst = await Self.laad(proef: data.proef)
+            geladen = true
+        }
     }
 
-    private func laad() async {
-        if data.proef {
-            lijst = Fout.lees(Self.proef)
-        } else if let d = try? await Firestore.firestore().collection("beheer").document("fouten").getDocument() {
-            lijst = Fout.lees(d.data())
-        }
-        geladen = true
+    /// `beheer/fouten` lezen (in de proefmodus het nepvoorbeeld).
+    static func laad(proef: Bool) async -> [Fout] {
+        if proef { return Fout.lees(Self.proef) }
+        let d = try? await Firestore.firestore().collection("beheer").document("fouten").getDocument()
+        return Fout.lees(d?.data())
     }
 
     /// Nepvoorbeeld voor de proefmodus.
@@ -85,4 +71,56 @@ struct FoutenSectie: View {
         "stappen": ["20:01:02 app geopend", "20:01:10 tabblad stand", "20:01:14 pagina deelnemer Speler 3", "20:01:16 venster vergelijk r10 Speler 1 – Speler 3"],
         "speler": "Speler 2", "versie": "0.1.0 (60)", "toestel": "iPhone17,1",
     ] as [String: Any]]]
+}
+
+/// Beheer → Inzicht → Meldingen bekijken: alle gemelde crashes en fouten, nieuwste eerst.
+struct FoutenLijstScherm: View {
+    @Environment(PouleData.self) private var data
+    @State private var lijst: [FoutenSectie.Fout] = []
+    @State private var geladen = false
+
+    var body: some View {
+        List {
+            Section {
+                if !geladen {
+                    ProgressView()
+                } else if lijst.isEmpty {
+                    Text("Nog geen crashes of fouten gemeld.").foregroundStyle(.secondary)
+                } else {
+                    ForEach(lijst) { f in
+                        DisclosureGroup {
+                            if !f.stappen.isEmpty {
+                                Text("Laatste stappen").font(.footnote.weight(.semibold))
+                                Text(f.stappen.joined(separator: "\n")).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            }
+                            if !f.tekst.isEmpty {
+                                Text("Wat er misging").font(.footnote.weight(.semibold))
+                                Text(f.tekst).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                            }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(f.bron == "web" ? "Webapp" : "iPhone-app") · \(f.soort)").font(.subheadline.weight(.semibold))
+                                Text([f.speler.isEmpty ? nil : data.naam(f.speler), Tijd.wanneer(f.at), f.toestel.isEmpty ? nil : f.toestel,
+                                      f.versie.isEmpty ? nil : "versie \(f.versie)"].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            } footer: {
+                if geladen && !lijst.isEmpty {
+                    Text("Nieuwste eerst. Alleen de laatste 40 worden bewaard.")
+                }
+            }
+        }
+        .navigationTitle("Crashes en fouten")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await laad() }
+        .refreshable { await laad() }
+    }
+
+    private func laad() async {
+        lijst = await FoutenSectie.laad(proef: data.proef)
+        geladen = true
+    }
 }

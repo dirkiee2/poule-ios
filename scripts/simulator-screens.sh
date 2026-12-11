@@ -67,6 +67,7 @@ shot 5-beheer light thuis -pouleInstellingen YES -pouleBeheer 8
 shot 5b-beheer-controle light thuis -pouleInstellingen YES -pouleBeheer 9
 shot 5c-inzicht light thuis -pouleInstellingen YES -pouleBeheerPlek inzicht
 shot 5i-gemeld light thuis -pouleInstellingen YES -pouleBeheerPlek gemeld
+shot 5k-fouten light thuis -pouleInstellingen YES -pouleBeheerPlek fouten
 shot 5d-claude light thuis -pouleInstellingen YES -pouleBeheerPlek claude
 shot 5e-vraag light thuis -pouleInstellingen YES -pouleBeheerPlek vraag
 shot 5g-vraag-blokken light thuis -pouleInstellingen YES -pouleBeheerPlek vraag -pouleVraagProef YES

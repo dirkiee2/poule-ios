@@ -485,4 +485,5 @@ enum BeheerPlek: Hashable {
     case selecties
     case spelers
     case topscorers
+    case fouten
 }

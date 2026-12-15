@@ -27,7 +27,7 @@ database (`CLAUDE.md`). Werk je aan deze app, vraag dan om allebei de repositori
 - Uploaden naar TestFlight alleen als Dirk erom vraagt.
 
 ## Bouwen en testen
-Er is hier geen Mac. Alles bouwt bij GitHub:
+Er is hier geen Mac. Alles bouwt bij GitHub, op de runner met **Xcode 27** (`runs-on: xcode-27`, macOS 27, Apple Silicon). De app blijft werken vanaf iOS 26 (`deploymentTarget`).
 - `ios.yml` bij elke push: Liquid Glass-controle, tests in de simulator, schermafbeeldingen
   (artefact *Schermafbeeldingen*, bekijk ze na elke wijziging aan de schermen).
 - `native-testflight.yml` met de hand: naar TestFlight.

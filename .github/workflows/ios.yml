@@ -27,7 +27,7 @@ jobs:
 
   native:
     needs: check
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 130
     steps:
       - uses: actions/checkout@v4

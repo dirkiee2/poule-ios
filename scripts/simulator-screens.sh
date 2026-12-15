@@ -11,7 +11,7 @@ BUNDLE=nl.tweededivisiepoule.app
 DEVICE_INFO=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 devs = [(rt, d) for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
-pick = [(rt, d) for rt, d in devs if d["name"].startswith("iPhone") and "Plus" not in d["name"] and "Max" not in d["name"] and "SE" not in d["name"]]
+pick = [(rt, d) for rt, d in devs if d["name"].startswith("iPhone") and "Plus" not in d["name"] and "Max" not in d["name"] and "SE" not in d["name"] and "Duo" not in d["name"]]
 rt, d = (pick or devs)[-1]
 print(d["udid"] + "|" + d["name"] + "|" + rt)
 ')

@@ -526,3 +526,36 @@ struct VensterKnop<Label: View>: View {
             .buttonStyle(.plain)
     }
 }
+
+// MARK: - iOS 27: balken en keuzes (op iOS 26 blijft alles zoals het was)
+
+extension View {
+    /// Keuze tussen onderdelen van een scherm (Klassement / Statistieken / Weetjes …). Op iOS 27 dezelfde balk,
+    /// maar VoiceOver noemt de keuzes dan tabbladen (`.tabs`); op iOS 26 een gewone segmentbalk.
+    @ViewBuilder
+    func onderdelenKeuze() -> some View {
+        if #available(iOS 27.0, *) {
+            pickerStyle(.tabs)
+        } else {
+            pickerStyle(.segmented)
+        }
+    }
+
+    /// Op iOS 27 klapt de bovenbalk in als je naar beneden scrolt, zodat er meer ruimte is voor de inhoud.
+    @ViewBuilder
+    func bovenbalkKlaptIn() -> some View {
+        if #available(iOS 27.0, *) {
+            toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)
+        } else {
+            self
+        }
+    }
+}
+
+extension ToolbarItemPlacement {
+    /// Rechtsboven, en op iOS 27 vastgezet: zo'n knop verdwijnt nooit in het menu "Meer" van de bovenbalk.
+    static var vastRechtsboven: ToolbarItemPlacement {
+        if #available(iOS 27.0, *) { return .topBarPinnedTrailing }
+        return .topBarTrailing
+    }
+}

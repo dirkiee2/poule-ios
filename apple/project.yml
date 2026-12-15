@@ -3,7 +3,7 @@ options:
   bundleIdPrefix: nl.tweededivisiepoule
   deploymentTarget:
     iOS: "26.0"
-  xcodeVersion: "26.0"
+  xcodeVersion: "27.0"
   createIntermediateGroups: true
 packages:
   Firebase:

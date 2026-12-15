@@ -1,7 +1,7 @@
 name: Icon-preview (Liquid Glass)
 
 # Snelle controle (~2-3 min): rendert de Liquid Glass .icon-bestanden met Apple's eigen ictool
-# in Licht, Donker, Helder en Getint en controleert of Xcode 26 + XcodeGen alle 7 iconen goed verwerken.
+# in Licht, Donker, Helder en Getint en controleert of Xcode 27 + XcodeGen alle 7 iconen goed verwerken.
 on:
   workflow_dispatch:
 
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   preview:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

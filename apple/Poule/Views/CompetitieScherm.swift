@@ -17,7 +17,7 @@ struct CompetitieScherm: View {
                     Text("Topscorers").tag(Weergave.topscorers)
                     Text("Extra").tag(Weergave.extra)
                 }
-                .pickerStyle(.segmented)
+                .onderdelenKeuze()
                 if !data.geladen {
                     LaadSkelet(kaarten: 2)
                 } else {

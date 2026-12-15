@@ -29,7 +29,7 @@ struct StandScherm: View {
                         Text("Statistieken").tag(Deel.statistieken)
                         Text("Weetjes").tag(Deel.weetjes)
                     }
-                    .pickerStyle(.segmented)
+                    .onderdelenKeuze()
                     switch deel {
                     case .klassement: klassement(laatste: laatste, bezig: bezig, toonLive: toonLive)
                     case .statistieken:

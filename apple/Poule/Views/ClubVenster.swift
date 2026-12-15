@@ -44,7 +44,7 @@ struct ClubVenster: View {
                         Text("Programma").tag(Deel.programma)
                         Text("Selectie").tag(Deel.selectie)
                     }
-                    .pickerStyle(.segmented)
+                    .onderdelenKeuze()
                     switch deel {
                     case .overzicht:
                         Kaart {

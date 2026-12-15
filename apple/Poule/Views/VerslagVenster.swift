@@ -67,7 +67,7 @@ struct VerslagVenster: View {
                     if v?.opstelling != nil { Text("Opstelling").tag(Tab.opstelling) }
                     if opSlot { Text("Statistieken").tag(Tab.statistieken) }
                 }
-                .pickerStyle(.segmented)
+                .onderdelenKeuze()
             }
             switch nu {
             case .opstelling:

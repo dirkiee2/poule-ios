@@ -263,8 +263,9 @@ extension AppShell {
     private func tabInhoud<Inhoud: View>(@ViewBuilder _ inhoud: () -> Inhoud) -> some View {
         PouleStapel {
             inhoud()
+                .bovenbalkKlaptIn()
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .vastRechtsboven) {
                         Button {
                             toonInstellingen = true
                         } label: {
@@ -322,15 +323,16 @@ private struct LiveOnderBalk: View {
                                 .lineLimit(1)
                             Text("·")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                             Text(info.punten)
                                 .font(.subheadline.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(Color.poule)
                                 .fixedSize()
                         }
+                        // op glas altijd .primary: grijs is bij "heel doorzichtig" glas slecht leesbaar (iOS 27)
                         Text(info.sub)
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.primary)
                             .lineLimit(1)
                     }
                 }

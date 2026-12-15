@@ -21,6 +21,7 @@ database (`CLAUDE.md`). Werk je aan deze app, vraag dan om allebei de repositori
   (tabbalk, bovenbalk, zwevende balken, vensters), nooit voor kaarten. `tools/liquid-glass/check_glass.py`
   moet schoon blijven (`--target 26.0 --strict`).
 - Minimaal iOS 26. Wat alleen in iOS 27 bestaat, altijd achter `if #available(iOS 27.0, *)`.
+  Vaste hulpjes daarvoor in `Views/Stijl.swift`: `onderdelenKeuze()` (keuze tussen onderdelen van een scherm: `.tabs` op iOS 27, anders `.segmented`; niet voor kleine filters zoals Live/Officieel of Totaal/Thuis/Uit), `bovenbalkKlaptIn()` (`toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)` op de vier hoofdtabbladen) en `ToolbarItemPlacement.vastRechtsboven` (`.topBarPinnedTrailing`, voor de knop naar Instellingen). Tekst op glas is altijd `.primary` (grijs is bij "heel doorzichtig" glas slecht leesbaar).
 - Alle teksten in de app in gewoon Nederlands.
 - De puntentelling komt uit `scripts/punten.mjs` van `poule-app` (letterlijke kopie, uitgevoerd met
   JavaScriptCore). Nooit zelf in Swift overtypen.

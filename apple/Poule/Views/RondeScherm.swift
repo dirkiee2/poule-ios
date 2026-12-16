@@ -168,7 +168,9 @@ struct RondeScherm: View {
         .sensoryFeedback(.selection, trigger: r)
         .sensoryFeedback(.selection, trigger: uitgeklapt)
         .sensoryFeedback(.selection, trigger: allesOpen)
-        .safeAreaBar(edge: .bottom) {
+        // safeAreaInset i.p.v. safeAreaBar: zo tekent iOS 26 geen extra donkere verloopwaas
+        // over de hele breedte achter het kleine zwevende opslagknopje.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if ms.contains(where: { !Tijd.opSlot($0, nu: data.tik) }) || data.opslag.isFout {
                 OpslagBalk()
                     .padding(.bottom, 6)

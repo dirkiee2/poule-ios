@@ -1,17 +1,33 @@
 {
-  "fill": {
-    "linear-gradient": [
-      "srgb:0.10588,0.17647,0.32157,1.00000",
-      "srgb:0.05098,0.09412,0.18039,1.00000"
-    ]
-  },
+  "color-space-for-untagged-svg-colors": "display-p3",
+  "features": [
+    "refractivity",
+    "specular-location"
+  ],
   "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.12157,0.20784,0.38039,1.00000",
+          "display-p3:0.04314,0.08235,0.16078,1.00000"
+        ]
+      }
+    },
     {
       "appearance": "dark",
       "value": {
         "linear-gradient": [
-          "srgb:0.07059,0.11373,0.21176,1.00000",
-          "srgb:0.02745,0.04706,0.09020,1.00000"
+          "display-p3:0.07451,0.12549,0.23529,1.00000",
+          "display-p3:0.02353,0.04314,0.08627,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.14902,0.17647,0.23137,1.00000",
+          "display-p3:0.06275,0.07843,0.10980,1.00000"
         ]
       }
     }
@@ -23,19 +39,178 @@
         {
           "name": "bal",
           "image-name": "bal.svg",
-          "glass": true
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "display-p3:1.00000,1.00000,1.00000,1.00000",
+                  "display-p3:0.93333,0.95294,0.98039,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.94902,0.96471,0.98824,1.00000",
+                  "display-p3:0.86275,0.90196,0.96078,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "display-p3:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
         }
       ],
       "lighting": "individual",
       "specular": true,
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.45
-      },
-      "translucency": {
+      "specular-highlight-placement": "inside",
+      "blur-material": 0.3,
+      "refractivity": {
         "enabled": true,
-        "value": 0.28
-      }
+        "strength": 0.3,
+        "depth": 0.4
+      },
+      "shadow-specializations": [
+        {
+          "value": {
+            "kind": "neutral",
+            "opacity": 0.5
+          }
+        },
+        {
+          "appearance": "dark",
+          "value": {
+            "kind": "neutral",
+            "opacity": 0.65
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "kind": "neutral",
+            "opacity": 0.45
+          }
+        }
+      ],
+      "translucency-specializations": [
+        {
+          "value": {
+            "enabled": true,
+            "value": 0.1
+          }
+        },
+        {
+          "appearance": "dark",
+          "value": {
+            "enabled": true,
+            "value": 0.12
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.06
+          }
+        }
+      ]
+    },
+    {
+      "name": "Kern",
+      "layers": [
+        {
+          "name": "kern",
+          "image-name": "kern.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.43137,0.11765,0.16078,1.00000",
+                  "display-p3:0.21961,0.05882,0.08235,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.53333,0.15294,0.20392,1.00000",
+                  "display-p3:0.29020,0.07843,0.10980,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.20392,0.23529,0.29020,1.00000",
+                  "display-p3:0.09804,0.11765,0.15686,1.00000"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "specular-highlight-placement": "inside",
+      "blur-material": 0.35,
+      "refractivity": {
+        "enabled": true,
+        "strength": 0.55,
+        "depth": 0.55
+      },
+      "shadow-specializations": [
+        {
+          "value": {
+            "kind": "layer-color",
+            "opacity": 0.5
+          }
+        },
+        {
+          "appearance": "dark",
+          "value": {
+            "kind": "layer-color",
+            "opacity": 0.62
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "kind": "neutral",
+            "opacity": 0.45
+          }
+        }
+      ],
+      "translucency-specializations": [
+        {
+          "value": {
+            "enabled": true,
+            "value": 0.2
+          }
+        },
+        {
+          "appearance": "dark",
+          "value": {
+            "enabled": true,
+            "value": 0.22
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.15
+          }
+        }
+      ]
     },
     {
       "name": "Ring",
@@ -47,13 +222,28 @@
           "fill-specializations": [
             {
               "value": {
-                "solid": "srgb:0.93333,0.26667,0.32941,1.00000"
+                "linear-gradient": [
+                  "display-p3:1.00000,0.39216,0.44706,1.00000",
+                  "display-p3:0.85490,0.17255,0.23529,1.00000"
+                ]
               }
             },
             {
               "appearance": "dark",
               "value": {
-                "solid": "srgb:1.00000,0.41961,0.47059,1.00000"
+                "linear-gradient": [
+                  "display-p3:1.00000,0.52941,0.57255,1.00000",
+                  "display-p3:0.94902,0.28627,0.34510,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.86275,0.89412,0.94118,1.00000",
+                  "display-p3:0.60392,0.65098,0.72157,1.00000"
+                ]
               }
             }
           ]
@@ -61,14 +251,143 @@
       ],
       "lighting": "individual",
       "specular": true,
-      "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.6
-      },
-      "translucency": {
+      "specular-highlight-placement": "outside",
+      "blur-material": 0.42,
+      "refractivity": {
         "enabled": true,
-        "value": 0.35
-      }
+        "strength": 0.65,
+        "depth": 0.62
+      },
+      "shadow-specializations": [
+        {
+          "value": {
+            "kind": "layer-color",
+            "opacity": 0.62
+          }
+        },
+        {
+          "appearance": "dark",
+          "value": {
+            "kind": "layer-color",
+            "opacity": 0.75
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "kind": "neutral",
+            "opacity": 0.45
+          }
+        }
+      ],
+      "translucency-specializations": [
+        {
+          "value": {
+            "enabled": true,
+            "value": 0.18
+          }
+        },
+        {
+          "appearance": "dark",
+          "value": {
+            "enabled": true,
+            "value": 0.22
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.18
+          }
+        }
+      ]
+    },
+    {
+      "name": "Schijf",
+      "layers": [
+        {
+          "name": "schijf",
+          "image-name": "schijf.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.07451,0.13333,0.24706,1.00000",
+                  "display-p3:0.03137,0.06275,0.12157,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.05490,0.09412,0.17647,1.00000",
+                  "display-p3:0.01961,0.03529,0.07059,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:0.10980,0.13333,0.17647,1.00000",
+                  "display-p3:0.05490,0.07059,0.09412,1.00000"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "lighting": "individual",
+      "specular": true,
+      "specular-highlight-placement": "inside",
+      "blur-material": 0.5,
+      "shadow-specializations": [
+        {
+          "value": {
+            "kind": "neutral",
+            "opacity": 0.55
+          }
+        },
+        {
+          "appearance": "dark",
+          "value": {
+            "kind": "neutral",
+            "opacity": 0.7
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "kind": "neutral",
+            "opacity": 0.5
+          }
+        }
+      ],
+      "translucency-specializations": [
+        {
+          "value": {
+            "enabled": true,
+            "value": 0.12
+          }
+        },
+        {
+          "appearance": "dark",
+          "value": {
+            "enabled": true,
+            "value": 0.1
+          }
+        },
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.15
+          }
+        }
+      ]
     }
   ],
   "supported-platforms": {

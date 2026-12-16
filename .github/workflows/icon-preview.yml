@@ -20,8 +20,9 @@ jobs:
           xcodebuild -version
           brew install xcodegen
           xcodegen --version
-          ICTOOL="/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool"
+          ICTOOL="$(dirname "$(xcode-select -p)")/Applications/Icon Composer.app/Contents/Executables/ictool"
           echo "ICTOOL=$ICTOOL" >> "$GITHUB_ENV"
+          "$ICTOOL" --version || true
           "$ICTOOL" --help || true
 
       - name: XcodeGen-project en .icon-verwijzingen controleren
@@ -29,27 +30,28 @@ jobs:
           cd apple && xcodegen generate
           grep -n -E 'AppIcon\.icon|PouleGroen\.icon|iconcomposer|ALTERNATE_APPICON' Poule.xcodeproj/project.pbxproj | head -n 40
 
-      - name: Liquid Glass previews renderen met Apple ictool
+      - name: Liquid Glass previews renderen met Apple ictool (iOS 27 & iOS 26)
         run: |
+          set -euo pipefail
           mkdir -p icon-previews
-          # Probeer zowel hoofdletter- als standaard-variantnamen van ictool
           render_one() {
             local src="$1"
             local mode="$2"
             local out="$3"
-            "$ICTOOL" "$src" --export-preview iOS "$mode" 512 512 2 "$out" 2>&1 || \
-              "$ICTOOL" "$src" --export-image --output-file "$out" --platform iOS --rendition "$mode" --width 512 --height 512 --scale 2 2>&1 || true
+            local gen="${4:-27}"
+            "$ICTOOL" "$src" --export-image --output-file "$out" --platform iOS --rendition "$mode" --width 512 --height 512 --scale 2 --design-generation "$gen" 2>&1 || \
+              "$ICTOOL" "$src" --export-image --output-file "$out" --platform iOS --rendition "$mode" --width 512 --height 512 --scale 2 2>&1
           }
-          for mode in Default Light Dark ClearLight ClearDark TintedLight TintedDark; do
-            render_one "apple/Poule/Resources/Iconen/AppIcon.icon" "$mode" "icon-previews/AppIcon-${mode}.png"
+          for mode in Default Dark ClearLight ClearDark TintedLight TintedDark; do
+            render_one "apple/Poule/Resources/Iconen/AppIcon.icon" "$mode" "icon-previews/AppIcon-iOS27-${mode}.png" 27
+          done
+          for mode in Default Dark; do
+            render_one "apple/Poule/Resources/Iconen/AppIcon.icon" "$mode" "icon-previews/AppIcon-iOS26-${mode}.png" 26
           done
           for icon in apple/Poule/Resources/Iconen/*.icon; do
             base=$(basename "$icon" .icon)
-            render_one "$icon" "Default" "icon-previews/${base}-Default.png"
-            if [ ! -f "icon-previews/${base}-Default.png" ]; then
-              render_one "$icon" "Light" "icon-previews/${base}-Light.png"
-            fi
-            render_one "$icon" "Dark" "icon-previews/${base}-Dark.png"
+            render_one "$icon" "Default" "icon-previews/${base}-Default.png" 27
+            render_one "$icon" "Dark" "icon-previews/${base}-Dark.png" 27
           done
           ls -la icon-previews
 

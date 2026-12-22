@@ -103,8 +103,8 @@ extension PouleData {
         return st
     }
 
-    /// Plek, punten en medailles in de vaste stand (met extra punten), zoals bovenaan het venster.
+    /// Plek, punten en medailles in de stand van dit moment (met live standen), gelijk aan Thuis en Stand.
     func standVan(_ p: String) -> StandRij? {
-        stand(tot: laatsteAfgeslotenRonde(), extras: true).first { $0.p == p }
+        standNu().first { $0.p == p }
     }
 }

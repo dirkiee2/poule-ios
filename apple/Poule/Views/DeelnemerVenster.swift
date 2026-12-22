@@ -174,7 +174,10 @@ private struct DeelnemerKop: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let rij { Bovenkop(tekst: "Stand · \(rij.rank)e plaats") }
+            if let rij {
+                let soort = data.rondesBezig().isEmpty ? "Stand" : "Voorlopige stand"
+                Bovenkop(tekst: "\(soort) · \(rij.rank)e plaats")
+            }
             HStack(spacing: 14) {
                 if data.fotoBeeld(p) != nil {
                     Button { fotoOpen = true } label: { Letter(speler: p, maat: 64) }

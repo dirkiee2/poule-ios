@@ -28,7 +28,7 @@ jobs:
   native:
     needs: check
     runs-on: xcode-27
-    timeout-minutes: 130
+    timeout-minutes: 160
     steps:
       - uses: actions/checkout@v4
       - name: Privacy-manifesten controleren
@@ -104,7 +104,7 @@ jobs:
           if [ "${{ steps.rondgang.outcome }}" != "success" ]; then echo "::warning::Rondgang niet helemaal gelukt (geen crash; zie hierboven)"; fi
       - name: App Store-schermafbeeldingen
         # na de rondgang: een nieuw toestel opstarten en de app installeren duurt op GitHub al gauw 10 minuten
-        timeout-minutes: 35
+        timeout-minutes: 45
         run: bash scripts/appstore-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app appstore-shots
       - uses: actions/upload-artifact@v4
         if: always()

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Eén keer na het koppelen (en weer als de spelregels een nieuwe versie krijgen): akkoord met de spelregels en
 /// de keuze of Claude je naam mag gebruiken. Teksten gelijk aan de webapp (bijlage G van het plan).
+/// De keuze staat bovenaan, zodat Ja en Nee allebei meteen in beeld zijn; de spelregels staan eronder.
 /// Inhoudslaag: een gewone lijst. "Verder" zweeft onderaan, zodat hij ook zonder scrollen te zien is.
 struct ToestemmingScherm: View {
     let naam: String
@@ -34,12 +35,6 @@ struct ToestemmingScherm: View {
             }
 
             Section {
-                Text("In deze poule gaan we netjes met elkaar om: geen scheldwoorden, beledigingen, discriminatie of ongepaste foto's. Zie je iets wat niet kan, meld het dan. De beheerder kijkt binnen 24 uur, haalt ongepaste inhoud weg en kan iemand uit de poule zetten. Je kunt ook iemand verbergen.")
-            } header: {
-                Text("Spelregels")
-            }
-
-            Section {
                 Text("Sommige teksten in de app schrijft Claude, een AI van het bedrijf Anthropic: de voorbeschouwing, de terugblik, je rondebericht, Jouw ronde en de seizoensprijzen. Daarvoor stuurt de poule je (bij)naam, je voorspellingen en je punten naar Anthropic. Vind je dat goed?")
                 keuze("Ja, dat is goed", waar: true, id: "aiJa")
                 keuze("Nee, noem mij niet bij naam", waar: false, id: "aiNee")
@@ -50,6 +45,12 @@ struct ToestemmingScherm: View {
                 Text("Teksten van Claude")
             } footer: {
                 Text("Kies je nee, dan krijgt Claude alleen \"Deelnemer A\" in plaats van je naam. In de app zie je de teksten gewoon met je eigen naam. Je kunt dit altijd wijzigen bij Instellingen → Privacy.")
+            }
+
+            Section {
+                Text("In deze poule gaan we netjes met elkaar om: geen scheldwoorden, beledigingen, discriminatie of ongepaste foto's. Zie je iets wat niet kan, meld het dan. De beheerder kijkt binnen 24 uur, haalt ongepaste inhoud weg en kan iemand uit de poule zetten. Je kunt ook iemand verbergen.")
+            } header: {
+                Text("Spelregels")
             }
 
             // altijd een uitweg, ook voor de keurder van Apple

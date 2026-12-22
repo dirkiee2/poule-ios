@@ -105,6 +105,7 @@ Video's in het wedstrijdverslag (`VideoKaart` in `VerslagVenster.swift`): groot 
 - **Starten mislukt**: `Fase.laadfout` ("Ophalen lukte niet", Probeer opnieuw / Uitloggen) in plaats van de namenlijst. `-pouleScherm laadfout`.
 - **Widgets**: `WidgetMoment.later` = hooguit 12 aftrappen vooruit, zodat Volgende ronde vanzelf doorschuift. Punten en plek rekent alleen de app uit; zijn ze mogelijk oud, dan staat er "Stand van …" (`standOudVanaf`).
 - **Voorbeeldgegevens**: `State/Proefteksten.swift` rekent alle cijfers in terugblik, Jouw ronde, voorbeschouwing en prijzen uit de proefgegevens zelf. Zet daar nooit losse getallen of plekken in.
+- **Stand van dit moment**: `PouleData.standNu()` (live zolang een ronde bezig is) voor elk scherm dat een plek of punten toont; `stand(tot:)` alleen voor de officiële stand.
 - **Schermafbeeldingen**: `scripts/foto.sh` (gedeeld) controleert met `scripts/leeg.py` of er iets op het scherm staat en probeert het anders opnieuw; de App Store-serie mislukt als er een leeg blijft.
 
 ## Crashes voorkomen en vinden (december 2026)

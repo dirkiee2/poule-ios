@@ -51,5 +51,8 @@ struct StandTests {
             let som = data.wedstrijden(9).reduce(0) { $0 + (data.punten(9, $1, p)?.pts ?? 0) }
             #expect(data.rondePunten(9, p, live: true) == som, "\(p)")
         }
+        // Zoeken en de deelnemerspagina tonen dezelfde stand als Thuis en Stand
+        #expect(data.standNu().map(\.pts) == live.map(\.pts))
+        #expect(data.standVan("Speler 1")?.pts == live.first { $0.p == "Speler 1" }?.pts)
     }
 }

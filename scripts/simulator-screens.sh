@@ -29,6 +29,7 @@ echo "Simulator: $DEVICE_NAME ($DEVICE) · $RUNTIME"
 
 xcrun simctl boot "$DEVICE" || true
 xcrun simctl bootstatus "$DEVICE" -b
+klok24
 xcrun simctl install "$DEVICE" "$APP"
 
 # shot <naam> <light|dark> <tabblad> [extra opstartparameters...]

@@ -103,6 +103,11 @@ extension PouleData {
         return rijen
     }
 
+    /// De stand van dit moment, zoals op Thuis: met live standen zolang een ronde bezig is, anders de officiële stand.
+    func standNu() -> [StandRij] {
+        rondesBezig().isEmpty ? stand(tot: laatsteAfgeslotenRonde(), extras: true) : stand(tot: 99, extras: true, live: true)
+    }
+
     func rondeWinnaars(_ r: Int) -> [String] { overzicht().winnaars[r] ?? [] }
 
     var heeftExtraPunten: Bool { !overzicht().extra.isEmpty }

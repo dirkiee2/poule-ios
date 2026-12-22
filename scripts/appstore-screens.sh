@@ -31,6 +31,7 @@ start() {
   DEVICE="$1"
   xcrun simctl boot "$DEVICE" || true
   xcrun simctl bootstatus "$DEVICE" -b
+  klok24
   xcrun simctl install "$DEVICE" "$APP"
   xcrun simctl ui "$DEVICE" appearance light || true
 }

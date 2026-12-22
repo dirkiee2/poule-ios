@@ -108,7 +108,7 @@ struct ZoekScherm: View {
     @ViewBuilder
     private var deelnemersSectie: some View {
         if data.geladen {
-            let rijen = data.stand(tot: data.laatsteAfgeslotenRonde(), extras: true)
+            let rijen = data.standNu()
             if !rijen.isEmpty {
                 Section("Deelnemers") {
                     ForEach(rijen) { x in
@@ -130,6 +130,7 @@ struct ZoekScherm: View {
     @ViewBuilder
     private func resultatenInhoud(_ schoon: String) -> some View {
         let uit = data.zoek(schoon)
+        let stand = data.standNu()
         if uit.isLeeg {
             ContentUnavailableView.search(text: zoek)
                 .listRowBackground(Color.clear)
@@ -137,7 +138,7 @@ struct ZoekScherm: View {
             if !uit.deelnemers.isEmpty {
                 Section("Deelnemers") {
                     ForEach(uit.deelnemers, id: \.self) { p in
-                        let rij = data.standVan(p)
+                        let rij = stand.first { $0.p == p }
                         deelnemerRij(p, plek: rij?.rank, punten: rij?.pts)
                     }
                 }

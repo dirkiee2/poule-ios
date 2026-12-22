@@ -79,6 +79,38 @@ final class KeurderTests: XCTestCase {
         XCTAssertTrue(a.buttons["probeer"].waitForExistence(timeout: 10), "inlogscherm niet terug")
     }
 
+    /// Ophalen mislukt bij het starten: geen namenlijst, maar opnieuw proberen.
+    @MainActor
+    func testOpnieuwProberen() {
+        let a = start(["-pouleProef", "YES", "-pouleScherm", "laadfout"])
+        let knop = a.buttons["probeerOpnieuw"]
+        XCTAssertTrue(knop.waitForExistence(timeout: 20), "knop Probeer opnieuw ontbreekt")
+        XCTAssertTrue(a.buttons["Uitloggen"].exists, "knop Uitloggen ontbreekt")
+        knop.tap()
+        guard leeft(a, "Probeer opnieuw") else { return }
+        XCTAssertTrue(a.tabBars.firstMatch.waitForExistence(timeout: 10), "geen tabbalk na Probeer opnieuw")
+    }
+
+    /// Een cijfer verbeteren: tik op een ingevuld vakje en typ het nieuwe cijfer (niet 1 → 12).
+    @MainActor
+    func testCijferVerbeteren() {
+        let a = start(["-pouleProef", "YES", "-pouleTab", "ronde", "-pouleRonde", "10"])
+        let vakjes = a.textFields.matching(NSPredicate(format: "label BEGINSWITH %@", "Doelpunten "))
+        XCTAssertTrue(vakjes.firstMatch.waitForExistence(timeout: 20), "geen invulvakjes in ronde 10")
+        let eerste = vakjes.element(boundBy: 0), tweede = vakjes.element(boundBy: 1)
+        eerste.tap()
+        eerste.typeText("1")
+        sleep(1)
+        tweede.tap()
+        sleep(1)
+        eerste.tap()
+        sleep(1)
+        eerste.typeText("2")
+        sleep(1)
+        guard leeft(a, "cijfer verbeteren") else { return }
+        XCTAssertEqual(eerste.value as? String, "2", "het oude cijfer hoort vervangen te worden")
+    }
+
     /// Op het inlogscherm staat de knop van Apple (regel 4.8 van de App Store).
     @MainActor
     func testAppleKnopOpInlogscherm() {

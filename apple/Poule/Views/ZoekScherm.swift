@@ -85,7 +85,7 @@ struct ZoekScherm: View {
                 }
                 Button("Klassement") {
                     chipTik += 1
-                    nav.tab = .stand
+                    nav.openTab(.stand)
                 }
                 .font(.subheadline)
                 .buttonStyle(.bordered)
@@ -93,7 +93,7 @@ struct ZoekScherm: View {
                 .controlSize(.small)
                 Button("Competitie") {
                     chipTik += 1
-                    nav.tab = .competitie
+                    nav.openTab(.competitie)
                 }
                 .font(.subheadline)
                 .buttonStyle(.bordered)

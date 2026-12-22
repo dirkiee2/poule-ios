@@ -54,7 +54,20 @@ enum AppTab: String, CaseIterable, Hashable {
 final class Navigatie {
     var tab: AppTab
     /// Ronde die het tabblad Ronde moet laten zien (wordt daar opgepakt en weer leeggemaakt).
-    var rondeVerzoek: Int?
+    var rondeVerzoek: RondeVerzoek?
+
+    enum RondeVerzoek: Equatable {
+        case ronde(Int)
+        /// de ronde waar het tabblad normaal op opent (een zelf gekozen ronde loslaten)
+        case standaard
+    }
+
+    /// Geopende pagina's per tabblad. Een link naar een tabblad maakt die leeg, zodat je ook echt op dat scherm uitkomt.
+    var paden: [AppTab: NavigationPath] = [:]
+
+    /// Aantal vensters dat nu open is (`TeltAlsVenster`), en een teller waarmee alle vensters zichzelf sluiten.
+    @ObservationIgnored var openVensters = 0
+    private(set) var sluitTeller = 0
 
     /// Open venster van een deelnemer (tik op een naam).
     var deelnemer: DeelnemerKeuze?
@@ -141,7 +154,8 @@ final class Navigatie {
         if let r = v.ronde {
             openRonde(r)
         } else {
-            tab = v.tab
+            if v.tab == .ronde { rondeVerzoek = .standaard }
+            openTab(v.tab)
         }
         if let r = v.terugblik {
             tekst = ThuisScherm.TekstKeuze(id: PouleData.terugblikId(r), r: r, soort: "Terugblik")
@@ -151,9 +165,34 @@ final class Navigatie {
         if let k = v.prijzen { prijzen = DeelnemerKeuze(id: k) }
     }
 
+    /// Een melding, widget of weblink: eerst alle open vensters dicht (anders ligt er nog een venster overheen, of
+    /// weigert iOS het nieuwe venster), daarna pas uitvoeren.
+    func voerUitNaSluiten(_ v: LinkVerzoek) async {
+        if openVensters > 0 {
+            sluitTeller += 1
+            var beurten = 0
+            while openVensters > 0 && beurten < 40 {
+                try? await Task.sleep(for: .milliseconds(50))
+                beurten += 1
+            }
+        }
+        voerUit(v)
+    }
+
     func openRonde(_ r: Int) {
-        rondeVerzoek = r
-        tab = .ronde
+        rondeVerzoek = .ronde(r)
+        openTab(.ronde)
+    }
+
+    /// Naar het beginscherm van een tabblad, ook als daar nog een pagina open stond.
+    func openTab(_ t: AppTab) {
+        paden[t] = NavigationPath()
+        tab = t
+    }
+
+    /// De pagina's van een tabblad, voor de navigatiestapel.
+    func pad(_ t: AppTab) -> Binding<NavigationPath> {
+        Binding(get: { self.paden[t] ?? NavigationPath() }, set: { self.paden[t] = $0 })
     }
 }
 
@@ -186,20 +225,20 @@ struct AppShell: View {
         @Bindable var nav = nav
         TabView(selection: $nav.tab) {
             Tab(AppTab.thuis.titel, systemImage: AppTab.thuis.icoon, value: AppTab.thuis) {
-                tabInhoud { ThuisScherm(naam: naam) }
+                tabInhoud(.thuis) { ThuisScherm(naam: naam) }
             }
             Tab(AppTab.ronde.titel, systemImage: AppTab.ronde.icoon, value: AppTab.ronde) {
-                tabInhoud { RondeScherm() }
+                tabInhoud(.ronde) { RondeScherm() }
             }
             .badge(data.openTeVullenAantal())
             Tab(AppTab.stand.titel, systemImage: AppTab.stand.icoon, value: AppTab.stand) {
-                tabInhoud { StandScherm() }
+                tabInhoud(.stand) { StandScherm() }
             }
             Tab(AppTab.competitie.titel, systemImage: AppTab.competitie.icoon, value: AppTab.competitie) {
-                tabInhoud { CompetitieScherm() }
+                tabInhoud(.competitie) { CompetitieScherm() }
             }
             Tab(AppTab.zoeken.titel, systemImage: AppTab.zoeken.icoon, value: AppTab.zoeken, role: .search) {
-                tabInhoud { ZoekScherm(zoek: $zoekTekst) }
+                tabInhoud(.zoeken) { ZoekScherm(zoek: $zoekTekst) }
                     .searchable(text: $zoekTekst, prompt: "Club, speler of deelnemer")
             }
         }
@@ -216,6 +255,7 @@ struct AppShell: View {
         .onChange(of: toonInstellingen) { _, aan in if aan { Foutmelder.shared.stap("instellingen") } }
         .sheet(isPresented: $toonInstellingen) {
             InstellingenScherm(naam: naam)
+                .teltAlsVenster()
         }
         .sheet(item: $nav.deelnemer) { k in
             LosVenster { DeelnemerVenster(p: k.id) }
@@ -243,6 +283,7 @@ struct AppShell: View {
         }
         .fullScreenCover(item: $nav.seizoen) { k in
             SeizoenVerhaal(keuze: k)
+                .teltAlsVenster()
         }
         .sheet(item: $nav.tekst) { k in
             TekstScherm(keuze: k)
@@ -250,8 +291,8 @@ struct AppShell: View {
         }
         .onChange(of: meldingen.verzoek, initial: true) { _, v in
             guard let v else { return }
-            nav.voerUit(v)
             meldingen.verzoek = nil
+            Task { await nav.voerUitNaSluiten(v) }
         }
         // buitenom de vensters, zodat ook de vensters bij de navigatie kunnen
         .environment(nav)
@@ -260,8 +301,8 @@ struct AppShell: View {
 
 extension AppShell {
     @ViewBuilder
-    private func tabInhoud<Inhoud: View>(@ViewBuilder _ inhoud: () -> Inhoud) -> some View {
-        PouleStapel {
+    private func tabInhoud<Inhoud: View>(_ tab: AppTab, @ViewBuilder _ inhoud: () -> Inhoud) -> some View {
+        PouleStapel(pad: nav.pad(tab)) {
             inhoud()
                 .bovenbalkKlaptIn()
                 .toolbar {

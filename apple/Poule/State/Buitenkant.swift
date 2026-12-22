@@ -32,16 +32,38 @@ extension PouleData {
                              ko: Tijd.aftrap(m) / 1000, v: v, p: p, wvdd: m.isWvdD)
     }
 
+    /// Wat "Volgende ronde" laat zien: nu (het eerste), en na elk van de komende aftrappen (hooguit 12, ruim een
+    /// ronde vooruit). Zo klopt de widget ook als de app dicht blijft.
+    private func rondeMomenten() -> [RondeMoment] {
+        let nu = Tijd.nuMs(tik)
+        var open: [(r: Int, k: Double)] = []
+        for r in rondeNummers {
+            for m in wedstrijden(r) where !Tijd.opSlot(m, nu: tik) && !Tijd.uitgesteld(m) {
+                open.append((r, Tijd.aftrap(m)))
+            }
+        }
+        open.sort { a, b in a.k == b.k ? a.r < b.r : a.k < b.k }
+        let tijden: [Double] = [nu] + Set(open.map(\.k)).sorted().prefix(12)
+        return tijden.map { t in
+            let vanaf = t / 1000
+            guard let eerste = open.first(where: { $0.k > t }) else {
+                return RondeMoment(vanaf: vanaf, ronde: nil, slot: nil, klaar: 0, ikIngevuld: 0, ikTotaal: 0, ikKlaar: false)
+            }
+            let ks = klaarStatus(eerste.r, nu: Date(timeIntervalSince1970: vanaf))
+            let mijn = ks.first { $0.p == ik }
+            return RondeMoment(vanaf: vanaf, ronde: eerste.r, slot: eerste.k / 1000,
+                               klaar: ks.filter(\.klaar).count, ikIngevuld: mijn?.n ?? 0, ikTotaal: mijn?.totaal ?? 0,
+                               ikKlaar: mijn?.klaar ?? false)
+        }
+    }
+
     /// Momentopname voor de widgets.
     func widgetMoment() -> WidgetMoment {
         let accent = Weergave.accenten.first { $0.id == Weergave.shared.accent } ?? Weergave.accenten[0]
 
         // volgende ronde: alleen als er nog iets open is
-        let r = openRonde()
-        let open = wedstrijden(r).filter { !Tijd.opSlot($0, nu: tik) && !Tijd.uitgesteld($0) }
-        let slot = open.map(Tijd.aftrap).min().map { $0 / 1000 }
-        let ks = klaarStatus(r)
-        let mijn = ks.first { $0.p == ik }
+        let momenten = rondeMomenten()
+        let nu = momenten[0]
 
         // jouw stand (zoals Thuis): met live standen zolang een ronde bezig is
         let laatste = laatsteAfgeslotenRonde()
@@ -72,11 +94,11 @@ extension PouleData {
         return WidgetMoment(
             bijgewerkt: Date.now.timeIntervalSince1970, speler: naam(ik),
             accentLicht: accent.licht, accentDonker: accent.donker,
-            ronde: open.isEmpty ? nil : r, slot: slot,
-            klaar: ks.filter(\.klaar).count, deelnemers: spelers.count,
-            ikIngevuld: mijn?.n ?? 0, ikTotaal: mijn?.totaal ?? 0, ikKlaar: mijn?.klaar ?? false,
+            ronde: nu.ronde, slot: nu.slot,
+            klaar: nu.klaar, deelnemers: spelers.count,
+            ikIngevuld: nu.ikIngevuld, ikTotaal: nu.ikTotaal, ikKlaar: nu.ikKlaar,
             plek: plek, punten: pts, achter: achter, standLive: live, koploper: koploper,
-            wedstrijd: w, wedstrijdRonde: wr)
+            wedstrijd: w, wedstrijdRonde: wr, later: Array(momenten.dropFirst()))
     }
 
     /// Ronde die vandaag gespeeld wordt: vanaf een uur voor de eerste aftrap van vandaag tot alle wedstrijden
@@ -165,7 +187,8 @@ final class Buitenkant {
     private func bewaarMoment(_ m: WidgetMoment) {
         var vergelijk = m
         vergelijk.bijgewerkt = laatsteMoment?.bijgewerkt ?? 0
-        guard vergelijk != laatsteMoment else { return }
+        // niets veranderd: hooguit elke 10 minuten opnieuw, zodat de widget weet dat de stand nog klopt
+        guard vergelijk != laatsteMoment || m.bijgewerkt - vergelijk.bijgewerkt > 600 else { return }
         laatsteMoment = m
         GedeeldeOpslag.bewaar(m, GedeeldeOpslag.momentSleutel)
         WidgetCenter.shared.reloadAllTimelines()

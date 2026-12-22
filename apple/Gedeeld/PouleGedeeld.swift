@@ -84,6 +84,18 @@ nonisolated func clubBeginletters(_ t: String) -> String {
     return s.uppercased()
 }
 
+/// De open ronde vanaf een bepaald moment, voor de widget "Volgende ronde" (`WidgetMoment.later`).
+struct RondeMoment: Codable, Hashable, Sendable {
+    /// geldt vanaf (seconden sinds 1970): de aftrap waarna de vorige stand niet meer klopt
+    var vanaf: Double
+    var ronde: Int?
+    var slot: Double?
+    var klaar: Int
+    var ikIngevuld: Int
+    var ikTotaal: Int
+    var ikKlaar: Bool
+}
+
 /// Wat de widgets laten zien. De app maakt dit (`PouleData.widgetMoment()`), de widgets lezen het.
 struct WidgetMoment: Codable, Hashable, Sendable {
     var bijgewerkt: Double
@@ -117,6 +129,34 @@ struct WidgetMoment: Codable, Hashable, Sendable {
     // Wedstrijd voor de live-widget: de Wedstrijd van de Dag, of een wedstrijd die nu bezig is
     var wedstrijd: LiveWedstrijd?
     var wedstrijdRonde: Int?
+
+    /// Wat "Volgende ronde" na de komende aftrappen moet laten zien, zodat hij ook klopt als de app dicht blijft.
+    /// Optioneel: een momentopname van vóór versie 1.1 heeft dit niet.
+    var later: [RondeMoment]?
+
+    /// De momentopname zoals die op tijdstip `nu` geldt: na een aftrap de volgende wedstrijd of ronde.
+    func op(_ nu: Date) -> WidgetMoment {
+        let sec = nu.timeIntervalSince1970
+        guard let x = later?.last(where: { $0.vanaf <= sec }) else { return self }
+        var m = self
+        m.ronde = x.ronde
+        m.slot = x.slot
+        m.klaar = x.klaar
+        m.ikIngevuld = x.ikIngevuld
+        m.ikTotaal = x.ikTotaal
+        m.ikKlaar = x.ikKlaar
+        return m
+    }
+
+    /// Vanaf wanneer de stand (plek en punten) in deze momentopname oud kan zijn. Punten rekent alleen de app uit:
+    /// is er daarna een wedstrijd begonnen, of was de stand live, dan zet de widget erbij van wanneer hij is.
+    var standOudVanaf: Date? {
+        let gemaakt = Date(timeIntervalSince1970: bijgewerkt)
+        if standLive { return gemaakt.addingTimeInterval(15 * 60) }
+        // de eerste aftrap na het maken (niet `slot`: die schuift in `op` mee naar de volgende)
+        guard let eerste = later?.first?.vanaf else { return nil }
+        return Date(timeIntervalSince1970: eerste + 10 * 60)
+    }
 
     static let voorbeeld = WidgetMoment(
         bijgewerkt: Date.now.timeIntervalSince1970, speler: "Speler 1", accentLicht: 0x0A66E0, accentDonker: 0x5AA9FF,
@@ -270,7 +310,10 @@ extension UIColor {
     }
 }
 
-/// Adres dat een widget opent in de app (`poule://ronde`, `poule://stand`, `poule://thuis`).
+/// Adres dat een widget opent in de app (`poule://ronde?r=9`, `poule://stand`, `poule://thuis`).
 enum WidgetLink {
-    static func url(_ tab: String) -> URL { URL(string: "poule://\(tab)")! }
+    static func url(_ tab: String, ronde: Int? = nil) -> URL {
+        let extra = ronde.map { "?r=\($0)" } ?? ""
+        return URL(string: "poule://\(tab)\(extra)")!
+    }
 }

@@ -103,6 +103,9 @@ struct ReactieVenster: View {
     @State private var tekst = ""
     @State private var begonnen = false
     @State private var fout: String?
+    @State private var bezig = false
+    /// "Geplaatst" en dergelijke, kort te zien na het opslaan.
+    @State private var gelukt: String?
     @State private var emojiFout: String?
     @State private var openSpeler: String?
     @State private var bezigSpeler: String?
@@ -127,14 +130,25 @@ struct ReactieVenster: View {
                             .focused($typen)
                             .lineLimit(1...3)
                             .onChange(of: tekst) { _, n in if n.count > 140 { tekst = String(n.prefix(140)) } }
-                        Button(eigen.isEmpty ? "Plaats" : "Wijzig") { plaats() }
-                            .buttonStyle(.borderless)
-                            .disabled(tekst.trimmingCharacters(in: .whitespaces) == eigen)
+                            .disabled(bezig)
+                        if bezig {
+                            ProgressView().accessibilityLabel("Bezig met opslaan")
+                        } else {
+                            Button(eigen.isEmpty ? "Plaats" : "Wijzig") { plaats() }
+                                .buttonStyle(.borderless)
+                                .disabled(tekst.trimmingCharacters(in: .whitespacesAndNewlines) == eigen)
+                        }
                     }
                 } header: {
                     Text("Opmerkingen")
                 } footer: {
-                    Text(fout ?? "Hooguit 140 tekens. Maak het veld leeg en tik op Wijzig om je opmerking weg te halen.")
+                    if let fout {
+                        Label(fout, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.red)
+                    } else if let gelukt {
+                        Label(gelukt, systemImage: "checkmark.circle.fill").foregroundStyle(Color.green)
+                    } else {
+                        Text("Hooguit 140 tekens. Maak het veld leeg en tik op Wijzig om je opmerking weg te halen.")
+                    }
                 }
                 Section {
                     ForEach(data.spelers, id: \.self) { p in
@@ -160,6 +174,8 @@ struct ReactieVenster: View {
                         .foregroundStyle(emojiFout == nil ? Color.secondary : Color.red)
                 }
             }
+            .sensoryFeedback(trigger: gelukt) { _, n in n == nil ? nil : SensoryFeedback.success }
+            .sensoryFeedback(trigger: fout) { _, n in n == nil ? nil : SensoryFeedback.error }
             .navigationTitle(titel(stand))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -172,6 +188,11 @@ struct ReactieVenster: View {
             if !begonnen { tekst = eigen; begonnen = true }
         }
         .task { data.volgReacties(ronde) }
+        .task(id: gelukt) {
+            guard gelukt != nil else { return }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { gelukt = nil }
+        }
     }
 
     private func titel(_ s: (Int, Int)?) -> String {
@@ -182,13 +203,27 @@ struct ReactieVenster: View {
     private func plaats() {
         typen = false
         fout = nil
+        gelukt = nil
+        bezig = true
         let t = tekst
+        let was = data.reacties[ronde]?[data.ik]?.c[wedstrijd.id] != nil
+        let leeg = t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         Task {
             do {
-                try await data.zetOpmerking(ronde, wedstrijd.id, t)
+                let bevestigd = try await data.zetOpmerking(ronde, wedstrijd.id, t)
+                bezig = false
+                if !bevestigd {
+                    gelukt = "Bewaard op je telefoon. Hij wordt geplaatst zodra je weer internet hebt."
+                } else if leeg {
+                    gelukt = "Opmerking weggehaald"
+                } else {
+                    gelukt = was ? "Opmerking gewijzigd" : "Opmerking geplaatst"
+                }
             } catch InhoudFout.scheldwoord {
+                bezig = false
                 fout = "Dit woord mag niet."
             } catch {
+                bezig = false
                 fout = "Opslaan lukte niet. Probeer het opnieuw."
             }
         }

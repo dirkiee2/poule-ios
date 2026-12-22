@@ -25,6 +25,8 @@ struct RondeScherm: View {
 
     struct PlaatjeKeuze: Identifiable { let r: Int; var id: Int { r } }
     @FocusState private var veld: Veld?
+    /// Doelpuntenmaker die nog ontbreekt en even oplicht nadat je op "1 doelpuntenmaker ontbreekt" tikte.
+    @State private var wijs: Ontbreekt?
 
     struct Veld: Hashable {
         let mid: String
@@ -49,12 +51,30 @@ struct RondeScherm: View {
     }
 
     var body: some View {
+        ScrollViewReader { lezer in scherm(lezer) }
+    }
+
+    @ViewBuilder
+    private func scherm(_ lezer: ScrollViewProxy) -> some View {
         let r = ronde
         let ms = data.wedstrijden(r)
         let open = ms.filter { !Tijd.opSlot($0, nu: data.tik) }
+        let start = data.startRonde()
         ScrollView {
             VStack(spacing: 14) {
                 RondeTitel(ronde: r, datums: RondeKop.datums(ms), rondes: data.rondeNummers, kies: kies)
+                if data.geladen && r != start {
+                    // zelf naar een andere ronde gegaan: in één tik terug naar de ronde van nu
+                    Button("Naar ronde \(start)", systemImage: r < start ? "arrow.right" : "arrow.left") {
+                        veld = nil
+                        withAnimation(.snappy) { gekozen = nil }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHint("Terug naar de ronde van nu")
+                }
                 if let fout = data.laadFout, !data.geladen {
                     ContentUnavailableView("Laden lukt niet", systemImage: "wifi.exclamationmark", description: Text(fout))
                 } else if !data.geladen {
@@ -66,7 +86,7 @@ struct RondeScherm: View {
                     RondeKop(ronde: r, open: open.filter { !Tijd.uitgesteld($0) }, stap: stap, kies: { n in
                         veld = nil
                         gekozen = n
-                    }, naarOpen: naarOntbrekend)
+                    }, naarOpen: { naarOntbrekend(lezer) })
                     let o = data.openRonde()
                     if o > r && open.isEmpty && data.wordtGespeeld(r) {
                         let k = data.wedstrijden(o).filter { !Tijd.opSlot($0, nu: data.tik) }.map(Tijd.aftrap).min()
@@ -116,7 +136,7 @@ struct RondeScherm: View {
                     ForEach(blokken(r, ms)) { blok in
                         switch blok {
                         case .open(let aftrap, let groep):
-                            OpenKaart(ronde: r, aftrap: aftrap, wedstrijden: groep, veld: $veld, volgende: volgende)
+                            OpenKaart(ronde: r, aftrap: aftrap, wedstrijden: groep, veld: $veld, wijs: wijs, volgende: volgende)
                         case .dicht(let m):
                             WedstrijdKaart(ronde: r, wedstrijd: m,
                                            ingeklapt: parseScore(m.result) != nil && !allesOpen && !uitgeklapt.contains(m.id)
@@ -150,6 +170,7 @@ struct RondeScherm: View {
             .padding(.vertical, 8)
         }
         .scrollDismissesKeyboard(.interactively)
+        .cijferVervangt()
         .pouleAchtergrond()
         // grote kop "Ronde 9 ⌄" bovenaan is een keuzemenu; na scrollen staat de titel klein in de balk
         .scrollTitel("Ronde \(r)")
@@ -202,9 +223,12 @@ struct RondeScherm: View {
 
     /// Een ander scherm vroeg om een bepaalde ronde (bijv. "Invullen" op Thuis).
     private func neemVerzoek() {
-        guard let r = nav.rondeVerzoek else { return }
+        guard let v = nav.rondeVerzoek else { return }
         veld = nil
-        gekozen = r
+        switch v {
+        case .ronde(let r): gekozen = r
+        case .standaard: gekozen = nil
+        }
         nav.rondeVerzoek = nil
     }
 
@@ -242,12 +266,21 @@ struct RondeScherm: View {
         .kaartStijl()
     }
 
-    /// "x wedstrijden open ↓": naar het eerste lege vakje (`focusMissing`).
-    private func naarOntbrekend() {
-        for m in data.wedstrijden(ronde) where !Tijd.opSlot(m, nu: data.tik) {
-            let (h, a) = data.vakjes(ronde, m)
-            if h.isEmpty { veld = Veld(mid: m.id, uit: false); return }
-            if a.isEmpty { veld = Veld(mid: m.id, uit: true); return }
+    /// "x wedstrijden open ↓": naar het eerste lege vakje (`focusMissing`); zijn alle uitslagen er, dan naar de
+    /// eerste doelpuntenmaker die ontbreekt. Een keuzelijst kan de app niet zelf openen, dus die licht even op.
+    private func naarOntbrekend(_ lezer: ScrollViewProxy) {
+        guard let eerste = data.ontbreekt(ronde).first else { return }
+        withAnimation(.snappy) { lezer.scrollTo(Ontbreekt.schermId(eerste.mid), anchor: .center) }
+        switch eerste {
+        case .score(let mid, let uit):
+            veld = Veld(mid: mid, uit: uit)
+        case .maker:
+            veld = nil
+            withAnimation(.snappy) { wijs = eerste }
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                withAnimation(.snappy) { wijs = nil }
+            }
         }
     }
 
@@ -278,7 +311,7 @@ struct RondeScherm: View {
 
     /// Snel invullen: na één cijfer door naar het volgende vakje.
     private func volgende(_ v: Veld) {
-        let velden = data.wedstrijden(ronde).filter { !Tijd.opSlot($0, nu: .now) }
+        let velden = data.wedstrijden(ronde).filter { !Tijd.opSlot($0) }
             .flatMap { [Veld(mid: $0.id, uit: false), Veld(mid: $0.id, uit: true)] }
         if let i = velden.firstIndex(of: v), i + 1 < velden.count {
             veld = velden[i + 1]
@@ -465,7 +498,7 @@ struct RondeKop: View {
                     .buttonStyle(RijKnopStijl(metVlak: false))
                     .foregroundStyle(kleur ?? .primary)
                     .padding(.top, 6)
-                    .accessibilityHint("Gaat naar het eerste lege vakje")
+                    .accessibilityHint("Gaat naar wat er nog ontbreekt")
                 }
             }
             Spacer(minLength: 0)
@@ -504,16 +537,11 @@ struct RondeKop: View {
 
     /// Wat ontbreekt er nog (`fillPill`): open wedstrijden, dan doelpuntenmakers, dan "Alles ingevuld".
     private var stand: (tekst: String, kleur: Color, klaar: Int, totaal: Int) {
-        var leeg = 0, makers = 0
-        for m in open {
-            let (h, a) = data.vakjes(ronde, m)
-            guard let hi = Int(h), let ai = Int(a) else { leeg += 1; continue }
-            if m.isWvdD {
-                let k = data.makerKeuze(ronde, m)
-                if hi > 0 && k.h.trimmingCharacters(in: .whitespaces).isEmpty { makers += 1 }
-                if ai > 0 && k.a.trimmingCharacters(in: .whitespaces).isEmpty { makers += 1 }
-            }
+        var leegIn = Set<String>(), makers = 0
+        for x in data.ontbreekt(ronde) {
+            if case .score(let mid, _) = x { leegIn.insert(mid) } else { makers += 1 }
         }
+        let leeg = leegIn.count
         let klaar = open.count - leeg
         if leeg > 0 { return (leeg == 1 ? "1 wedstrijd open" : "\(leeg) wedstrijden open", .orange, klaar, open.count) }
         if makers > 0 { return (makers == 1 ? "1 doelpuntenmaker ontbreekt" : "\(makers) doelpuntenmakers ontbreken", .orange, klaar, open.count) }
@@ -560,6 +588,7 @@ private struct OpenKaart: View {
     let aftrap: Double
     let wedstrijden: [Wedstrijd]
     var veld: FocusState<RondeScherm.Veld?>.Binding
+    let wijs: Ontbreekt?
     let volgende: (RondeScherm.Veld) -> Void
 
     var body: some View {
@@ -576,13 +605,15 @@ private struct OpenKaart: View {
                 ForEach(Array(wedstrijden.enumerated()), id: \.element.id) { i, m in
                     if i > 0 && !m.isWvdD && !wedstrijden[i - 1].isWvdD { Divider().padding(.vertical, 6) }
                     if m.isWvdD {
-                        InvulRij(ronde: ronde, wedstrijd: m, veld: veld, volgende: volgende)
+                        InvulRij(ronde: ronde, wedstrijd: m, veld: veld, wijs: wijs, volgende: volgende)
+                            .id(Ontbreekt.schermId(m.id))
                             .padding(12)
                             .background(Color.pouleZacht, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
                             .overlay { RoundedRectangle(cornerRadius: KaartHoek.binnen, style: .continuous).strokeBorder(Color.poule.opacity(0.6), lineWidth: 1) }
                             .padding(.vertical, 4)
                     } else {
-                        InvulRij(ronde: ronde, wedstrijd: m, veld: veld, volgende: volgende)
+                        InvulRij(ronde: ronde, wedstrijd: m, veld: veld, wijs: nil, volgende: volgende)
+                            .id(Ontbreekt.schermId(m.id))
                     }
                 }
             }
@@ -603,6 +634,7 @@ private struct InvulRij: View {
     let ronde: Int
     let wedstrijd: Wedstrijd
     var veld: FocusState<RondeScherm.Veld?>.Binding
+    let wijs: Ontbreekt?
     let volgende: (RondeScherm.Veld) -> Void
 
     var body: some View {
@@ -622,7 +654,7 @@ private struct InvulRij: View {
                 ploeg(m.away)
             }
             if m.isWvdD {
-                MakerKeuzes(ronde: ronde, wedstrijd: m, thuisGoals: Int(h), uitGoals: Int(a))
+                MakerKeuzes(ronde: ronde, wedstrijd: m, thuisGoals: Int(h), uitGoals: Int(a), wijs: wijs)
             }
             // binnen 2 uur voor de aftrap: de opstelling (`vsBtn`)
             if Tijd.aftrap(m) - Tijd.nuMs(data.tik) < 7_200_000, data.verslag(ronde, m)?.opstelling != nil {
@@ -694,6 +726,9 @@ private struct InvulRij: View {
             get: { waarde },
             set: { nieuw in
                 let schoon = String(nieuw.filter(\.isNumber).prefix(2))
+                // SwiftUI geeft dezelfde tekst soms nog een keer door (bijvoorbeeld bij het selecteren): dan is er niets
+                // veranderd. Zo kun je ook "10" invullen: tik op het vakje met de 1, typ 1 en dan 0.
+                if nieuw == waarde { return }
                 if uit { data.zetScore(ronde, wedstrijd, uit: schoon) } else { data.zetScore(ronde, wedstrijd, thuis: schoon) }
                 if schoon.count == 1, nieuw.count >= waarde.count, veld.wrappedValue == v { volgende(v) }
             }))
@@ -721,6 +756,7 @@ private struct MakerKeuzes: View {
     let wedstrijd: Wedstrijd
     let thuisGoals: Int?
     let uitGoals: Int?
+    let wijs: Ontbreekt?
     @State private var anders: AndersKeuze?
     @State private var andersNaam = ""
 
@@ -756,6 +792,9 @@ private struct MakerKeuzes: View {
     private func keuze(club: String, thuis: Bool, waarde: String, goals: Int?) -> some View {
         let groepen = data.selecties[slug(club)] ?? []
         let ed = PouleKern.gedeeld.isEigenDoelpunt(waarde)
+        let opgelicht = wijs == .maker(mid: wedstrijd.id, uit: !thuis)
+        let mist = waarde.isEmpty && goals != nil
+        let rand: Color = opgelicht ? .orange : (mist ? Color.orange.opacity(0.6) : .clear)
         VStack(alignment: .leading, spacing: 5) {
             Text("Eerste doelpuntenmaker \(club)")
                 .font(.footnote.weight(.semibold))
@@ -802,10 +841,11 @@ private struct MakerKeuzes: View {
                     .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 11)
-                    .background(Color.vlak, in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
+                    .background(opgelicht ? Color.orange.opacity(0.22) : Color.vlak,
+                                in: .rect(cornerRadius: KaartHoek.klein, style: .continuous))
                     .overlay {
                         RoundedRectangle(cornerRadius: KaartHoek.klein, style: .continuous)
-                            .strokeBorder(waarde.isEmpty && goals != nil ? Color.orange.opacity(0.6) : Color.clear, lineWidth: 1.5)
+                            .strokeBorder(rand, lineWidth: opgelicht ? 2.5 : 1.5)
                     }
                     .contentShape(.rect)
                 }

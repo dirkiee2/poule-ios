@@ -23,8 +23,9 @@ extension PouleData {
 
     /// Wie is klaar met invullen (`fillStatus`). Gebruikt ook `predstatus`, zodat het werkt zonder de voorspellingen
     /// van anderen te kunnen lezen.
-    func klaarStatus(_ r: Int) -> [KlaarStatus] {
+    func klaarStatus(_ r: Int, nu: Date? = nil) -> [KlaarStatus] {
         let ms = wedstrijden(r)
+        let open = ms.filter { !Tijd.opSlot($0, nu: nu ?? tik) }
         let wvs = ms.filter(\.isWvdD)
         return spelers.map { p in
             let v = voorspelling(r, p)
@@ -42,7 +43,6 @@ extension PouleData {
             }
             let n = ms.filter(heeftScore).count
             let makersOk = wvs.allSatisfy { heeftScore($0) && heeftMakers($0) }
-            let open = ms.filter { !Tijd.opSlot($0, nu: tik) }
             let klaar = !ms.isEmpty && open.allSatisfy { heeftScore($0) && (!$0.isWvdD || heeftMakers($0)) }
             return KlaarStatus(p: p, n: n, totaal: ms.count, klaar: klaar, makersOntbreken: !wvs.isEmpty && n > 0 && !makersOk,
                                alles: n == ms.count && makersOk)

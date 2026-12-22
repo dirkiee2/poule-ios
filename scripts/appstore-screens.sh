@@ -7,6 +7,9 @@ APP="$1"
 OUT="$2"
 mkdir -p "$OUT"
 BUNDLE=nl.tweededivisiepoule.app
+HIER="$(cd "$(dirname "$0")" && pwd)"
+FOUT=0
+source "$HIER/foto.sh"
 
 # kies iphone: de nieuwste iPhone Pro Max
 kies() {
@@ -28,7 +31,6 @@ start() {
   DEVICE="$1"
   xcrun simctl boot "$DEVICE" || true
   xcrun simctl bootstatus "$DEVICE" -b
-  xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
   xcrun simctl install "$DEVICE" "$APP"
   xcrun simctl ui "$DEVICE" appearance light || true
 }
@@ -36,10 +38,10 @@ start() {
 # shot <naam> <tabblad> [extra opstartparameters...]
 shot() {
   local name="$1" tab="$2"; shift 2
-  xcrun simctl terminate "$DEVICE" "$BUNDLE" 2>/dev/null || true
-  xcrun simctl launch "$DEVICE" "$BUNDLE" -pouleProef YES -pouleZonderLogos YES -pouleTab "$tab" "$@"
-  sleep 6
-  xcrun simctl io "$DEVICE" screenshot "$OUT/$name.png"
+  if ! foto "$OUT/$name.png" -pouleZonderLogos YES -pouleTab "$tab" "$@"; then
+    echo "FOUT: $name bleef leeg"
+    FOUT=1
+  fi
   echo "Schermafbeelding: $name"
 }
 
@@ -57,7 +59,6 @@ shot 06-terugblik thuis -pouleTerugblik 8
 shot 07-competitie competitie
 shot 08-zoeken zoeken
 
-FOUT=0
 for f in "$OUT"/0*.png; do
   B=$(sips -g pixelWidth "$f" | awk '/pixelWidth/ {print $2}')
   H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/ {print $2}')

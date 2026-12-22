@@ -223,6 +223,25 @@ extension View {
     func scrollTitel(_ titel: String) -> some View { modifier(ScrollTitel(titel: titel)) }
 }
 
+/// Vakjes voor een uitslag: tik je op een vakje waar al een cijfer staat, dan wordt dat geselecteerd, zodat het
+/// nieuwe cijfer het oude vervangt (van 1 naar 2, niet 12). Eén keer op het scherm zetten is genoeg voor alle vakjes.
+private struct CijferVervangt: ViewModifier {
+    func body(content: Content) -> some View {
+        content.onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { bericht in
+            guard let vak = bericht.object as? UITextField, vak.keyboardType == .numberPad else { return }
+            // net na het aantikken zet iOS de cursor zelf nog neer; daarom één slag later selecteren
+            Task { @MainActor in
+                guard vak.isFirstResponder, vak.hasText else { return }
+                vak.selectedTextRange = vak.textRange(from: vak.beginningOfDocument, to: vak.endOfDocument)
+            }
+        }
+    }
+}
+
+extension View {
+    func cijferVervangt() -> some View { modifier(CijferVervangt()) }
+}
+
 /// Pulserend rood stipje voor live wedstrijden; blijft stil bij "Minder beweging".
 struct LiveStipje: View {
     var maat: CGFloat = 7
@@ -457,10 +476,25 @@ enum Bestemming: Hashable {
 /// op deze stapel (zoals in de apps van Apple), zodat "terug" weer bij het vorige scherm uitkomt.
 struct PouleStapel<Inhoud: View>: View {
     @ViewBuilder var inhoud: Inhoud
-    @State private var pad = NavigationPath()
+    /// Tabblad: de pagina's staan in `Navigatie`, zodat een link ze kan sluiten. Venster: `nil`, dan houdt de stapel ze zelf bij.
+    private let vanTabblad: Binding<NavigationPath>?
+    @State private var eigenPad = NavigationPath()
+
+    init(pad: Binding<NavigationPath>? = nil, @ViewBuilder _ inhoud: () -> Inhoud) {
+        vanTabblad = pad
+        self.inhoud = inhoud()
+    }
 
     var body: some View {
-        NavigationStack(path: $pad) {
+        if let vanTabblad {
+            stapel(vanTabblad)
+        } else {
+            stapel($eigenPad).teltAlsVenster()
+        }
+    }
+
+    private func stapel(_ stapelPad: Binding<NavigationPath>) -> some View {
+        NavigationStack(path: stapelPad) {
             inhoud
                 .navigationDestination(for: Bestemming.self) { b in
                     switch b {
@@ -471,10 +505,29 @@ struct PouleStapel<Inhoud: View>: View {
                 }
         }
         .environment(\.vensters, VensterActies(
-            club: { Foutmelder.shared.stap("pagina club \($0)"); pad.append(Bestemming.club($0)) },
-            speler: { Foutmelder.shared.stap("pagina voetballer \($1)"); pad.append(Bestemming.speler(club: $0, naam: $1)) },
-            deelnemer: { Foutmelder.shared.stap("pagina deelnemer \($0)"); pad.append(Bestemming.deelnemer($0)) }))
+            club: { Foutmelder.shared.stap("pagina club \($0)"); stapelPad.wrappedValue.append(Bestemming.club($0)) },
+            speler: { Foutmelder.shared.stap("pagina voetballer \($1)"); stapelPad.wrappedValue.append(Bestemming.speler(club: $0, naam: $1)) },
+            deelnemer: { Foutmelder.shared.stap("pagina deelnemer \($0)"); stapelPad.wrappedValue.append(Bestemming.deelnemer($0)) }))
     }
+}
+
+/// Telt mee als open venster en sluit zichzelf zodra een melding of link iets anders wil openen
+/// (`Navigatie.voerUitNaSluiten`). `PouleStapel` in een venster doet dit al; alleen vensters zonder die stapel
+/// zetten `.teltAlsVenster()` er zelf op.
+private struct TeltAlsVenster: ViewModifier {
+    @Environment(Navigatie.self) private var nav: Navigatie?
+    @Environment(\.dismiss) private var sluit
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { nav?.openVensters += 1 }
+            .onDisappear { if let nav { nav.openVensters = max(0, nav.openVensters - 1) } }
+            .onChange(of: nav?.sluitTeller ?? 0) { sluit() }
+    }
+}
+
+extension View {
+    func teltAlsVenster() -> some View { modifier(TeltAlsVenster()) }
 }
 
 /// Club, voetballer of deelnemer als los venster (vanuit een melding of opstartparameter), met knop Sluiten.

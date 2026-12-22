@@ -23,11 +23,12 @@ extension PouleData {
 
     /// Competitiestand uit de uitslagen in de poule. Bij gelijke punten: minder gespeeld (minder verliespunten),
     /// dan doelsaldo, dan gemaakte doelpunten (KNVB-amateurregel).
-    func competitieStand(live: Bool, soort: StandSoort = .totaal) -> [ClubRij] {
+    /// `tot` = alleen de rondes tot en met die ronde.
+    func competitieStand(live: Bool, soort: StandSoort = .totaal, tot: Int = .max) -> [ClubRij] {
         var t: [String: ClubRij] = [:]
         for c in clubs { t[c] = ClubRij(club: c) }
         var alle: [(ko: Double, m: Wedstrijd, h: Int, a: Int, live: Bool)] = []
-        for r in rondeNummers {
+        for r in rondeNummers where r <= tot {
             for m0 in wedstrijden(r) {
                 let (m, isLive) = live ? metLive(r, m0) : (m0, false)
                 if let s = parseScore(m.result) { alle.append((Tijd.aftrap(m0), m, s.0, s.1, isLive)) }

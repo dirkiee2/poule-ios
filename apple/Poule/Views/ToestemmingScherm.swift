@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Eén keer na het koppelen (en weer als de spelregels een nieuwe versie krijgen): akkoord met de spelregels en
 /// de keuze of Claude je naam mag gebruiken. Teksten gelijk aan de webapp (bijlage G van het plan).
-/// Inhoudslaag: een gewone lijst, geen eigen glas.
+/// Inhoudslaag: een gewone lijst. "Verder" zweeft onderaan, zodat hij ook zonder scrollen te zien is.
 struct ToestemmingScherm: View {
     let naam: String
     @Environment(Sessie.self) private var sessie
@@ -52,25 +52,6 @@ struct ToestemmingScherm: View {
                 Text("Kies je nee, dan krijgt Claude alleen \"Deelnemer A\" in plaats van je naam. In de app zie je de teksten gewoon met je eigen naam. Je kunt dit altijd wijzigen bij Instellingen → Privacy.")
             }
 
-            Section {
-                Button(action: verder) {
-                    Text("Verder")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .disabled(!kanVerder)
-                .accessibilityIdentifier("tmVerder")
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-            } footer: {
-                Text(akkoordTekst)
-                    .frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center)
-            }
-
             // altijd een uitweg, ook voor de keurder van Apple
             Section {
                 Button(Proef.viaKnop ? "Stoppen" : "Uitloggen", role: .destructive) { sessie.uitloggen() }
@@ -79,6 +60,7 @@ struct ToestemmingScherm: View {
                     .accessibilityIdentifier("tmVerwijderen")
             }
         }
+        .safeAreaBar(edge: .bottom) { onderbalk }
         .disabled(bezig)
         .task {
             ai = sessie.keuzes.ai
@@ -89,23 +71,52 @@ struct ToestemmingScherm: View {
         }
     }
 
-    private func keuze(_ tekst: String, waar: Bool, id: String) -> some View {
-        Button {
-            ai = waar
-        } label: {
-            HStack {
-                Text(tekst).foregroundStyle(.primary)
-                Spacer()
-                if ai == waar {
-                    Image(systemName: "checkmark")
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
+    private var onderbalk: some View {
+        VStack(spacing: 8) {
+            Text(akkoordTekst)
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+            Button(action: verder) {
+                HStack(spacing: 8) {
+                    if bezig { ProgressView() }
+                    Text(ai == nil ? "Kies eerst ja of nee" : "Verder")
                 }
+                .font(.headline)
+                .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .disabled(!kanVerder)
+            .accessibilityIdentifier("tmVerder")
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+    }
+
+    /// Eén antwoord: een rondje dat vol wordt en een gekleurde rij, zodat je meteen ziet wat je gekozen hebt.
+    private func keuze(_ tekst: String, waar: Bool, id: String) -> some View {
+        let gekozen = ai == waar
+        return Button {
+            withAnimation(.snappy) { ai = waar }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: gekozen ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(gekozen ? Color.poule : Color.secondary)
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityHidden(true)
+                Text(tekst)
+                    .fontWeight(gekozen ? .semibold : .regular)
+                    .foregroundStyle(Color.primary)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 4)
+        }
+        .listRowBackground(Color(.secondarySystemGroupedBackground).overlay(Color.poule.opacity(gekozen ? 0.16 : 0)))
+        .sensoryFeedback(.selection, trigger: gekozen)
         .accessibilityIdentifier(id)
-        .accessibilityAddTraits(ai == waar ? .isSelected : [])
+        .accessibilityAddTraits(gekozen ? .isSelected : [])
     }
 
     private func verder() {

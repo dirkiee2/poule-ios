@@ -47,6 +47,7 @@ struct TussenstandVenster: View {
                     Section { Text(fout).foregroundStyle(.red) }
                 }
             }
+            .cijferVervangt()
             .navigationTitle("Tussenstand invullen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

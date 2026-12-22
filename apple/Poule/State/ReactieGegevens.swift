@@ -100,11 +100,14 @@ extension PouleData {
         try await schrijfReactie(r, ["e": [sleutel: waarde]])
     }
 
-    /// Opmerking plaatsen of wijzigen (hooguit 140 tekens); leeg = weghalen.
-    func zetOpmerking(_ r: Int, _ mid: String, _ tekst: String) async throws {
+    /// Opmerking plaatsen of wijzigen (hooguit 140 tekens); leeg = weghalen. `false` = nog niet bevestigd (geen
+    /// verbinding): de opmerking staat op het toestel en gaat vanzelf mee zodra er internet is.
+    @discardableResult
+    func zetOpmerking(_ r: Int, _ mid: String, _ tekst: String) async throws -> Bool {
         let t = String(tekst.trimmingCharacters(in: .whitespacesAndNewlines).prefix(140))
         if Woordfilter.bevat(t) { throw InhoudFout.scheldwoord }
         var mijn = reacties[r]?[ik] ?? Reactie()
+        let oud = mijn.c[mid]
         mijn.c[mid] = t.isEmpty ? nil : Reactie.Opmerking(t: t, at: .now)
         zetLokaal(r, mijn)
         let waarde: Any
@@ -114,7 +117,15 @@ extension PouleData {
             let o: [String: Any] = ["t": t, "at": FieldValue.serverTimestamp()]
             waarde = o
         }
-        try await schrijfReactie(r, ["c": [mid: waarde]])
+        do {
+            return try await schrijfReactie(r, ["c": [mid: waarde]])
+        } catch {
+            // geweigerd: niet doen alsof hij er staat
+            var terug = reacties[r]?[ik] ?? Reactie()
+            terug.c[mid] = oud
+            zetLokaal(r, terug)
+            throw error
+        }
     }
 
     private func zetLokaal(_ r: Int, _ mijn: Reactie) {
@@ -123,16 +134,20 @@ extension PouleData {
         reacties[r] = ronde
     }
 
-    private func schrijfReactie(_ r: Int, _ velden: [String: Any]) async throws {
-        guard !proef else { return }
+    /// `true` = de database heeft het bevestigd; `false` = na 8 seconden nog geen antwoord (geen verbinding).
+    @discardableResult
+    private func schrijfReactie(_ r: Int, _ velden: [String: Any]) async throws -> Bool {
+        guard !proef else { return true }
         var data = velden
         data["round"] = r
         data["updatedAt"] = FieldValue.serverTimestamp()
         let ref = Firestore.firestore().collection("reacties").document(Self.reactieId(r, ik))
-        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+        return try await withCheckedThrowingContinuation { (c: CheckedContinuation<Bool, Error>) in
+            let eenmalig = Eenmalig(c)
             ref.setData(data, merge: true) { fout in
-                if let fout { c.resume(throwing: fout) } else { c.resume() }
+                if let fout { eenmalig.mislukt(fout) } else { eenmalig.klaar(true) }
             }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { eenmalig.klaar(false) }
         }
     }
 }

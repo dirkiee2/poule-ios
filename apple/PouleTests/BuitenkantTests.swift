@@ -25,6 +25,45 @@ struct BuitenkantTests {
         #expect(terug == m)
     }
 
+    /// "Volgende ronde" schuift vanzelf door na een aftrap, ook als de app dicht blijft.
+    @Test func momentSchuiftDoor() throws {
+        var m = WidgetMoment.voorbeeld
+        m.bijgewerkt = 1000
+        m.standLive = false
+        m.slot = 2000
+        m.later = [
+            RondeMoment(vanaf: 2000, ronde: 10, slot: 5000, klaar: 4, ikIngevuld: 7, ikTotaal: 9, ikKlaar: false),
+            RondeMoment(vanaf: 5000, ronde: 11, slot: 9000, klaar: 0, ikIngevuld: 0, ikTotaal: 9, ikKlaar: false),
+        ]
+        #expect(m.op(Date(timeIntervalSince1970: 1500)) == m)
+        #expect(m.op(Date(timeIntervalSince1970: 2000)).slot == 5000)
+        let laatst = m.op(Date(timeIntervalSince1970: 9999))
+        #expect(laatst.ronde == 11 && laatst.slot == 9000 && laatst.ikIngevuld == 0)
+        #expect(laatst.punten == m.punten, "punten rekent alleen de app uit")
+        // vanaf 10 minuten na de eerste aftrap staat er bij van wanneer de stand is
+        #expect(laatst.standOudVanaf == Date(timeIntervalSince1970: 2600))
+        m.standLive = true
+        #expect(m.standOudVanaf == Date(timeIntervalSince1970: 1900))
+    }
+
+    /// Een momentopname van een oudere versie (zonder `later`) blijft leesbaar.
+    @Test func oudeMomentopname() throws {
+        var m = WidgetMoment.voorbeeld
+        m.later = nil
+        let json = try JSONEncoder().encode(m)
+        #expect(!String(decoding: json, as: UTF8.self).contains("later"))
+        #expect(try JSONDecoder().decode(WidgetMoment.self, from: json) == m)
+    }
+
+    @Test func momentenVooruit() throws {
+        let data = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
+        defer { data.stop() }
+        let later = try #require(data.widgetMoment().later)
+        #expect(!later.isEmpty && later.count <= 12)
+        #expect(later.map(\.vanaf) == later.map(\.vanaf).sorted())
+        #expect(later.allSatisfy { ($0.slot ?? .infinity) > $0.vanaf })
+    }
+
     @Test func liveStaatVanEenRonde() throws {
         let data = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
         defer { data.stop() }
@@ -72,5 +111,7 @@ struct BuitenkantTests {
     @Test func linkUitWidget() {
         let v = LinkVerzoek(link: "./?tab=" + (WidgetLink.url("stand").host() ?? ""))
         #expect(v.tab == .stand)
+        let r = LinkVerzoek.vanURL(WidgetLink.url("ronde", ronde: 9))
+        #expect(r?.tab == .ronde && r?.ronde == 9)
     }
 }

@@ -66,7 +66,7 @@ struct LoginScherm: View {
             .accessibilityHidden(true)
             Text("Tweede Divisie Poule")
                 .font(.title.bold())
-            Text("Log in met hetzelfde account als in de webapp.")
+            Text("Voorspel met je vrienden de uitslagen van de Tweede Divisie. Heb je al een account voor de poule? Log dan daarmee in.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -214,6 +214,7 @@ struct LoginScherm: View {
                 .multilineTextAlignment(.center)
             HStack(spacing: 16) {
                 if let u = Instellingen.link(.privacy) { Link("Privacybeleid", destination: u) }
+                if let u = Instellingen.link(.voorwaarden) { Link("Spelregels", destination: u) }
                 if let u = Instellingen.link(.contact) { Link("Contact", destination: u) }
             }
             .font(.footnote)

@@ -24,6 +24,15 @@ struct MeldingenTests {
         #expect(LinkVerzoek(link: "./?tab=onzin").tab == .thuis)
     }
 
+    /// Een herinnering heeft een link zonder ronde; het rondenummer staat in de groep van de melding.
+    @Test func rondeUitDeGroepVanDeMelding() {
+        #expect(LinkVerzoek.vanMelding(link: "./?tab=ronde", thread: "ronde-10").ronde == 10)
+        #expect(LinkVerzoek.vanMelding(link: "./?tab=ronde", thread: "").ronde == nil)
+        #expect(LinkVerzoek.vanMelding(link: "./?tab=ronde&r=9", thread: "ronde-10").ronde == 9)
+        let tb = LinkVerzoek.vanMelding(link: "./?tab=thuis&tb=9", thread: "ronde-9")
+        #expect(tb.tab == .thuis && tb.ronde == nil && tb.terugblik == 9)
+    }
+
     @Test func elkVerzoekIsNieuw() {
         #expect(LinkVerzoek(link: "./?tab=ronde") != LinkVerzoek(link: "./?tab=ronde"))
     }

@@ -397,7 +397,7 @@ private struct ThuisStand: View {
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
                 }
-                KaartLink(tekst: "Hele klassement") { nav.tab = .stand }
+                KaartLink(tekst: "Hele klassement") { nav.openTab(.stand) }
                     .padding(.top, 4)
             }
         }
@@ -630,6 +630,8 @@ struct TekstScherm: View {
     @Environment(\.dismiss) private var sluit
     let keuze: ThuisScherm.TekstKeuze
     @State private var verslag: VerslagKeuze?
+    /// Na een paar seconden nog niets: dan zeggen we dat, in plaats van eindeloos te laden.
+    @State private var duurtLang = false
 
     var body: some View {
         let isTerugblik = keuze.soort == "Terugblik"
@@ -678,6 +680,14 @@ struct TekstScherm: View {
                             .foregroundStyle(.secondary)
                     }
                     .padding()
+                } else if duurtLang {
+                    ContentUnavailableView("\(keuze.soort) niet gevonden", systemImage: "newspaper",
+                                           description: Text("Er is nog geen tekst voor ronde \(keuze.r), of je hebt nu geen internet. Hij verschijnt hier vanzelf zodra hij er is."))
+                        .padding(.top, 60)
+                } else {
+                    ProgressView("Laden…")
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 120)
                 }
             }
             .onAppear {
@@ -697,6 +707,12 @@ struct TekstScherm: View {
             .sheet(item: $verslag) { k in
                 VerslagVenster(r: k.r, mid: k.mid)
             }
+        }
+        .task(id: keuze.id) {
+            data.volgSeizoen(keuze.id)
+            duurtLang = false
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { duurtLang = true }
         }
         .task(id: keuze.r) {
             if isTerugblik {

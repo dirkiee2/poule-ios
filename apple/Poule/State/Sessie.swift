@@ -82,6 +82,8 @@ final class Sessie {
         case laden
         case nietIngesteld
         case uitgelogd
+        /// Ingelogd, maar je gegevens ophalen lukte niet (geen internet of een storing): opnieuw proberen.
+        case laadfout
         case koppelen
         /// Gekoppeld, maar het eerste scherm (spelregels en keuze voor Claude) is nog niet afgerond.
         case toestemming(naam: String)
@@ -139,6 +141,10 @@ final class Sessie {
             email = "speler1@voorbeeld.nl"
             switch Proef.scherm {
             case "login": fase = .uitgelogd
+            case "laadfout":
+                keuzes = Keuzes(["akkoord": Keuzes.versie, "ai": false])
+                fase = .laadfout
+                fout = Self.laadfoutUitleg
             case "koppelen": fase = .koppelen
             case "toestemming":
                 keuzes = Keuzes()   // altijd als nieuwe keurder
@@ -174,6 +180,7 @@ final class Sessie {
         self.email = email
         guard let uid else {
             serverAi = nil
+            if fase == .laadfout { fout = nil }
             fase = .uitgelogd
             return
         }
@@ -191,9 +198,27 @@ final class Sessie {
                 fase = .koppelen
             }
         } catch {
-            fout = "Je gegevens ophalen lukte niet: \(Self.tekst(error))"
-            fase = .koppelen
+            // niet naar "kies je naam": dan lijkt het of je koppeling weg is
+            Foutmelder.shared.stap("gegevens ophalen mislukt: \(Self.tekst(error))")
+            fout = Self.laadfoutUitleg
+            fase = .laadfout
         }
+    }
+
+    private static let laadfoutUitleg = "Controleer je internetverbinding en probeer het opnieuw. Je account en je voorspellingen zijn gewoon bewaard."
+
+    /// Knop "Probeer opnieuw" na een mislukte start.
+    func probeerOpnieuw() async {
+        fout = nil
+        if Proef.aan {
+            fase = .ingelogd(naam: Proef.spelers[0])
+            return
+        }
+        guard Instellingen.heeftFirebase, FirebaseApp.app() != nil, let user = Auth.auth().currentUser else {
+            fase = Instellingen.heeftFirebase ? .uitgelogd : .nietIngesteld
+            return
+        }
+        await accountVeranderd(uid: user.uid, email: user.email ?? "")
     }
 
     // MARK: - Inloggen
@@ -303,6 +328,8 @@ final class Sessie {
     /// account wissen, uitloggen. Geeft `true` als het account weg is.
     func verwijderAccount(hulpUrl: String?, ookVoorspellingen: Bool, wachtwoord: String?) async -> Bool {
         verwijderFout = nil
+        verwijderBezig = true
+        defer { verwijderBezig = false }
         let proef = Proef.aan
         let heeftFirebase = Instellingen.heeftFirebase && FirebaseApp.app() != nil
         let echteUser: User? = heeftFirebase ? Auth.auth().currentUser : nil
@@ -335,8 +362,6 @@ final class Sessie {
             verlaatProefStil(user)
             if (basis ?? "").isEmpty { basis = await leesHulpUrl() }
         }
-        verwijderBezig = true
-        defer { verwijderBezig = false }
         // opnieuw inloggen (afbreken: niets gewist, geen fouttekst)
         var appleCode: String?
         do {
@@ -539,20 +564,6 @@ final class Sessie {
                 eenmalig.klaar(fout == nil)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { eenmalig.klaar(false) }
-        }
-    }
-
-    /// Geeft het antwoord van een voortzetting hooguit één keer door.
-    private final class Eenmalig: @unchecked Sendable {
-        private let slot = NSLock()
-        private var voortzetting: CheckedContinuation<Bool, Never>?
-        init(_ c: CheckedContinuation<Bool, Never>) { voortzetting = c }
-        func klaar(_ ok: Bool) {
-            slot.lock()
-            let c = voortzetting
-            voortzetting = nil
-            slot.unlock()
-            c?.resume(returning: ok)
         }
     }
 

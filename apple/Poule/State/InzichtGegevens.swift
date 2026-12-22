@@ -312,7 +312,7 @@ extension PouleData {
             "2026-12": ["terugblik": (1, 41), "voorbeschouwing": (1, 37), "rondebericht": (1, 18), "nieuws": (9, 22)],
             "2026-11": ["terugblik": (4, 160), "voorbeschouwing": (4, 151), "rondebericht": (4, 70), "nieuws": (40, 96), "vraag": (2, 23)],
         ]
-        uit.claude = ClaudeInstelling(overOns: "Speler 2 is fan van Katwijk en voorspelt Katwijk altijd te hoog.", tip: "", tipVoor: 0,
+        uit.claude = ClaudeInstelling(overOns: "Speler 2 is fan van FC Duinrand en voorspelt die club altijd te hoog.", tip: "", tipVoor: 0,
                                       toon: "knipoog", bijgewerkt: nil)
         return uit
     }

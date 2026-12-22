@@ -212,7 +212,7 @@ struct BeheerClaude: View {
             if concept != nil {
                 let c = Binding(get: { concept ?? .init() }, set: { concept = $0 })
                 Section {
-                    TextField("Bijvoorbeeld: Speler 2 is fan van Katwijk en voorspelt Katwijk altijd te hoog.",
+                    TextField("Bijvoorbeeld: Jan is fan van zijn oude club en voorspelt die altijd te hoog.",
                               text: c.overOns, axis: .vertical)
                         .lineLimit(5...14)
                 } header: {

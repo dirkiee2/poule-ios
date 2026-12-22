@@ -38,8 +38,18 @@ struct MomentProvider: TimelineProvider {
         Task {
             var m = GedeeldeOpslag.lees(WidgetMoment.self, GedeeldeOpslag.momentSleutel)
             if live, let x = m { m = await LiveOphalen.vernieuw(x) }
-            completion(Timeline(entries: [MomentEntry(date: .now, moment: m)], policy: .after(Self.volgende(m, live: live))))
+            let nu = Date.now
+            let entries = Self.tijden(m, nu: nu).map { MomentEntry(date: $0, moment: m?.op($0)) }
+            completion(Timeline(entries: entries, policy: .after(Self.volgende(m?.op(nu), live: live))))
         }
+    }
+
+    /// Nu, na elke aftrap die de app heeft klaargezet, en het moment waarop de stand oud wordt. Zo wisselt een widget
+    /// op tijd, ook als iOS hem lang niet laat verversen en de app dicht blijft.
+    static func tijden(_ m: WidgetMoment?, nu: Date) -> [Date] {
+        var t = (m?.later ?? []).map { Date(timeIntervalSince1970: $0.vanaf) }
+        if let oud = m?.standOudVanaf { t.append(oud) }
+        return [nu] + Set(t.filter { $0 > nu }).sorted()
     }
 
     /// Wanneer opnieuw kijken: elke 5 minuten tijdens een wedstrijd, anders bij de volgende aftrap of na 2 uur.
@@ -85,7 +95,7 @@ struct RondeWidget: Widget {
         StaticConfiguration(kind: "ronde", provider: MomentProvider()) { e in
             RondeEntryView(e: e)
                 .containerBackground(for: .widget) { WidgetAchtergrond(m: e.moment) }
-                .widgetURL(WidgetLink.url("ronde"))
+                .widgetURL(WidgetLink.url("ronde", ronde: e.moment?.ronde))
         }
         .configurationDisplayName("Volgende ronde")
         .description("Hoe lang je nog kunt invullen, en wie al klaar is.")
@@ -120,7 +130,7 @@ private struct StandEntryView: View {
     let e: MomentEntry
 
     var body: some View {
-        if let m = e.moment { StandWidgetWeergave(m: m, familie: familie) } else { NogNietIngelogd() }
+        if let m = e.moment { StandWidgetWeergave(m: m, familie: familie, nu: e.date) } else { NogNietIngelogd() }
     }
 }
 
@@ -155,7 +165,7 @@ struct RondeLiveActivity: Widget {
                 .environment(\.colorScheme, .dark)
                 .activityBackgroundTint(Color(red: 0.08, green: 0.11, blue: 0.16).opacity(0.90))
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(WidgetLink.url("ronde"))
+                .widgetURL(WidgetLink.url("ronde", ronde: ctx.attributes.ronde))
         } dynamicIsland: { ctx in
             let s = ctx.state
             let accent = Self.accent
@@ -171,7 +181,7 @@ struct RondeLiveActivity: Widget {
             } minimal: {
                 LiveEilandMinimaal(staat: s, accent: accent)
             }
-            .widgetURL(WidgetLink.url("ronde"))
+            .widgetURL(WidgetLink.url("ronde", ronde: ctx.attributes.ronde))
             .keylineTint(accent)
         }
     }

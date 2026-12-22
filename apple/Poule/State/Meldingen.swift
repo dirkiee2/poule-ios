@@ -124,11 +124,6 @@ final class Meldingen {
         UNUserNotificationCenter.current().add(verzoek, withCompletionHandler: nil)
     }
 
-    /// Link uit een melding, bijv. `./?tab=thuis&tb=9`.
-    func open(_ link: String?) {
-        verzoek = LinkVerzoek(link: link ?? "")
-    }
-
     private static func zet(_ ref: DocumentReference, _ velden: [String: Any]) async throws {
         try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
             ref.setData(velden) { fout in
@@ -180,6 +175,14 @@ struct LinkVerzoek: Equatable, Sendable {
         terugblik = waarde("tb").flatMap(Int.init)
         voorbeschouwing = waarde("vb").flatMap(Int.init)
         prijzen = waarde("pz").flatMap { $0 == "half" || $0 == "eind" ? $0 : nil }
+    }
+
+    /// Link uit een melding, bijv. `./?tab=thuis&tb=9`. De herinneringen wijzen alleen naar het tabblad Ronde; het
+    /// rondenummer staat dan in de groep van de melding (`ronde-10`, zie `appSoort` in scripts/appbericht.mjs).
+    static func vanMelding(link: String, thread: String) -> LinkVerzoek {
+        let v = LinkVerzoek(link: link)
+        guard v.tab == .ronde, v.ronde == nil, thread.hasPrefix("ronde-"), let r = Int(thread.dropFirst(6)) else { return v }
+        return LinkVerzoek(link: "./?tab=ronde&r=\(r)")
     }
 
     /// Herkent `poule://…` (widgets, Live Activity) en webadressen met poule-parameters (`tab`, `r`, `tb`, `vb`, `pz`).
@@ -248,12 +251,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         case Meldingen.actieLater:
             Meldingen.later(inhoud)
         case Meldingen.actieInvullen:
-            Task { @MainActor in Meldingen.shared.open("./?tab=ronde") }
+            let v = LinkVerzoek.vanMelding(link: "./?tab=ronde", thread: inhoud.threadIdentifier)
+            Task { @MainActor in Meldingen.shared.verzoek = v }
         case UNNotificationDismissActionIdentifier:
             break
         default:
-            let link = inhoud.userInfo["url"] as? String
-            Task { @MainActor in Meldingen.shared.open(link) }
+            let v = LinkVerzoek.vanMelding(link: inhoud.userInfo["url"] as? String ?? "", thread: inhoud.threadIdentifier)
+            Task { @MainActor in Meldingen.shared.verzoek = v }
         }
         completionHandler()
     }

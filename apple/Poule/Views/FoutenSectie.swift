@@ -69,7 +69,7 @@ struct FoutenSectie: View {
         "at": Date.now.addingTimeInterval(-3600).timeIntervalSince1970 * 1000, "bron": "ios", "soort": "EXC_BREAKPOINT",
         "tekst": "Exception: EXC_BREAKPOINT (6)\nSignaal: SIGTRAP (5)\nVastgelopen draad:\n  Poule +123456 ABCDEF12",
         "stappen": ["20:01:02 app geopend", "20:01:10 tabblad stand", "20:01:14 pagina deelnemer Speler 3", "20:01:16 venster vergelijk r10 Speler 1 – Speler 3"],
-        "speler": "Speler 2", "versie": "0.1.0 (60)", "toestel": "iPhone17,1",
+        "speler": "Speler 2", "versie": "1.1 (60)", "toestel": "iPhone17,1",
     ] as [String: Any]]]
 }
 

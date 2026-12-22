@@ -42,6 +42,17 @@ struct AccountVerwijderen: View {
                             .foregroundStyle(.red)
                     }
                 }
+                if sessie.verwijderBezig {
+                    Section {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text("Bezig met verwijderen…")
+                        }
+                        .accessibilityElement(children: .combine)
+                    } footer: {
+                        Text("Dit duurt een paar tellen. Laat de app open.")
+                    }
+                }
                 Section {
                     Button("Verwijder mijn account", role: .destructive) { vraag = true }
                         .disabled(!mag)
@@ -62,11 +73,14 @@ struct AccountVerwijderen: View {
             .disabled(sessie.verwijderBezig)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuleer") { sluit() }
+                    Button("Annuleer") { sluit() }.disabled(sessie.verwijderBezig)
                 }
             }
             .onAppear { sessie.verwijderFout = nil }
         }
         .presentationDetents([.medium, .large])
+        // niet per ongeluk wegvegen terwijl het wissen bezig is
+        .interactiveDismissDisabled(sessie.verwijderBezig)
+        .animation(.snappy, value: sessie.verwijderBezig)
     }
 }

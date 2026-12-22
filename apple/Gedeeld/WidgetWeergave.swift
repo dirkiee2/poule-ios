@@ -129,6 +129,11 @@ struct RondeWidgetWeergave: View {
 struct StandWidgetWeergave: View {
     let m: WidgetMoment
     let familie: WidgetFamily
+    var nu: Date = .now
+
+    /// Er is na deze stand weer gespeeld terwijl de app dicht was.
+    private var oud: Bool { m.standOudVanaf.map { $0 <= nu } ?? false }
+    private var live: Bool { m.standLive && !oud }
 
     var body: some View {
         let accent = Color.widgetAccent(m)
@@ -143,14 +148,14 @@ struct StandWidgetWeergave: View {
             Text(m.plek.map { "Poule: \($0)e met \(m.punten ?? 0) punten" } ?? "Poule: nog geen stand")
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
-                Text(m.standLive ? "Stand (live)" : "Stand").font(.headline).widgetAccentable()
+                Text(live ? "Stand (live)" : "Stand").font(.headline).widgetAccentable()
                 Text(m.plek.map { "\($0)e · \(m.punten ?? 0) punten" } ?? "Nog geen stand").font(.caption)
-                Text(achterTekst).font(.caption)
+                Text(onderTekst).font(.caption)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
             VStack(alignment: .leading, spacing: 4) {
-                Text(m.standLive ? "STAND · LIVE" : "JOUW STAND")
+                Text(live ? "STAND · LIVE" : "JOUW STAND")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(accent)
                 Spacer(minLength: 0)
@@ -162,13 +167,18 @@ struct StandWidgetWeergave: View {
                 }
                 Text("\(m.punten ?? 0) punten")
                     .font(.subheadline.weight(.semibold))
-                Text(achterTekst)
+                Text(onderTekst)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var onderTekst: String {
+        guard oud, m.plek != nil else { return achterTekst }
+        return "Stand van " + LiveWedstrijd.dagUur.string(from: Date(timeIntervalSince1970: m.bijgewerkt))
     }
 
     private var achterTekst: String {

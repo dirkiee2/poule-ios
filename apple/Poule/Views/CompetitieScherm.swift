@@ -10,6 +10,10 @@ struct CompetitieScherm: View {
     enum Weergave: String, Hashable { case clubs, topscorers, extra }
 
     var body: some View {
+        ScrollViewReader { lezer in scherm(lezer) }
+    }
+
+    private func scherm(_ lezer: ScrollViewProxy) -> some View {
         ScrollView {
             VStack(spacing: 14) {
                 Picker("Onderdeel", selection: $weergave) {
@@ -18,13 +22,16 @@ struct CompetitieScherm: View {
                     Text("Extra").tag(Weergave.extra)
                 }
                 .onderdelenKeuze()
+                .id("boven")
                 if !data.geladen {
                     LaadSkelet(kaarten: 2)
                 } else {
                     switch weergave {
                     case .clubs: ClubStand()
                     case .topscorers: TopscorerLijst()
-                    case .extra: ExtraVoorspellingen()
+                    case .extra:
+                        // een rij in het overzicht onderaan verandert wat bovenaan staat: daarheen schuiven
+                        ExtraVoorspellingen { withAnimation(.snappy) { lezer.scrollTo("boven", anchor: .top) } }
                     }
                 }
             }
@@ -496,6 +503,7 @@ private struct TopRegel: View {
 
 private struct ExtraVoorspellingen: View {
     @Environment(PouleData.self) private var data
+    let naarBoven: () -> Void
     @State private var gekozen: String?
 
     var body: some View {
@@ -534,7 +542,10 @@ private struct ExtraVoorspellingen: View {
             ExtraTopscorer(p: sel, definitief: definitief)
             ExtraEindstand(p: sel, volgorde: volgorde, definitief: definitief)
             if !volgorde.isEmpty || !data.topscorers.isEmpty {
-                ExtraOverzicht(gekozen: sel, definitief: definitief) { gekozen = $0 }
+                ExtraOverzicht(gekozen: sel, definitief: definitief) { p in
+                    gekozen = p
+                    naarBoven()
+                }
             }
         }
         .animation(.snappy, value: sel)
@@ -817,13 +828,16 @@ private struct ExtraOverzicht: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Image(systemName: "chevron.right")
+            // pijltje omhoog: de voorspelling verschijnt bovenaan dit scherm (geen nieuwe pagina)
+            Image(systemName: "chevron.up")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 6)
         .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Toont deze voorspelling bovenaan")
         .background(x.p == gekozen ? Color.poule.opacity(0.10) : .clear, in: .rect(cornerRadius: 10))
     }
 

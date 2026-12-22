@@ -71,6 +71,7 @@ struct BeheerUitslagen: View {
                 Text("Vink per ronde één Wedstrijd van de Dag aan (bij de superronde allemaal) en kies daarbij de eerste doelpuntenmaker van beide ploegen. Was het eerste doelpunt een eigen doelpunt, kies dan Eigen doelpunt. Een wedstrijd gaat op slot bij de aftrap.")
             }
         }
+        .cijferVervangt()
         .navigationTitle("Uitslagen")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(gewijzigd)

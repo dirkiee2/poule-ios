@@ -48,7 +48,7 @@ struct OpenRondeIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        Meldingen.shared.open("./?tab=ronde")
+        Meldingen.shared.verzoek = LinkVerzoek(link: "./?tab=ronde")
         return .result(dialog: "Ronde geopend in Poule.")
     }
 }

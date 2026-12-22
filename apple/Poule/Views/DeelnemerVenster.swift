@@ -536,12 +536,20 @@ struct DeelnemerRondeScherm: View {
         let ms = data.wedstrijden(r)
         let getoond = ms.filter { Tijd.opSlot($0, nu: data.tik) }
         let verborgen = ms.count - getoond.count
-        let pts = data.rondePunten(r, p, live: false)
+        // met de live standen, net als in Ronde en Stand
+        let live = data.rondeHeeftLive(r)
+        let pts = data.rondePunten(r, p, live: true)
         ScrollView {
             VStack(spacing: 14) {
                 HStack {
-                    Text("\(pts) \(pts == 1 ? "punt" : "punten")")
-                        .font(.title2.weight(.bold))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(pts) \(pts == 1 ? "punt" : "punten")")
+                            .font(.title2.weight(.bold))
+                            .contentTransition(.numericText(value: Double(pts)))
+                        if live {
+                            Text("Inclusief de live standen, dus voorlopig.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                     if data.rondeWinnaars(r).contains(p) {
                         Medaille(aantal: 1)
                         Text("rondewinst").font(.subheadline).foregroundStyle(.secondary)
@@ -584,9 +592,10 @@ private struct VoorspellingRegel: View {
 
     var body: some View {
         let v = data.voorspelling(r, p)
-        let c = data.punten(r, m, p, live: false)
+        let (nu, live) = data.metLive(r, m)
+        let c = data.punten(r, m, p)
         let ps = parseScore(v?.scores[m.id])
-        let res = parseScore(m.result)
+        let res = parseScore(nu.result)
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(kop)
@@ -594,14 +603,17 @@ private struct VoorspellingRegel: View {
                     .foregroundStyle(.secondary)
                 ClubKnop(club: m.home, maat: 18).font(.subheadline)
                 ClubKnop(club: m.away, maat: 18).font(.subheadline)
-                Text(onder(ps, v, c))
+                Text(onder(ps, v, c, bekend: res != nil))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(res.map { "\($0.0)–\($0.1)" } ?? "–")
-                .font(.title3.weight(.bold).monospacedDigit())
-            PuntenBol(uitkomst: c)
+            VStack(alignment: .trailing, spacing: 2) {
+                if live { LiveLabel() }
+                Text(res.map { "\($0.0)–\($0.1)" } ?? "–")
+                    .font(.title3.weight(.bold).monospacedDigit())
+            }
+            PuntenBol(uitkomst: c, live: live)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -612,7 +624,7 @@ private struct VoorspellingRegel: View {
         return m.isWvdD ? t + " · Wedstrijd van de Dag" : t
     }
 
-    private func onder(_ ps: (Int, Int)?, _ v: Voorspelling?, _ c: PouleKern.Uitkomst?) -> String {
+    private func onder(_ ps: (Int, Int)?, _ v: Voorspelling?, _ c: PouleKern.Uitkomst?, bekend: Bool) -> String {
         var t = "Voorspeld " + (ps.map { "\($0.0)-\($0.1)" } ?? "–")
         if m.isWvdD, let v {
             let k = v.makers(m)
@@ -621,7 +633,7 @@ private struct VoorspellingRegel: View {
         if let c {
             t += " · " + c.cat
             if c.bonus > 0 { t += " +\(c.bonus)" }
-        } else if parseScore(m.result) == nil {
+        } else if !bekend {
             t += " · nog geen uitslag"
         }
         return t

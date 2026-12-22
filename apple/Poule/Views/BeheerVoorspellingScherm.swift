@@ -88,6 +88,7 @@ struct BeheerVoorspellingen: View {
             }
         }
         .environment(\.timeZone, Tijd.zone)
+        .cijferVervangt()
         .navigationTitle("Voorspellingen invullen")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(gewijzigd)

@@ -804,4 +804,9 @@ final class PouleData {
         self.liveFs = liveFs
         self.geladen = true
     }
+
+    /// Teksten die uit de gegevens hierboven zijn uitgerekend (`Proefteksten`).
+    func vulProefTeksten(_ x: [String: [String: Any]]) {
+        for (id, inhoud) in x { seizoen[id] = inhoud }
+    }
 }

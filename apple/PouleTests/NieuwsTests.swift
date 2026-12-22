@@ -32,8 +32,11 @@ struct PrijzenTests {
         let pz = try #require(data.prijzen("half"))
         #expect(pz.upto == 8)
         #expect(pz.prijzen.count == 2)
-        #expect(pz.prijzen[0].waarde == "132", "getal wordt tekst")
-        #expect(pz.prijzen[1].winnaars.count == 2)
+        let stand = data.stand(tot: 8, extras: true)
+        let kampioen = try #require(stand.first)
+        #expect(pz.prijzen[0].waarde == String(kampioen.pts), "getal wordt tekst, en klopt met de stand")
+        #expect(pz.prijzen[0].winnaars == stand.filter { $0.rank == 1 }.map(\.p))
+        #expect(!pz.prijzen[1].winnaars.isEmpty)
         #expect(data.prijzen("eind") == nil)
         #expect(data.prijzenVoorThuis()?.soort == "half", "twee dagen oud: nog op Thuis")
     }

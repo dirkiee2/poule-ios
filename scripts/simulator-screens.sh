@@ -7,6 +7,9 @@ APP="$1"
 OUT="$2"
 mkdir -p "$OUT"
 BUNDLE=nl.tweededivisiepoule.app
+HIER="$(cd "$(dirname "$0")" && pwd)"
+LEEG=""
+source "$HIER/foto.sh"
 
 DEVICE_INFO=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -26,17 +29,13 @@ echo "Simulator: $DEVICE_NAME ($DEVICE) · $RUNTIME"
 
 xcrun simctl boot "$DEVICE" || true
 xcrun simctl bootstatus "$DEVICE" -b
-xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
 xcrun simctl install "$DEVICE" "$APP"
 
 # shot <naam> <light|dark> <tabblad> [extra opstartparameters...]
 shot() {
   local name="$1" mode="$2" tab="$3"; shift 3
   xcrun simctl ui "$DEVICE" appearance "$mode" || true
-  xcrun simctl terminate "$DEVICE" "$BUNDLE" 2>/dev/null || true
-  xcrun simctl launch "$DEVICE" "$BUNDLE" -pouleProef YES -pouleTab "$tab" "$@"
-  sleep 6
-  xcrun simctl io "$DEVICE" screenshot "$OUT/$name.png"
+  foto "$OUT/$name.png" -pouleTab "$tab" "$@" || LEEG="$LEEG $name"
   echo "Schermafbeelding: $name ($mode)"
 }
 
@@ -93,7 +92,9 @@ shot 8-inloggen light thuis -pouleScherm login
 shot 9-inloggen-donker dark thuis -pouleScherm login
 shot 10-wie-ben-jij light thuis -pouleScherm koppelen
 shot 0-toestemming light thuis -pouleScherm toestemming
+shot 0b-laadfout light thuis -pouleScherm laadfout
 xcrun simctl ui "$DEVICE" appearance light || true
+if [ -n "$LEEG" ]; then echo "::warning::Lege schermafbeeldingen:$LEEG"; fi
 
 # Eerst in een variabele: met pipefail geeft "launchctl | grep -q" anders een vals alarm
 # (grep stopt bij de eerste treffer, launchctl krijgt dan SIGPIPE).

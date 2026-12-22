@@ -48,6 +48,8 @@ struct StartScherm: View {
                                    description: Text("Deze versie van de app is gebouwd zonder de gegevens van de database."))
         case .uitgelogd:
             LoginScherm()
+        case .laadfout:
+            LaadfoutScherm()
         case .koppelen:
             KoppelScherm()
         case .toestemming(let naam):
@@ -56,6 +58,38 @@ struct StartScherm: View {
             IngelogdScherm(naam: naam, spelers: sessie.spelers, email: sessie.email)
                 .id(naam)
         }
+    }
+}
+
+/// Wel ingelogd, maar de gegevens ophalen lukte niet: opnieuw proberen, of uitloggen.
+private struct LaadfoutScherm: View {
+    @Environment(Sessie.self) private var sessie
+    @State private var bezig = false
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Ophalen lukte niet", systemImage: "wifi.exclamationmark")
+        } description: {
+            Text(sessie.fout ?? "")
+        } actions: {
+            Button {
+                bezig = true
+                Task {
+                    await sessie.probeerOpnieuw()
+                    bezig = false
+                }
+            } label: {
+                Text("Probeer opnieuw").font(.headline).padding(.horizontal, 12)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .disabled(bezig)
+            .accessibilityIdentifier("probeerOpnieuw")
+            Button("Uitloggen", role: .destructive) { sessie.uitloggen() }
+                .padding(.top, 8)
+        }
+        .pouleAchtergrond()
     }
 }
 

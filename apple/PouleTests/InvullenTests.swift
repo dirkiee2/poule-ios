@@ -29,6 +29,19 @@ struct InvullenTests {
         #expect(!data.heeftConcept(r, m.id))
     }
 
+    /// Eerst lege uitslagen, daarna de eerste doelpuntenmakers van de Wedstrijd van de Dag.
+    @Test func ontbrekendInVolgorde() throws {
+        let data = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
+        defer { data.stop() }
+        let ms = data.wedstrijden(10)
+        #expect(data.ontbreekt(10).count == ms.count * 2, "alles leeg: twee vakjes per wedstrijd")
+        let dag = try #require(ms.first(where: \.isWvdD))
+        for m in ms { data.zetScore(10, m, thuis: "2"); data.zetScore(10, m, uit: "0") }
+        #expect(data.ontbreekt(10) == [.maker(mid: dag.id, uit: false)], "alleen de thuisploeg scoort")
+        data.zetScore(10, dag, uit: "")
+        #expect(data.ontbreekt(10).first == .score(mid: dag.id, uit: true))
+    }
+
     @Test func eerstUitDanThuis() async throws {
         let data = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
         defer { data.stop() }

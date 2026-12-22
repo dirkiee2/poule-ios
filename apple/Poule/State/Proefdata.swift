@@ -49,28 +49,22 @@ enum Proefdata {
         return (thuis, uit)
     }
 
-    /// Verzonnen blokken voor de terugblik van ronde 8 (in het echt gekozen door Claude, cijfers uit de taak).
-    static func terugblikBlokken(_ ms: [Wedstrijd], spelers: [String]) -> [[String: Any]] {
-        guard ms.count >= 3, spelers.count >= 4 else { return [] }
-        let c = [ms[0].home, ms[0].away, ms[1].home, ms[1].away, ms[2].home]
-        return [
-            ["na": 0, "soort": "wedstrijd", "wedstrijd": ms[0].id, "exact": [spelers[0], spelers[2]], "tekst": "Maar twee deelnemers zagen dit aankomen."],
-            ["na": 0, "soort": "cijfer", "getal": 23, "label": "doelpunten deze ronde"],
-            ["na": 1, "soort": "stand", "club": c[2], "tekst": "\(c[2]) klimt naar de derde plek.",
-             "rijen": c.enumerated().map { i, k in ["plek": i + 1, "club": k, "gespeeld": 8, "punten": 19 - i * 2, "was": [2, 1, 5, 3, 4][i]] }],
-            ["na": 1, "soort": "klassement",
-             "rijen": spelers.prefix(5).enumerated().map { i, p in ["plek": i + 1, "naam": p, "punten": 140 - i * 6, "ronde": [24, 12, 18, 6, 10][i], "was": [3, 1, 2, 4, 5][i]] }],
-            ["na": 9, "soort": "verloop"],
-            ["na": 0, "soort": "bestaatniet"],
-        ]
-    }
-
     static func vul(_ data: PouleData) {
         let nu: Double = Tijd.nuMs()
-        let kwartier: Double = 15 * 60_000
-        let basis: Double = (nu / kwartier).rounded(.down) * kwartier
+        let halfuur: Double = 30 * 60_000
+        let basis: Double = (nu / halfuur).rounded(.down) * halfuur
         let uur: Double = 3_600_000
         let dag: Double = 24 * uur
+        /// Dezelfde Nederlandse dag, maar dan op een gewone aftraptijd.
+        func op(_ ms: Double, _ tijd: String) -> Double { Tijd.ams(Tijd.dag(ms), tijd) ?? ms }
+        /// Over een uur of drie; valt dat in de avond of nacht, dan de eerstvolgende dag om 12:15.
+        func straks() -> Double {
+            let t = basis + 3 * uur
+            let u = Tijd.kalender.component(.hour, from: Date(timeIntervalSince1970: t / 1000))
+            if u < 11 { return op(t, "12:15") }
+            return u < 21 ? t : op(t + 12 * uur, "12:15")
+        }
+        let aftrappen = ["18:30", "16:00", "14:30"]
         var rondes: [Int: Ronde] = [:]
         var liveFs: [String: [String: Any]] = [:]
         var selecties: [String: [(groep: String, namen: [String])]] = [:]
@@ -97,7 +91,7 @@ enum Proefdata {
         for r in 5...8 {
             let weken: Double = Double(9 - r) * 7
             let ms: [Wedstrijd] = (1...9).map { (nr: Int) -> Wedstrijd in
-                let a: Double = basis - weken * dag - Double(nr % 3) * 2 * uur
+                let a: Double = op(basis - weken * dag, aftrappen[nr % 3])
                 return gespeeld(wedstrijd(r, nr, aftrap: a, wvdd: nr == 5))
             }
             alle.append((r, ms))
@@ -107,11 +101,11 @@ enum Proefdata {
         for nr in 1...2 { r9.append(gespeeld(wedstrijd(9, nr, aftrap: basis - 3 * uur))) }
         r9.append(wedstrijd(9, 3, aftrap: basis - 30 * 60_000))
         r9.append(wedstrijd(9, 4, aftrap: basis - 75 * 60_000))
-        for nr in 5...6 { r9.append(wedstrijd(9, nr, aftrap: basis + 3 * uur)) }
-        for nr in 7...9 { r9.append(wedstrijd(9, nr, aftrap: basis + 26 * uur, wvdd: nr == 8)) }
+        for nr in 5...6 { r9.append(wedstrijd(9, nr, aftrap: straks())) }
+        for nr in 7...9 { r9.append(wedstrijd(9, nr, aftrap: op(basis + 26 * uur, "14:30"), wvdd: nr == 8)) }
         // ronde 10: volgende week
         let r10: [Wedstrijd] = (1...9).map { (nr: Int) -> Wedstrijd in
-            let a: Double = basis + 7 * dag + Double(nr % 2) * 3 * uur
+            let a: Double = op(basis + 7 * dag, nr % 2 == 0 ? "14:30" : "18:00")
             return wedstrijd(10, nr, aftrap: a, wvdd: nr == 2)
         }
 
@@ -166,24 +160,7 @@ enum Proefdata {
                 if !v.scores.isEmpty { voorspellingen[PouleData.sleutel(r, p)] = v }
             }
         }
-        // verzonnen teksten (in het echt geschreven door Claude in de meldingentaak)
         let r8 = rondes[8]?.matches ?? []
-        let r9open = r9.filter { !Tijd.opSlot($0) }
-        let terugblik: [String: Any] = [
-            "state": "ok",
-            "titel": "Doelpuntenfestijn aan de kust",
-            "inleiding": ["Een middag vol doelpunten: in ronde 8 viel er gemiddeld bijna drie keer per wedstrijd een treffer.",
-                          "Bovenin blijft het spannend; onderin pakten de laatste twee allebei een punt."],
-            "poule": ["Twee deelnemers hadden de Wedstrijd van de Dag precies goed. De rest moest het doen met een paar losse punten."],
-            "wedstrijden": r8.prefix(3).map { ["id": $0.id, "titel": "\($0.home) houdt stand", "tekst": "Een wedstrijd met twee gezichten, beslist in de slotfase."] },
-            "blokken": terugblikBlokken(r8, spelers: data.spelers),
-        ]
-        let voorbeschouwing: [String: Any] = [
-            "state": "ok",
-            "titel": "Alles op scherp voor de Wedstrijd van de Dag",
-            "inleiding": ["Deze ronde staat in het teken van de top: de koploper speelt uit bij de nummer drie."],
-            "wedstrijden": r9open.prefix(3).map { ["id": $0.id, "titel": "Thuisploeg in vorm", "tekst": "\($0.home) won de laatste drie thuiswedstrijden."] },
-        ]
         // topscorerslijst (in het echt van VI.nl) uit de aanvallers en middenvelders van de verzonnen selecties
         var tops: [(naam: String, club: String, g: Int, a: Int)] = []
         for c in clubs {
@@ -294,18 +271,6 @@ enum Proefdata {
             ["id": "proef\(i)", "kop": kop, "sam": "De club bevestigde het nieuws na de training van dinsdag.\nDe trainer verwacht dat het nieuws de selectie rust geeft voor de komende weken.",
              "bron": "Proefomroep", "url": "https://example.com/nieuws/\(i)", "at": nuMs - uur * 3_600_000, "clubs": cs]
         }
-        // verzonnen seizoensprijzen halverwege (teksten zijn nep)
-        let pz: [String: Any] = [
-            "state": "ok", "titel": "De herfst van de poule", "upto": 8,
-            "at": Timestamp(date: Date.now.addingTimeInterval(-2 * 86_400)),
-            "inleiding": ["Halverwege het seizoen delen we de eerste prijzen uit.", "Bovenin is het nog lang niet beslist: de top drie staat binnen tien punten."],
-            "prijzen": [
-                ["naam": "Herfstkampioen", "uitleg": "Bovenaan na de eerste helft", "winnaars": [Proef.spelers[0]], "waarde": 132,
-                 "tekst": "Vanaf ronde 3 stond hij bovenaan en daar kwam niemand meer voorbij."],
-                ["naam": "Exactkoning", "uitleg": "De meeste exacte uitslagen", "winnaars": [Proef.spelers[2], Proef.spelers[4]],
-                 "waarde": "9 exact", "tekst": "Samen negen keer de uitslag precies goed: een gedeelde eerste plaats."],
-            ] as [[String: Any]],
-        ]
         let nieuws: [String: Any] = ["items": [
             bericht(1, "\(clubs[0]) haalt verdediger terug van huurperiode", 3, [clubs[0]]),
             bericht(2, "Trainer \(clubs[1]) tevreden na zege in de derby", 26, [clubs[1], clubs[2]]),
@@ -322,33 +287,18 @@ enum Proefdata {
                 ["slug": "proef-\(m.id)-interview", "title": "Trainer na afloop", "cat": "interview", "lang": false, "len": "2:05", "thumb": ""],
             ] as [[String: Any]]
         }
-        // verzonnen kaarten "Jouw ronde" voor ronde 8 (teksten zijn nep)
-        let gespeeld8 = r8.filter { parseScore($0.result) != nil }
-        var jouw8: [String: Any] = [:]
-        func blok(_ soort: String, _ x: [String: Any] = [:]) -> [String: Any] { x.merging(["soort": soort]) { a, _ in a } }
-        for (i, p) in Proef.spelers.enumerated() {
-            let ander = Proef.spelers[(i + 1) % Proef.spelers.count]
-            var b: [[String: Any]] = [
-                blok("cijfer", ["getal": 12 + i * 3, "label": "punten deze ronde", "toon": "positief"]),
-                blok("tekst", ["tekst": "Een degelijke ronde: drie keer de goede winnaar en één uitslag precies goed. Alleen de Wedstrijd van de Dag liet je punten liggen."]),
-            ]
-            if let m = gespeeld8.first { b.append(blok("wedstrijd", ["wedstrijd": m.id, "tekst": "Je zat er dichtbij, maar de late treffer kostte je de volle punten."])) }
-            b += [blok("stand", ["tekst": "Je blijft in het linkerrijtje, met de top vijf binnen bereik."]), blok("duel", ["speler": ander, "tekst": "Deze ronde ging het duel nipt verloren; volgende week een nieuwe kans."]),
-                  blok("verloop", [:]), blok("citaat", ["tekst": "Gelijkspel voorspellen bij de koploper? Dapper, maar niet slim.", "toon": "negatief"])]
-            jouw8[p] = ["kop": "Een degelijke ronde voor \(p)", "blokken": Array(b.prefix(6))]
-        }
         var proefSeizoen: [String: [String: Any]] = [
-            PouleData.jouwrondeId(8): ["state": "ok", "round": 8, "spelers": jouw8],
             PouleData.videoId(8): ["m": videos8],
-            PouleData.terugblikId(8): terugblik, PouleData.voorbeschouwingId(9): voorbeschouwing,
             "topscorers": topscorers, PouleData.verslagId(8): ["m": verslagen8],
             PouleData.statsId(8): ["m": statistieken8],
-            PouleData.nieuwsId: nieuws, PouleData.prijzenId("half"): pz,
+            PouleData.nieuwsId: nieuws,
             PouleData.controleId: controle,
         ]
         for (k, v) in PouleData.proefGezondheid() { proefSeizoen[k] = v }
         data.vulProef(rondes: rondes, voorspellingen: voorspellingen, selecties: selecties, liveFs: liveFs,
                       seizoen: proefSeizoen, extras: extras)
+        // terugblik, voorbeschouwing, Jouw ronde en prijzen: uitgerekend uit wat hierboven staat
+        data.vulProefTeksten(Proefteksten.alles(data))
         // een paar reacties bij ronde 8 (emoji's en opmerkingen)
         let sp = Proef.spelers
         let nuDatum = Date.now

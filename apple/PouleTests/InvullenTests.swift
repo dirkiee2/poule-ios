@@ -35,7 +35,7 @@ struct InvullenTests {
         defer { data.stop() }
         let ms = data.wedstrijden(10)
         #expect(data.ontbreekt(10).count == ms.count * 2, "alles leeg: twee vakjes per wedstrijd")
-        let dag = try #require(ms.first(where: \.isWvdD))
+        let dag = try #require(ms.first { $0.isWvdD })
         for m in ms { data.zetScore(10, m, thuis: "2"); data.zetScore(10, m, uit: "0") }
         #expect(data.ontbreekt(10) == [.maker(mid: dag.id, uit: false)], "alleen de thuisploeg scoort")
         data.zetScore(10, dag, uit: "")

@@ -635,6 +635,8 @@ private struct InvulRij: View {
     @Environment(Navigatie.self) private var nav
     @Environment(\.vensters) private var vensters
     @Environment(\.accessibilityReduceMotion) private var minderBeweging
+    /// Breedte van het vinkje naast "x van 8 ingevuld", groeit mee met de tekstgrootte.
+    @ScaledMetric(relativeTo: .caption) private var vinkje: CGFloat = 15
     let ronde: Int
     let wedstrijd: Wedstrijd
     var veld: FocusState<RondeScherm.Veld?>.Binding
@@ -700,9 +702,11 @@ private struct InvulRij: View {
                     if klaar {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(.green)
-                            .transition(minderBeweging ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
-                            .alignmentGuide(.trailing) { d in d[.leading] - 6 }
+                            .frame(width: vinkje)
                             .accessibilityLabel("Opgeslagen")
+                            .transition(minderBeweging ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
+                            // rechts naast de tekst (een uitlijning via alignmentGuide werkt hier niet: dan valt hij eroverheen)
+                            .offset(x: vinkje + 5)
                     }
                 }
                 .transition(.opacity)

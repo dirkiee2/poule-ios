@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Installeert de app in een iPhone-simulator en maakt schermafbeeldingen in licht en donker.
 # De app draait daarbij in proefmodus (-pouleProef YES): verzonnen gegevens, geen database.
-# Gebruik: scripts/simulator-screens.sh <pad/naar/Poule.app> <uitvoermap>
+# Gebruik: scripts/simulator-screens.sh <pad/naar/Poule.app> <uitvoermap> [deel/aantal]
+# Met "1/2" en "2/2" maken twee Macs elk de helft van de afbeeldingen.
 set -euo pipefail
 APP="$1"
 OUT="$2"
+DEEL="${3:-1/1}"
+NR=0
 mkdir -p "$OUT"
 BUNDLE=nl.tweededivisiepoule.app
 HIER="$(cd "$(dirname "$0")" && pwd)"
@@ -35,6 +38,8 @@ xcrun simctl install "$DEVICE" "$APP"
 # shot <naam> <light|dark> <tabblad> [extra opstartparameters...]
 shot() {
   local name="$1" mode="$2" tab="$3"; shift 3
+  NR=$((NR + 1))
+  if [ $(((NR - 1) % ${DEEL#*/} + 1)) -ne "${DEEL%/*}" ]; then return 0; fi
   xcrun simctl ui "$DEVICE" appearance "$mode" || true
   foto "$OUT/$name.png" -pouleTab "$tab" "$@" || LEEG="$LEEG $name"
   echo "Schermafbeelding: $name ($mode)"

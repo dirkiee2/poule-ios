@@ -29,8 +29,8 @@ database (`CLAUDE.md`). Werk je aan deze app, vraag dan om allebei de repositori
 
 ## Bouwen en testen
 Er is hier geen Mac. Alles bouwt bij GitHub, op de runner met **Xcode 27** (`runs-on: xcode-27`, macOS 27, Apple Silicon). De app blijft werken vanaf iOS 26 (`deploymentTarget`).
-- `ios.yml` (vijf taken naast elkaar: tests, schermen, appstore, tikken-keurder en tikken-rondgang; gedeelde voorbereiding in `.github/actions/mac-klaarzetten`) bij elke push: Liquid Glass-controle, tests in de simulator, schermafbeeldingen
-  (artefact *Schermafbeeldingen*, bekijk ze na elke wijziging aan de schermen).
+- `ios.yml` (taken naast elkaar: tests, schermen 1 en 2, appstore, tikken-keurder en tikken-rondgang; gedeelde voorbereiding in `.github/actions/mac-klaarzetten`) bij elke push: Liquid Glass-controle, tests in de simulator, schermafbeeldingen
+  (artefacten *Schermafbeeldingen-1* en *-2*, bekijk ze na elke wijziging aan de schermen).
 - `native-testflight.yml` met de hand: naar TestFlight.
 Lokaal kan alleen de Liquid Glass-controle draaien:
 `python3 tools/liquid-glass/check_glass.py apple --target 26.0 --strict`.

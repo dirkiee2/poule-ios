@@ -53,6 +53,10 @@ jobs:
     needs: check
     runs-on: xcode-27
     timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        deel: ["1", "2"]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/mac-klaarzetten
@@ -64,11 +68,11 @@ jobs:
           test -f "$APP/PrivacyInfo.xcprivacy"
           test -f "$APP/PlugIns/PouleWidgets.appex/PrivacyInfo.xcprivacy"
       - name: Schermafbeeldingen (licht & donker)
-        run: bash scripts/simulator-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app shots
+        run: bash scripts/simulator-screens.sh build-native/Build/Products/Release-iphonesimulator/Poule.app shots ${{ matrix.deel }}/2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Schermafbeeldingen
+          name: Schermafbeeldingen-${{ matrix.deel }}
           path: shots
           retention-days: 14
 
@@ -108,6 +112,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/mac-klaarzetten
+      - name: Testprogramma bouwen en simulator helemaal opstarten
+        # op een koude simulator geeft het testprogramma van Apple het op voordat er één test heeft gedraaid
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          xcrun simctl boot "$SIM_UDID" || true
+          xcodebuild build-for-testing -project apple/Poule.xcodeproj -scheme Poule ${{ matrix.kies }} \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -derivedDataPath build-native > uibouw.log 2>&1 || { grep -E "error:" uibouw.log | sort -u | head -n 40; tail -n 40 uibouw.log; exit 1; }
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          sleep 45
       - name: Rondgang (tikt door de app en zoekt crashes)
         id: rondgang
         continue-on-error: true
@@ -115,9 +130,17 @@ jobs:
         run: |
           set -o pipefail
           rm -f ~/Library/Logs/DiagnosticReports/Poule*.ips
-          xcodebuild test -project apple/Poule.xcodeproj -scheme Poule ${{ matrix.kies }} \
-            -destination "platform=iOS Simulator,id=$SIM_UDID" \
-            -derivedDataPath build-native > uitest.log 2>&1
+          tik() {
+            xcodebuild test-without-building -project apple/Poule.xcodeproj -scheme Poule ${{ matrix.kies }} \
+              -destination "platform=iOS Simulator,id=$SIM_UDID" \
+              -derivedDataPath build-native > uitest.log 2>&1
+          }
+          tik && exit 0
+          # alleen opnieuw als er geen enkele test is begonnen (simulator nog niet klaar), nooit na een mislukte test
+          if grep -q "Test Case .* started" uitest.log; then exit 1; fi
+          tail -n 30 uitest.log; echo "Er is geen test begonnen; na een minuut nog één keer."
+          sleep 60
+          tik
       - name: Uitslag rondgang en crashrapporten
         if: always()
         run: |
@@ -127,8 +150,13 @@ jobs:
           for f in ~/Library/Logs/DiagnosticReports/Poule*.ips; do [ -f "$f" ] && node scripts/crashtekst.mjs "$f"; done
           mkdir -p crashes; cp ~/Library/Logs/DiagnosticReports/Poule*.ips crashes/ 2>/dev/null || true
           # alleen een echte crash laat de bouw mislukken; een vastgelopen simulator is een waarschuwing
-          if grep -q "CRASH na" uitest.log || ls ~/Library/Logs/DiagnosticReports/Poule*.ips >/dev/null 2>&1; then
+          # (PouleUITests-Runner is het testprogramma van Apple, niet de app)
+          if grep -q "CRASH na" uitest.log || ls ~/Library/Logs/DiagnosticReports/Poule*.ips 2>/dev/null | grep -qv "PouleUITests-Runner"; then
             echo "::error::Rondgang vond een crash (zie hierboven)"; exit 1
+          fi
+          if ! grep -q "Test Case .* started" uitest.log; then
+            tail -n 60 uitest.log
+            echo "::error::Er heeft geen enkele test gedraaid, dus er is niets gecontroleerd"; exit 1
           fi
           if [ "${{ steps.rondgang.outcome }}" != "success" ]; then echo "::warning::Rondgang niet helemaal gelukt (geen crash; zie hierboven)"; fi
       - uses: actions/upload-artifact@v4

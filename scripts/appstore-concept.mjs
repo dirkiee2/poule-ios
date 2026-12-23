@@ -22,7 +22,7 @@ const api = async (method, pad, data) => {
   const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
   if (!r.ok) {
     console.log(`${method} mislukt: ${r.status}`);
-    for (const e of j.errors || []) console.log(`  ${e.code}: ${e.title}`);
+    for (const e of j.errors || []) console.log(`  ${e.code}: ${e.title} ${String(e.detail || '').replace(/\d{6,}|[0-9a-f-]{30,}|\S+@\S+|https?:\S+/g, '…')}`);
     process.exit(1);
   }
   return j;

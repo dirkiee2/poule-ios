@@ -3,14 +3,21 @@ name: Crashrapporten ophalen
 # Haalt crashrapporten van TestFlight op die testers met de ontwikkelaar hebben gedeeld en toont alleen
 # het technische deel (geen namen, e-mail of opmerkingen: deze repository is openbaar).
 # Met "appstore" toont hij in plaats daarvan hoe de versies in App Store Connect ervoor staan (alleen lezen).
+# Met "concept" zet hij een nieuwe versie als concept klaar; indienen en vrijgeven doet Dirk zelf.
 on:
   workflow_dispatch:
     inputs:
       wat:
         description: "Wat ophalen?"
         type: choice
-        options: [crashes, appstore]
+        options: [crashes, appstore, concept]
         default: crashes
+      versie:
+        description: "Alleen bij concept: versienummer (bijv. 1.1)"
+        default: ""
+      build:
+        description: "Alleen bij concept: buildnummer uit TestFlight"
+        default: ""
 
 permissions:
   contents: read
@@ -27,6 +34,8 @@ jobs:
       - name: Ophalen
         env:
           WAT: ${{ inputs.wat }}
+          VERSIE: ${{ inputs.versie }}
+          BUILD: ${{ inputs.build }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -35,6 +44,8 @@ jobs:
           trap 'rm -f "$RUNNER_TEMP/key.p8"' EXIT
           if [ "$WAT" = appstore ]; then
             node scripts/appstore-status.mjs nl.tweededivisiepoule.app "$RUNNER_TEMP/key.p8"
+          elif [ "$WAT" = concept ]; then
+            node scripts/appstore-concept.mjs nl.tweededivisiepoule.app "$RUNNER_TEMP/key.p8" "$VERSIE" "$BUILD"
           else
             node scripts/crashes.mjs nl.tweededivisiepoule.app "$RUNNER_TEMP/key.p8"
           fi

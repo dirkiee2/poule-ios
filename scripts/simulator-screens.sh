@@ -45,6 +45,10 @@ shot 1g-proefbalk dark thuis -poule.proefKnop YES
 shot 2-ronde light ronde
 shot 2b-ronde-gespeeld light ronde -pouleRonde 8
 shot 2c-ronde-volgende light ronde -pouleRonde 10
+shot 2j-opgeslagen light ronde -pouleRonde 10 -pouleOpslag vinkjes -pouleRondeSchuif 10-4
+shot 2k-opgeslagen-donker dark ronde -pouleRonde 10 -pouleOpslag vinkjes -pouleRondeSchuif 10-4
+shot 2l-opslaan-mislukt light ronde -pouleRonde 10 -pouleOpslag fout
+shot 2m-geen-internet dark ronde -pouleRonde 10 -pouleOpslag offline
 shot 3-stand light stand
 shot 3b-stand-officieel light stand -pouleStand officieel
 shot 3d-statistieken light stand -pouleStandDeel statistieken

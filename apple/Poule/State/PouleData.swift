@@ -82,6 +82,11 @@ final class PouleData {
         case rust, bezig, opgeslagen(Date), half(Int), fout(String), offline
     }
     private(set) var opslag: OpslagStatus = .rust
+    /// Er staat al langer dan 5 seconden iets klaar dat de database nog niet heeft bevestigd (geen internet).
+    /// Apart van `opslag`, want die verandert bij elk volgend cijfer.
+    private(set) var wachtOpInternet = false
+    /// Schrijfacties die de database nog niet heeft bevestigd (nummers uit `opslagNr`).
+    private var onderweg = Set<Int>()
 
     /// Aftrap per wedstrijd precies zoals in de database (`rounds/rXX.kickoffs`): de databaseregels eisen
     /// dat `matchpreds.kickoff` daar exact gelijk aan is, dus niet omrekenen via milliseconden.
@@ -105,6 +110,7 @@ final class PouleData {
             Proefdata.vul(self)
             // in de proefmodus is de eerste speler beheerder (zoals de webapp)
             isBeheerder = ik == spelers.first
+            proefOpslag()
         } else {
             luister()
             controleerBeheerder()
@@ -112,6 +118,25 @@ final class PouleData {
         // de timer loopt op de hoofdthread
         klok = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tikNu() }
+        }
+    }
+
+    /// Schermafbeeldingen en tests: `-pouleOpslag fout|offline` toont de melding onderaan Ronde,
+    /// `-pouleOpslag vinkjes` vult in ronde 10 drie wedstrijden in en bij de vierde maar één vakje.
+    private func proefOpslag() {
+        switch UserDefaults.standard.string(forKey: "pouleOpslag") {
+        case "fout":
+            opslag = .fout("De database gaf een fout (14).")
+        case "offline":
+            opslag = .offline
+            wachtOpInternet = true
+        case "vinkjes":
+            for (i, m) in wedstrijden(10).filter({ !$0.isWvdD }).prefix(4).enumerated() {
+                zetScore(10, m, thuis: "2")
+                if i < 3 { zetScore(10, m, uit: "1") }
+            }
+        default:
+            break
         }
     }
 
@@ -339,6 +364,8 @@ final class PouleData {
     // MARK: - Opslaan (zelfde schrijfacties als savePreds in de webapp)
 
     func slaOp() async {
+        // na een fout staat er niets meer klaar (bijvoorbeeld zelf teruggezet): dan is er ook geen fout meer
+        if concepten.isEmpty && opslag.isFout { opslag = rustigeStatus }
         for (r, concept) in concepten {
             await slaOp(ronde: r, concept: concept)
         }
@@ -471,6 +498,12 @@ final class PouleData {
         return Schrijfplan(batch: batch, losse: losse)
     }
 
+    /// Er is niets nieuws te versturen: opgeslagen, tenzij een eerdere wijziging nog onderweg is.
+    private var rustigeStatus: OpslagStatus {
+        if onderweg.isEmpty { return .opgeslagen(.now) }
+        return wachtOpInternet ? .offline : .bezig
+    }
+
     private func slaOp(ronde r: Int, concept: Concept) async {
         let ms = wedstrijden(r)
         let cur = voorspelling(r, ik) ?? Voorspelling()
@@ -480,7 +513,9 @@ final class PouleData {
 
         if v.nieuweScores.isEmpty && v.sc.isEmpty {
             wisConcept(r, afgehandeld)
-            opslag = half > 0 ? .half(half) : (cur.scores.isEmpty ? .rust : .opgeslagen(.now))
+            // de aftrap was eerder dan het opslaan: dan is er niets opgeslagen en zeggen we dat ook niet
+            let teLaat = ms.contains { concept.scores[$0.id] != nil && Tijd.opSlot($0, nu: .now) }
+            opslag = half > 0 ? .half(half) : (cur.scores.isEmpty || teLaat ? .rust : rustigeStatus)
             return
         }
         if proef {
@@ -498,21 +533,28 @@ final class PouleData {
         wisConcept(r, afgehandeld)
         opslagNr += 1
         let nr = opslagNr
+        onderweg.insert(nr)
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(5))
-            guard let self, self.opslagNr == nr, self.opslag == .bezig else { return }
-            self.opslag = .offline
+            guard let self, self.onderweg.contains(nr) else { return }
+            self.wachtOpInternet = true
+            if self.opslagNr == nr, self.opslag == .bezig { self.opslag = .offline }
         }
         plan.losse()
         do {
             try await plan.batch.commit()
+            onderweg.remove(nr)
+            if onderweg.isEmpty { wachtOpInternet = false }
             // matchpreds/predstatus apart: als die (nog) worden geweigerd, blijft de voorspelling in preds staan
             if opslagNr == nr { opslag = half > 0 ? .half(half) : .opgeslagen(.now) }
         } catch {
+            onderweg.remove(nr)
             let ns = error as NSError
             if ns.domain == FirestoreErrorDomain && ns.code == FirestoreErrorCode.unavailable.rawValue {
                 opslag = .offline
+                wachtOpInternet = true
             } else {
+                if onderweg.isEmpty { wachtOpInternet = false }
                 // concept terugzetten, zodat "Opnieuw proberen" het nog eens stuurt
                 var c = concepten[r] ?? Concept()
                 for (k, v) in concept.scores where c.scores[k] == nil { c.scores[k] = v }

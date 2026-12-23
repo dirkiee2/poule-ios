@@ -111,6 +111,17 @@ final class KeurderTests: XCTestCase {
         XCTAssertEqual(eerste.value as? String, "2", "het oude cijfer hoort vervangen te worden")
     }
 
+    /// Opslaan mislukt: melding met de knop Opnieuw; lukt het daarna, dan verdwijnt de melding vanzelf.
+    @MainActor
+    func testOpslaanMislukt() {
+        let a = start(["-pouleProef", "YES", "-pouleTab", "ronde", "-pouleRonde", "10", "-pouleOpslag", "fout"])
+        let opnieuw = a.buttons["Opnieuw opslaan"]
+        XCTAssertTrue(opnieuw.waitForExistence(timeout: 20), "knop Opnieuw ontbreekt")
+        opnieuw.tap()
+        guard leeft(a, "opnieuw opslaan") else { return }
+        XCTAssertTrue(opnieuw.waitForNonExistence(timeout: 10), "de melding hoort te verdwijnen")
+    }
+
     /// Op het inlogscherm staat de knop van Apple (regel 4.8 van de App Store).
     @MainActor
     func testAppleKnopOpInlogscherm() {

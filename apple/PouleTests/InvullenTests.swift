@@ -42,6 +42,28 @@ struct InvullenTests {
         #expect(data.ontbreekt(10).first == .score(mid: dag.id, uit: true))
     }
 
+    /// Gaat het opslaan goed, dan komt er geen melding in beeld; alleen bij een fout of zonder internet.
+    @Test func meldingAlleenAlsErIetsIs() {
+        func na(_ nu: OpslagMelding?, _ s: PouleData.OpslagStatus, wacht: Bool = false) -> OpslagMelding? {
+            OpslagMelding.volgende(nu, status: s, wachtOpInternet: wacht)
+        }
+        for s: PouleData.OpslagStatus in [.rust, .bezig, .opgeslagen(.now), .half(1)] {
+            #expect(na(nil, s) == nil)
+        }
+        // fout → opnieuw proberen → gelukt
+        #expect(na(nil, .fout("x")) == .fout("x"))
+        #expect(na(.fout("x"), .bezig) == .opnieuw)
+        #expect(na(.opnieuw, .fout("y")) == .fout("y"))
+        #expect(na(.opnieuw, .opgeslagen(.now)) == .gelukt)
+        // zonder internet blijft de melding staan terwijl je verder invult
+        #expect(na(nil, .offline, wacht: true) == .offline)
+        #expect(na(.offline, .half(1), wacht: true) == .offline)
+        #expect(na(.offline, .bezig, wacht: true) == .offline)
+        #expect(na(.offline, .opgeslagen(.now)) == .gelukt)
+        // te laat (wedstrijd begonnen): niet zeggen dat het is opgeslagen
+        #expect(na(.fout("x"), .rust) == nil)
+    }
+
     @Test func eerstUitDanThuis() async throws {
         let data = PouleData(ik: "Speler 1", spelers: Proef.spelers, email: "", proef: true)
         defer { data.stop() }

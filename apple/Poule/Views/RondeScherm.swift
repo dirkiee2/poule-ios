@@ -3,7 +3,7 @@ import SwiftUI
 /// Tabblad Ronde: invullen en bekijken in één scherm, zoals `vRonde` in de webapp.
 /// Per wedstrijd één kaart die meeverandert: vóór de aftrap de invulvakjes (wedstrijden met dezelfde aftrap
 /// samen in één kaart), daarna de stand, jouw punten en de voorspellingen van iedereen.
-/// Inhoudslaag: effen kaarten. Functionele laag: de systeembalken en de opslagbalk onderaan (glas).
+/// Inhoudslaag: effen kaarten. Functionele laag: de systeembalken en de opslagmelding onderaan (glas).
 struct RondeScherm: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
@@ -110,7 +110,7 @@ struct RondeScherm: View {
                             .background(Color.pouleZacht, in: .rect(cornerRadius: KaartHoek.binnen, style: .continuous))
                     }
                     if !open.isEmpty {
-                        Text("Voorspellingen van anderen zie je pas na de aftrap.")
+                        Text("Wat je invult, wordt vanzelf opgeslagen. Voorspellingen van anderen zie je pas na de aftrap.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -190,12 +190,13 @@ struct RondeScherm: View {
         .sensoryFeedback(.selection, trigger: uitgeklapt)
         .sensoryFeedback(.selection, trigger: allesOpen)
         // safeAreaInset i.p.v. safeAreaBar: zo tekent iOS 26 geen extra donkere verloopwaas
-        // over de hele breedte achter het kleine zwevende opslagknopje.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if ms.contains(where: { !Tijd.opSlot($0, nu: data.tik) }) || data.opslag.isFout {
-                OpslagBalk()
-                    .padding(.bottom, 6)
-            }
+        // over de hele breedte achter de zwevende opslagmelding.
+        .safeAreaInset(edge: .bottom, spacing: 0) { OpslagMeldingBalk() }
+        // `-pouleRondeSchuif 10-4`: schuif naar die wedstrijd (schermafbeeldingen)
+        .task {
+            guard let mid = UserDefaults.standard.string(forKey: "pouleRondeSchuif") else { return }
+            try? await Task.sleep(for: .seconds(1))
+            lezer.scrollTo(Ontbreekt.schermId(mid), anchor: .center)
         }
         .sheet(item: $plaatjeRonde) { k in
             RondePlaatjeVenster(r: k.r)
@@ -422,6 +423,8 @@ struct RondeKop: View {
             PuntenUitlegVenster()
                 .presentationDetents([.medium, .large])
         }
+        // alles ingevuld en opgeslagen: één tikje
+        .sensoryFeedback(.success, trigger: netAfgerond)
         .onAppear {
             wasOnvolledig = !echtAfgerond
         }
@@ -442,7 +445,7 @@ struct RondeKop: View {
     private var echtAfgerond: Bool {
         guard !open.isEmpty, stand.kleur == .green else { return false }
         let conceptenOpen = open.contains { data.heeftConcept(ronde, $0.id) }
-        if conceptenOpen { return false }
+        if conceptenOpen || data.wachtOpInternet { return false }
         switch data.opslag {
         case .bezig, .fout, .offline, .half: return false
         default: return true
@@ -515,7 +518,7 @@ struct RondeKop: View {
             Label("Alles ingevuld en opgeslagen", systemImage: "checkmark")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.green)
-        } else if case .offline = data.opslag {
+        } else if data.wachtOpInternet || data.opslag == .offline {
             Label("Alles ingevuld · bewaard op dit toestel", systemImage: "iphone")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.orange)
@@ -631,6 +634,7 @@ private struct InvulRij: View {
     @Environment(PouleData.self) private var data
     @Environment(Navigatie.self) private var nav
     @Environment(\.vensters) private var vensters
+    @Environment(\.accessibilityReduceMotion) private var minderBeweging
     let ronde: Int
     let wedstrijd: Wedstrijd
     var veld: FocusState<RondeScherm.Veld?>.Binding
@@ -672,20 +676,42 @@ private struct InvulRij: View {
                 .buttonBorderShape(.roundedRectangle(radius: KaartHoek.klein))
                 .tint(.primary)
             }
-            HStack(spacing: 6) {
-                IngevuldStipjes(aantal: aantalIngevuld, totaal: data.spelers.count)
-                Text("\(aantalIngevuld) van \(data.spelers.count) ingevuld")
-                    .foregroundStyle(.secondary)
-                if opgeslagen(h, a) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                        .symbolEffect(.bounce, value: opgeslagen(h, a))
-                        .accessibilityLabel("Opgeslagen")
-                }
-            }
-            .font(.caption)
-            .frame(maxWidth: .infinity)
+            voet(klaar: opgeslagen(h, a), half: h.isEmpty != a.isEmpty && veld.wrappedValue?.mid != m.id)
         }
+    }
+
+    /// Onder de vakjes: hoeveel spelers al hebben ingevuld, met een vinkje zodra jouw uitslag is opgeslagen.
+    /// Het vinkje hangt naast de tekst, zodat er niets verschuift. Maar één vakje ingevuld en verder gegaan:
+    /// dan staat dat hier, bij de wedstrijd zelf.
+    private func voet(klaar: Bool, half: Bool) -> some View {
+        ZStack {
+            if half {
+                Label("Vul ook het andere vakje in", systemImage: "exclamationmark.circle.fill")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.orange)
+                    .transition(.opacity)
+            } else {
+                HStack(spacing: 6) {
+                    IngevuldStipjes(aantal: aantalIngevuld, totaal: data.spelers.count)
+                    Text("\(aantalIngevuld) van \(data.spelers.count) ingevuld")
+                        .foregroundStyle(.secondary)
+                }
+                .overlay(alignment: .trailing) {
+                    if klaar {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                            .transition(minderBeweging ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
+                            .alignmentGuide(.trailing) { d in d[.leading] - 6 }
+                            .accessibilityLabel("Opgeslagen")
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity)
+        .animation(.snappy(duration: 0.25), value: klaar)
+        .animation(.snappy(duration: 0.25), value: half)
     }
 
     /// Club met logo; tik voor het clubvenster (`.team.lnk[data-club]`).
@@ -929,128 +955,102 @@ private struct RondePunten: View {
 
 // MARK: - Opslaan (functionele laag)
 
-/// Balk onderaan: zegt of alles is opgeslagen. Invullen slaat vanzelf op; alleen bij een fout een knop.
-private struct OpslagBalk: View {
+/// Melding onderaan over het opslaan. Invullen slaat vanzelf op, dus normaal staat hier niets: het vinkje bij de
+/// wedstrijd zegt genoeg. Alleen bij een fout of zonder internet verschijnt er één glazen melding.
+private struct OpslagMeldingBalk: View {
     @Environment(PouleData.self) private var data
     @Environment(\.accessibilityReduceMotion) private var minderBeweging
-    /// Na een paar tellen krimpt de balk tot een rond knopje rechts; tikken klapt hem weer uit.
-    @State private var ingeklapt = false
-    @Namespace private var ns
+    @State private var melding: OpslagMelding?
 
-    private var magInklappen: Bool {
-        switch data.opslag {
-        case .fout, .half, .bezig: false
-        default: true
-        }
+    private struct Stand: Equatable {
+        let status: PouleData.OpslagStatus
+        let wacht: Bool
     }
 
     var body: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                if ingeklapt {
-                    Button {
-                        klap(false)
-                    } label: {
-                        Image(systemName: icoon)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(kleur)
-                            .contentTransition(.symbolEffect(.replace))
-                            .frame(width: 44, height: 44)
-                            .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .glassEffectID("opslag", in: ns)
-                    .accessibilityLabel(tekst)
-                    .accessibilityHint("Toont de opslagstatus")
-                } else {
-                    Label {
-                        Text(tekst)
-                    } icon: {
-                        Image(systemName: icoon)
-                            .foregroundStyle(kleur)
-                            .contentTransition(.symbolEffect(.replace))
-                    }
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .contentShape(.capsule)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                    .glassEffectID("opslag", in: ns)
-                    .contentTransition(.opacity)
-                    .onTapGesture { if magInklappen { klap(true) } }
-                }
-                if data.opslag.isFout {
-                    Button("Opnieuw proberen") {
-                        data.planOpslaan(direct: true)
-                    }
-                    .buttonStyle(.glassProminent)
-                }
+        GlassEffectContainer {
+            if let melding {
+                inhoud(melding)
+                    .padding(.leading, 14)
+                    .padding(.trailing, melding.heeftKnop ? 8 : 16)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+                    .glassEffectTransition(.materialize)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+                    .accessibilityElement(children: .contain)
             }
         }
-        .frame(maxWidth: .infinity, alignment: ingeklapt ? .trailing : .center)
-        .padding(.horizontal)
-        // elke nieuwe status even groot laten zien, daarna inklappen
-        .task(id: tekst) {
-            if ingeklapt { klap(false) }
-            guard magInklappen else { return }
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
-            klap(true)
+        .frame(maxWidth: .infinity)
+        .onChange(of: Stand(status: data.opslag, wacht: data.wachtOpInternet), initial: true) { _, nu in
+            zet(OpslagMelding.volgende(melding, status: nu.status, wachtOpInternet: nu.wacht))
         }
-        .animation(.snappy, value: tekst)
-        // korte trilling als het is opgeslagen, of als het mislukt
-        .sensoryFeedback(trigger: tekst) { _, _ in
-            switch data.opslag {
-            case .opgeslagen: .success
+        // "Opgeslagen" na een fout of zonder internet gaat vanzelf weer weg
+        .task(id: melding) {
+            guard melding == .gelukt else { return }
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            zet(nil)
+        }
+        .sensoryFeedback(trigger: melding) { _, nu in
+            switch nu {
             case .fout: .error
+            case .gelukt: .success
             default: nil
             }
         }
-        .accessibilityElement(children: .contain)
     }
 
-    private func klap(_ dicht: Bool) {
-        withAnimation(minderBeweging ? .easeInOut(duration: 0.2) : .bouncy(duration: 0.45)) { ingeklapt = dicht }
-    }
-
-    private var kleur: Color {
-        switch data.opslag {
-        case .opgeslagen: .green
-        case .fout: .red
-        case .half, .offline: .orange
-        default: .secondary
+    @ViewBuilder
+    private func inhoud(_ m: OpslagMelding) -> some View {
+        HStack(spacing: 10) {
+            switch m {
+            case .fout(let reden):
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                tekst("Opslaan is niet gelukt", uitleg: reden)
+                Spacer(minLength: 4)
+                Button("Opnieuw") { data.planOpslaan(direct: true) }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .accessibilityLabel("Opnieuw opslaan")
+            case .opnieuw:
+                ProgressView()
+                tekst("Opslaan…")
+            case .offline:
+                Image(systemName: "wifi.slash").foregroundStyle(.orange)
+                tekst("Bewaard op je iPhone", uitleg: "Wordt verstuurd zodra er internet is.")
+            case .gelukt:
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                tekst("Opgeslagen")
+            }
         }
     }
 
-    private var tekst: String {
-        switch data.opslag {
-        case .rust: "Wordt vanzelf opgeslagen"
-        case .bezig: "Opslaan…"
-        case .opgeslagen(let d): "Opgeslagen om \(Tijd.klok(d.timeIntervalSince1970 * 1000))"
-        case .half(let n): n == 1 ? "Vul bij 1 wedstrijd beide vakjes in" : "Vul bij \(n) wedstrijden beide vakjes in"
-        case .fout(let t): t
-        case .offline: "Bewaard op dit toestel, gaat mee zodra er internet is"
+    private func tekst(_ kop: String, uitleg: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(kop).font(.subheadline.weight(.semibold))
+            if let uitleg { Text(uitleg).font(.footnote).lineLimit(2) }
         }
+        .foregroundStyle(.primary)
+        .accessibilityElement(children: .combine)
     }
 
-    private var icoon: String {
-        switch data.opslag {
-        case .rust: "square.and.pencil"
-        case .bezig: "arrow.triangle.2.circlepath"
-        case .opgeslagen: "checkmark.circle"
-        case .half: "exclamationmark.circle"
-        case .fout: "exclamationmark.triangle"
-        case .offline: "wifi.slash"
+    private func zet(_ nieuw: OpslagMelding?) {
+        guard nieuw != melding else { return }
+        withAnimation(minderBeweging ? .easeInOut(duration: 0.2) : .snappy) { melding = nieuw }
+        switch nieuw {
+        case .fout: AccessibilityNotification.Announcement("Opslaan is niet gelukt").post()
+        case .offline: AccessibilityNotification.Announcement("Bewaard op je iPhone, wordt verstuurd zodra er internet is").post()
+        default: break
         }
     }
 }
 
-extension PouleData.OpslagStatus {
-    var isFout: Bool { if case .fout = self { true } else { false } }
+private extension OpslagMelding {
+    var heeftKnop: Bool { if case .fout = self { true } else { false } }
 }
-
 
 /// Grote kop "Ronde 9 ⌄" met de datums eronder: tikken opent een menu met alle rondes.
 private struct RondeTitel: View {

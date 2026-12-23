@@ -2,8 +2,15 @@ name: Crashrapporten ophalen
 
 # Haalt crashrapporten van TestFlight op die testers met de ontwikkelaar hebben gedeeld en toont alleen
 # het technische deel (geen namen, e-mail of opmerkingen: deze repository is openbaar).
+# Met "appstore" toont hij in plaats daarvan hoe de versies in App Store Connect ervoor staan (alleen lezen).
 on:
   workflow_dispatch:
+    inputs:
+      wat:
+        description: "Wat ophalen?"
+        type: choice
+        options: [crashes, appstore]
+        default: crashes
 
 permissions:
   contents: read
@@ -19,10 +26,15 @@ jobs:
           node-version: 22
       - name: Ophalen
         env:
+          WAT: ${{ inputs.wat }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/key.p8"
-          node scripts/crashes.mjs nl.tweededivisiepoule.app "$RUNNER_TEMP/key.p8"
-          rm -f "$RUNNER_TEMP/key.p8"
+          trap 'rm -f "$RUNNER_TEMP/key.p8"' EXIT
+          if [ "$WAT" = appstore ]; then
+            node scripts/appstore-status.mjs nl.tweededivisiepoule.app "$RUNNER_TEMP/key.p8"
+          else
+            node scripts/crashes.mjs nl.tweededivisiepoule.app "$RUNNER_TEMP/key.p8"
+          fi

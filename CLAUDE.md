@@ -29,7 +29,7 @@ database (`CLAUDE.md`). Werk je aan deze app, vraag dan om allebei de repositori
 
 ## Bouwen en testen
 Er is hier geen Mac. Alles bouwt bij GitHub, op de runner met **Xcode 27** (`runs-on: xcode-27`, macOS 27, Apple Silicon). De app blijft werken vanaf iOS 26 (`deploymentTarget`).
-- `ios.yml` bij elke push: Liquid Glass-controle, tests in de simulator, schermafbeeldingen
+- `ios.yml` (vijf taken naast elkaar: tests, schermen, appstore, tikken-keurder en tikken-rondgang; gedeelde voorbereiding in `.github/actions/mac-klaarzetten`) bij elke push: Liquid Glass-controle, tests in de simulator, schermafbeeldingen
   (artefact *Schermafbeeldingen*, bekijk ze na elke wijziging aan de schermen).
 - `native-testflight.yml` met de hand: naar TestFlight.
 Lokaal kan alleen de Liquid Glass-controle draaien:
@@ -83,7 +83,7 @@ Opstartparameters voor de schermafbeeldingen (`scripts/simulator-screens.sh`): `
 `-pouleCompetitie topscorers|extra`, `-pouleDeelnemer "Speler 2"`, `-pouleVerslag 08-1`, `-pouleClub "<club>"`,
 `-pouleInstellingen YES`, `-pouleScherm login|koppelen|toestemming`.
 
-Voor de App Store: `scripts/appstore-screens.sh` (stap "App Store-schermafbeeldingen" in `ios.yml`, artefact met dezelfde naam) maakt
+Voor de App Store: `scripts/appstore-screens.sh` (taak "appstore" in `ios.yml`, artefact met dezelfde naam) maakt
 in licht 8 afbeeldingen op de nieuwste iPhone Pro Max (moeten 1320×2868 zijn, anders stopt het script); de app is alleen voor iPhone, dus er zijn geen iPad-afbeeldingen. Het gebruikt `-pouleZonderLogos YES` (`ClubLogo` toont altijd de beginletters: geen echte clublogo's op
 de afbeeldingen). Voor tests: `-pouleWebadres https://voorbeeld.web.app` vervangt `Instellingen.webadres`, zodat de Privacy-links in de
 CI-bouw (zonder instellingenbestand) bestaan. `KeurderTests.testKeurderPad` loopt het pad van de keurder van Apple na.
@@ -112,7 +112,7 @@ Video's in het wedstrijdverslag (`VideoKaart` in `VerslagVenster.swift`): groot 
 - **Kleuren die met licht/donker meegaan** altijd via `UIColor.lichtDonker(_:_:)` (in `Gedeeld/PouleGedeeld.swift`), nooit
   `UIColor { … }` in een `@MainActor`-type: iOS vraagt zo'n kleur bij animaties buiten de hoofddraad op en dan crasht de app
   (`dispatch_assert_queue`). Test `KleurDraadTests`.
-- **Rondgang** (`PouleUITests/RondgangTests.swift`, stap "Rondgang" in `ios.yml`): tikt in de simulator door alle tabbladen
+- **Rondgang** (`PouleUITests/RondgangTests.swift`, taak "tikken" in `ios.yml`): tikt in de simulator door alle tabbladen
   (eerst "Vergelijk met mij"); alleen een crash laat de bouw mislukken; crasht de app, dan staan de tik en het crashrapport (`scripts/crashtekst.mjs`) in de uitvoer.
 - **Crashmelder** (`State/Foutmelder.swift`): laatste 20 stappen, vlag "op de voorgrond" → na een crash de melding
   "Sorry, de app liep vast" en een melding via poule-hulp `POST /fout` naar `beheer/fouten`; crashrapporten van Apple via

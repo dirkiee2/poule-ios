@@ -1,0 +1,43 @@
+name: Mac klaarzetten
+description: Xcode-project maken, Swift-pakketten ophalen, simulator kiezen en (als dat gevraagd is) de app bouwen
+inputs:
+  app:
+    description: "ja = ook de app bouwen voor de simulator (nodig voor schermafbeeldingen)"
+    default: "nee"
+runs:
+  using: composite
+  steps:
+    - name: Xcode-versie & XcodeGen
+      shell: bash
+      run: |
+        xcodebuild -version
+        brew install xcodegen
+        cd apple && xcodegen generate
+    - name: Swift-pakketten ophalen (met herhaling bij netwerkfouten)
+      shell: bash
+      run: |
+        for i in 1 2 3 4; do
+          xcodebuild -resolvePackageDependencies -project apple/Poule.xcodeproj -scheme Poule -derivedDataPath build-native && exit 0
+          echo "Poging $i mislukt, opnieuw over 20 s"; sleep 20
+        done
+        exit 1
+    - name: Simulator kiezen
+      shell: bash
+      run: |
+        SIM_UDID=$(xcrun simctl list devices available -j | python3 -c '
+        import json, sys
+        devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
+        # geen iPhone Duo: die heeft twee schermen, dan weet simctl niet welk scherm op de foto moet
+        pick = [d for d in devs if d["name"].startswith("iPhone") and "Plus" not in d["name"] and "Max" not in d["name"] and "SE" not in d["name"] and "Duo" not in d["name"]]
+        print((pick or devs)[-1]["udid"])
+        ')
+        echo "Test-simulator: $SIM_UDID"
+        echo "SIM_UDID=$SIM_UDID" >> "$GITHUB_ENV"
+    - name: App bouwen voor de simulator
+      if: inputs.app == 'ja'
+      shell: bash
+      run: |
+        set -o pipefail
+        xcodebuild build -project apple/Poule.xcodeproj -scheme Poule \
+          -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+          -derivedDataPath build-native ARCHS=arm64 ONLY_ACTIVE_ARCH=YES | tail -n 80

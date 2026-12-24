@@ -16,7 +16,7 @@ database (`CLAUDE.md`). Werk je aan deze app, vraag dan om allebei de repositori
   vanuit GitHub, en staan in `.gitignore`.
   `scripts/instellen.py` zet ook `webadres` (`https://<PROJECT_ID>.web.app`) en `codeHash` (sha256 van de uitnodigingscode uit het optionele geheim `POULE_CODE`, in kleine letters, zonder spaties aan de kanten) in `PouleInstellingen.json`; de code zelf staat nooit in de app. Ontbreekt `POULE_CODE`, dan geeft `native-testflight.yml` een `::warning::` (ook in de samenvatting van de run) maar mislukt niet: de app vraagt dan geen code en de keurder ziet de echte namen. In Swift: `Instellingen.webadres`, `.link(.privacy|.voorwaarden|.contact)`, `.codeHash` (opstartparameter `pouleCodeHash` gaat voor, voor tests) en `.hash(_:)`.
 - **Privacy-manifest**: `apple/Poule/PrivacyInfo.xcprivacy` (geen tracking; UserDefaults met reden `CA92.1`; verzamelde gegevens precies gelijk aan de App Privacy-antwoorden in App Store Connect, bijlage B van het plan) en `apple/PouleWidgets/PrivacyInfo.xcprivacy` (leeg: de widgets gebruiken geen UserDefaults). `ios.yml` controleert ze met `plutil -lint` en kijkt of ze in de app en in de widget-extensie zitten. Verandert er iets aan wat de app verzamelt, pas dan ook de manifesten en App Privacy aan.
-- Versie: `MARKETING_VERSION` 1.1 in `apple/project.yml` (1.0 is door Apple goedgekeurd).
+- Versie: `MARKETING_VERSION` 1.1.1 in `apple/project.yml` (1.1 staat in de App Store; na het vrijgeven van een versie moet het nummer omhoog).
 - Vormgeving volgens de liquid-glass-skill: glas alleen voor bediening die boven de inhoud zweeft
   (tabbalk, bovenbalk, zwevende balken, vensters), nooit voor kaarten. `tools/liquid-glass/check_glass.py`
   moet schoon blijven (`--target 26.0 --strict`).
@@ -114,7 +114,7 @@ Video's in het wedstrijdverslag (`VideoKaart` in `VerslagVenster.swift`): groot 
   (`dispatch_assert_queue`). Test `KleurDraadTests`.
 - **Rondgang** (`PouleUITests/RondgangTests.swift`, taak "tikken" in `ios.yml`): tikt in de simulator door alle tabbladen
   (eerst "Vergelijk met mij"); alleen een crash laat de bouw mislukken; crasht de app, dan staan de tik en het crashrapport (`scripts/crashtekst.mjs`) in de uitvoer.
-- **Crashmelder** (`State/Foutmelder.swift`): laatste 20 stappen, vlag "op de voorgrond" → na een crash de melding
+- **Crashmelder** (`State/Foutmelder.swift`): laatste 20 stappen, vlag "in beeld" (pas aan bij `didBecomeActive`, nooit al bij het starten: iOS start de app ook zelf op de achtergrond voor de Live Activity, dat gaf valse meldingen) → na een crash de melding
   "Sorry, de app liep vast" en een melding via poule-hulp `POST /fout` naar `beheer/fouten`; crashrapporten van Apple via
   MetricKit. Lijst in Beheer → Inzicht (`FoutenSectie`). `-pouleSorry YES` toont de melding (schermafbeelding 5h).
 - **Gemelde inhoud** (`Views/GemeldSectie.swift`, `State/GemeldGegevens.swift`): Beheer → Inzicht, onder de fouten; leest `beheer/meldingen` met een luisteraar (`GemeldItem.lees`, open eerst; start bij verschijnen, stopt bij verdwijnen, dus nieuwe meldingen verschijnen vanzelf). Per open melding Weghalen (opmerking: `c.<wedstrijd>` in `reacties/…` weg; bijnaam: `nick` weg; foto: `foto` weg en `fotos/<naam>` verwijderd) of Niets aan doen; daarna `klaar: true` in een transactie. Zonder meldingen staat er niets. Proefmodus: voorbeeldlijst, acties alleen lokaal (schermafbeelding 5i, `-pouleBeheerPlek gemeld` scrolt ernaartoe). Test `GemeldTests`.

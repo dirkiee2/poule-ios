@@ -134,8 +134,6 @@ struct IngelogdScherm: View {
                 Text("De vorige keer ging er iets mis en sloot de app zich. Dit is automatisch gemeld aan de beheerder, samen met wat je aan het doen was, zodat het opgelost kan worden. Je hoeft zelf niets te doen.")
             }
             .onChange(of: fase, initial: true) { _, f in
-                // crashmelder: alleen een crash op de voorgrond laat de vlag staan
-                if f == .active { Foutmelder.shared.voorgrond(true) } else if f == .background { Foutmelder.shared.voorgrond(false) }
                 if f == .active { Task { await Foutmelder.shared.verstuur(hulpUrl: data.hulpUrl) } }
                 // widgets en Live Activity bijhouden zolang de app open is; bij weggaan nog één keer bijwerken
                 if f == .active { Buitenkant.shared.volg(data) } else { Buitenkant.shared.controleer(data); Buitenkant.shared.stop() }

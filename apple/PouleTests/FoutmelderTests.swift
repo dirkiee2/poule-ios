@@ -23,6 +23,24 @@ struct FoutmelderTests {
         UserDefaults.standard.removeObject(forKey: "poule.fout.wachtrij")
     }
 
+    /// iOS start de app ook zelf op de achtergrond (Live Activity) en stopt hem weer: dat is geen crash.
+    @Test func alleenVastgelopenAlsDeAppInBeeldWas() throws {
+        let naam = "foutmelder-test"
+        let d = try #require(UserDefaults(suiteName: naam))
+        d.removePersistentDomain(forName: naam)
+        defer { d.removePersistentDomain(forName: naam) }
+        #expect(!Foutmelder.nieuweStart(d))   // allereerste start
+        #expect(!Foutmelder.nieuweStart(d))   // alleen op de achtergrond gestart, daarna gestopt door iOS
+        Foutmelder.zetVlag(true, d)
+        Foutmelder.zetVlag(false, d)
+        #expect(!Foutmelder.nieuweStart(d))   // netjes weggegaan
+        Foutmelder.zetVlag(true, d)
+        d.set(["10:00:00 app in beeld"], forKey: "poule.fout.stappen")
+        #expect(Foutmelder.nieuweStart(d))    // gestopt terwijl hij in beeld was
+        #expect(d.stringArray(forKey: "poule.fout.vorige") == ["10:00:00 app in beeld"])
+        #expect(!Foutmelder.nieuweStart(d))   // één keer melden is genoeg
+    }
+
     @Test func draadUitMetricKit() throws {
         let json = """
         {"callStacks":[{"threadAttributed":false,"callStackRootFrames":[{"binaryName":"libsystem","offsetIntoBinaryTextSegment":1}]},

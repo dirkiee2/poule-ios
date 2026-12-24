@@ -8,7 +8,8 @@ import UIKit
 /// 1. **Laatste stappen**: de app onthoudt de laatste 20 dingen die je deed (tabblad, venster, deelnemer…).
 /// 2. **Vastgelopen?** Zolang de app op de voorgrond staat, staat er een vlag aan. Staat die bij het openen nog aan,
 ///    dan is de app de vorige keer niet netjes weggegaan (crash of door iOS gestopt): de speler ziet een melding
-///    en de laatste stappen gaan naar de beheerder.
+///    en de laatste stappen gaan naar de beheerder. De vlag gaat pas aan als de app echt in beeld is: iOS start de app
+///    ook zelf op de achtergrond (Live Activity) en stopt hem daarna weer; dat is geen crash.
 /// 3. **Crashrapport van Apple** (MetricKit): iOS levert het rapport bij een volgende start; dat gaat er ook heen.
 /// Meldingen die nog niet verstuurd konden worden (geen verbinding, nog niet ingelogd) blijven bewaard.
 @MainActor
@@ -17,7 +18,7 @@ final class Foutmelder: NSObject {
 
     private let d = UserDefaults.standard
     private static let kStappen = "poule.fout.stappen"
-    private static let kActief = "poule.fout.actief"
+    private static let kActief = "poule.fout.inbeeld"   // nieuwe naam sinds 1.1.1: de oude vlag kon onterecht aan staan
     private static let kWachtrij = "poule.fout.wachtrij"
     fileprivate static let kVorige = "poule.fout.vorige"
     private static let maxStappen = 20
@@ -31,28 +32,47 @@ final class Foutmelder: NSObject {
     func start() {
         guard !gestart else { return }
         gestart = true
+        let vastgelopen = Self.nieuweStart(d)
         // proefmodus (tests, rondgang, schermafbeeldingen): die sluiten de app hard af; dat is geen crash
-        if d.bool(forKey: Self.kActief), !Self.inTest, !Proef.aan {
+        if vastgelopen, !Self.inTest, !Proef.aan {
             vorigeKeerVastgelopen = true
             zetInWachtrij(soort: "Vastgelopen", tekst: "De app ging de vorige keer niet netjes dicht (crash of gestopt door iOS).",
-                          stappen: stappen)
-            d.set(stappen, forKey: Self.kVorige)   // voor het crashrapport van Apple dat later binnenkomt
+                          stappen: d.stringArray(forKey: Self.kVorige) ?? [])
         }
         // `-pouleSorry YES`: de melding laten zien (schermafbeeldingen)
         if d.bool(forKey: "pouleSorry") { vorigeKeerVastgelopen = true }
-        d.set([String](), forKey: Self.kStappen)
-        d.set(true, forKey: Self.kActief)
         MXMetricManager.shared.add(self)
-        stap("app geopend")
+        stap("app gestart")
+        let centrum = NotificationCenter.default
+        centrum.addObserver(self, selector: #selector(inBeeld), name: UIApplication.didBecomeActiveNotification, object: nil)
+        centrum.addObserver(self, selector: #selector(uitBeeld), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        centrum.addObserver(self, selector: #selector(uitBeeld), name: UIApplication.willTerminateNotification, object: nil)
     }
+
+    /// Begin van een nieuwe start: was de app de vorige keer in beeld toen hij stopte? Bewaart de stappen van toen
+    /// (voor het crashrapport van Apple dat later binnenkomt) en begint schoon, met de vlag uit.
+    static func nieuweStart(_ d: UserDefaults) -> Bool {
+        let vastgelopen = d.bool(forKey: kActief)
+        d.set(d.stringArray(forKey: kStappen) ?? [], forKey: kVorige)
+        d.set([String](), forKey: kStappen)
+        d.set(false, forKey: kActief)
+        return vastgelopen
+    }
+
+    /// De vlag "in beeld": alleen een crash op de voorgrond laat hem staan.
+    static func zetVlag(_ aan: Bool, _ d: UserDefaults) { d.set(aan, forKey: kActief) }
 
     /// De speler heeft de melding gezien.
     func gezien() { vorigeKeerVastgelopen = false }
 
-    /// Voorgrond (vlag aan) of weg (vlag uit): alleen een crash op de voorgrond laat de vlag staan.
-    func voorgrond(_ aan: Bool) {
-        d.set(aan, forKey: Self.kActief)
-        stap(aan ? "terug in de app" : "app weg")
+    @objc private func inBeeld() {
+        Self.zetVlag(true, d)
+        stap("app in beeld")
+    }
+
+    @objc private func uitBeeld() {
+        Self.zetVlag(false, d)
+        stap("app weg")
     }
 
     /// Eén stap onthouden, met tijd ("14:03:12 venster Vergelijk").
